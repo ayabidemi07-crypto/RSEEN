@@ -106,12 +106,36 @@
     showScreen(dashboardShell);
     const { data: { session }, error } = await supabaseClient.auth.getSession();
     if (error) return renderMessage("Unable to check your secure sign-in. Please refresh and try again.");
+
     if (session?.user) {
-      sessionStorage.removeItem(DEMO_SESSION_KEY);
-      const notice = document.querySelector(".sidebar-notice");
-      if (notice) notice.textContent = "Secure account access";
-      await selectPanel(currentPortal.panels[0]);
-      return;
+      try {
+        if (portalKey === "admin") {
+          const access = await supabaseClient.rpc("get_rseen_admin_overview");
+          if (access.error) throw new Error("This account is not an authorised RSEEN administrator.");
+        } else {
+          const profile = await supabaseClient
+            .from("student_profiles")
+            .select("user_id")
+            .eq("user_id", session.user.id)
+            .maybeSingle();
+          if (profile.error) throw profile.error;
+          if (!profile.data) throw new Error("This account does not have a RSEEN student profile.");
+        }
+        sessionStorage.removeItem(DEMO_SESSION_KEY);
+        const notice = document.querySelector(".sidebar-notice");
+        if (notice) notice.textContent = "Secure account access";
+        await selectPanel(currentPortal.panels[0]);
+        return;
+      } catch (accessError) {
+        await supabaseClient.auth.signOut();
+        renderAuthPanel(portalKey);
+        const status = panelContent.querySelector('[role="status"]');
+        if (status) {
+          status.textContent = accessError.message || "This account is not authorised for this portal.";
+          status.style.color = "#b42318";
+        }
+        return;
+      }
     }
     if (sessionStorage.getItem(DEMO_SESSION_KEY) === portalKey) {
       const notice = document.querySelector(".sidebar-notice");
