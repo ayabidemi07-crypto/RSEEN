@@ -2111,7 +2111,7 @@ function addPanelGuidance(panel) {
     };
     document.getElementById("admin-open-support").onclick = () => {
       const supportPanel=(portalConfig.admin.panels||[]).find(item=>item.id==="support");
-      if(supportPanel) navigateToPanel("admin",supportPanel);
+      if(supportPanel) selectPanel(supportPanel);
       else document.getElementById("admin-security-status").textContent="Open Complaints & Support from the administrator menu.";
     };
   }
