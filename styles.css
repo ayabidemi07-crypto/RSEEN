@@ -1713,3 +1713,71 @@ html, body, #app, #home-screen {
 #home-screen .welcome-nav {
   margin-top: 0 !important;
 }
+
+
+/* Final RSEEN contrast rule: green surfaces use white text; white surfaces use dark-green text. */
+:root {
+  --rseen-green: #087a45;
+  --rseen-green-dark: #075b39;
+  --rseen-white: #ffffff;
+  --rseen-text: #075b39;
+}
+body, #app, .home-screen, .welcome-wrap, .dashboard-shell, .dashboard-content,
+.main-content, .panel-content, .auth-screen {
+  color: var(--rseen-text) !important;
+}
+.dashboard-header, .dashboard-footer, .sidebar, .sidebar-header, .sidebar-footer,
+.main-content, .panel-content, .content-header, .panel-content section,
+.panel-content article, .admin-stat-card, .admin-record-card, .profile-summary,
+.panel-guidance, .panel-guidance-tip, .auth-container, .auth-card, .modal,
+.modal-content, .welcome-nav, .welcome-bottom, .home-notice, .exam-card,
+.journey-step, .floating-note, .portal-btn:not(.student-btn):not(.workspace-btn):not(.admin-btn):not(.leaders-btn) {
+  color: var(--rseen-text) !important;
+}
+.dashboard-header :is(*), .dashboard-footer :is(*), .sidebar :is(*),
+.main-content :is(*), .panel-content :is(*), .content-header :is(*),
+.panel-guidance :is(*), .panel-guidance-tip :is(*), .auth-container :is(*),
+.auth-card :is(*), .modal-content :is(*), .welcome-nav :is(*),
+.welcome-bottom :is(*), .home-notice :is(*), .exam-card :is(*),
+.journey-step :is(*), .floating-note :is(*) {
+  color: var(--rseen-text);
+}
+:is(.welcome-benefits, .exam-section-heading, .welcome-national-strip,
+.green-panel, .green-banner, .success-banner, .student-btn, .workspace-btn,
+.admin-btn, .leaders-btn, .btn-primary, .install-app-btn, .logout-btn,
+.welcome-login, .welcome-register, .hero-start-btn, .leadership-launch-btn,
+.exam-card button, .panels-btn.is-green, .nav-item.is-green) {
+  background-color: var(--rseen-green) !important;
+  border-color: var(--rseen-green) !important;
+  color: var(--rseen-white) !important;
+}
+:is(.welcome-benefits, .exam-section-heading, .welcome-national-strip,
+.green-panel, .green-banner, .success-banner, .student-btn, .workspace-btn,
+.admin-btn, .leaders-btn, .btn-primary, .install-app-btn, .logout-btn,
+.welcome-login, .welcome-register, .hero-start-btn, .leadership-launch-btn,
+.exam-card button) :is(*, span, strong, small, p, h1, h2, h3, label, a) {
+  color: var(--rseen-white) !important;
+}
+.nav-item, .panels-btn, .back-home-btn, .btn-ghost, .btn-secondary,
+.welcome-links a, .sidebar-close-btn {
+  background-color: #fff !important;
+  color: var(--rseen-text) !important;
+}
+.nav-item:hover, .nav-item.is-active, .panels-btn:hover,
+.welcome-links a:hover, .welcome-links a.is-current {
+  background-color: #e7f3e9 !important;
+  color: var(--rseen-green-dark) !important;
+}
+:is(.nav-item, .panels-btn, .back-home-btn, .btn-ghost, .btn-secondary,
+.welcome-links a, .sidebar-close-btn) :is(*, span, strong, small) {
+  color: var(--rseen-text) !important;
+}
+input, select, textarea, option {
+  background: #fff !important;
+  color: var(--rseen-text) !important;
+}
+input::placeholder, textarea::placeholder { color: #718579 !important; }
+.panel-content th, .panel-content td, .panel-content table {
+  color: var(--rseen-text) !important;
+}
+.panel-content th { background: #edf6ef !important; }
