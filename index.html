@@ -1,173 +1,173 @@
-&lt;!doctype html&gt;
-&lt;html lang="en"&gt;
-&lt;head&gt;
-&lt;meta charset="utf-8"&gt;
-&lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
-&lt;meta name="description" content="RSEEN - Rulconder Student Educational Examination Nation. Student learning and assessment platform for JSS1-SSS3."&gt;
-&lt;title&gt;RSEEN - Student Educational Examination Platform&lt;/title&gt;
-&lt;link rel="stylesheet" href="styles.css"&gt;
-&lt;script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"&gt;&lt;/script&gt;
-&lt;/head&gt;
-&lt;body&gt;
-&lt;div id="app"&gt;
-&lt;!-- Home Screen --&gt;
-&lt;section id="home-screen" class="home-screen" tabindex="-1"&gt;
-&lt;div class="home-container"&gt;
-&lt;header class="home-header"&gt;
-&lt;h1 class="home-title"&gt;RSEEN&lt;/h1&gt;
-&lt;p class="home-subtitle"&gt;Rulconder Student Educational Examination Nation&lt;/p&gt;
-&lt;p class="home-description"&gt;Student learning and assessment platform for JSS1-SSS3&lt;/p&gt;
-&lt;/header&gt;
-&lt;div class="portal-buttons"&gt;
-&lt;button id="student-portal-btn" class="portal-btn student-btn" type="button"&gt;
-&lt;span class="btn-icon"&gt;🎓&lt;/span&gt;
-&lt;span class="btn-text"&gt;Student Portal&lt;/span&gt;
-&lt;span class="btn-description"&gt;Access your learning dashboard&lt;/span&gt;
-&lt;/button&gt;
-&lt;button id="admin-portal-btn" class="portal-btn admin-btn" type="button"&gt;
-&lt;span class="btn-icon"&gt;⚙️&lt;/span&gt;
-&lt;span class="btn-text"&gt;Admin Portal&lt;/span&gt;
-&lt;span class="btn-description"&gt;Manage platform and users&lt;/span&gt;
-&lt;/button&gt;
-&lt;/div&gt;
-&lt;div class="home-notice"&gt;
-&lt;p&gt;&lt;strong&gt;Note:&lt;/strong&gt; Student authentication and My Profile are connected to Supabase. Other panels are not yet implemented and remain placeholders.&lt;/p&gt;
-&lt;/div&gt;
-&lt;/div&gt;
-&lt;/section&gt;
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="RSEEN - Rulconder Student Educational Examination Nation. Student learning and assessment platform for JSS1-SSS3.">
+<title>RSEEN - Student Educational Examination Platform</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<div id="app">
+<!-- Home Screen -->
+<section id="home-screen" class="home-screen" tabindex="-1">
+<div class="home-container">
+<header class="home-header">
+<h1 class="home-title">RSEEN</h1>
+<p class="home-subtitle">Rulconder Student Educational Examination Nation</p>
+<p class="home-description">Student learning and assessment platform for JSS1-SSS3</p>
+</header>
+<div class="portal-buttons">
+<button id="student-portal-btn" class="portal-btn student-btn" type="button">
+<span class="btn-icon">🎓</span>
+<span class="btn-text">Student Portal</span>
+<span class="btn-description">Access your learning dashboard</span>
+</button>
+<button id="admin-portal-btn" class="portal-btn admin-btn" type="button">
+<span class="btn-icon">⚙️</span>
+<span class="btn-text">Admin Portal</span>
+<span class="btn-description">Manage platform and users</span>
+</button>
+</div>
+<div class="home-notice">
+<p><strong>Note:</strong> Student authentication and My Profile are connected to Supabase. Other panels are not yet implemented and remain placeholders.</p>
+</div>
+</div>
+</section>
 
-&lt;!-- Student Authentication Screen --&gt;
-&lt;section id="student-auth-screen" class="auth-screen" hidden&gt;
-&lt;div class="auth-container"&gt;
-&lt;header class="auth-header"&gt;
-&lt;h2 class="auth-title"&gt;Student Portal Sign In&lt;/h2&gt;
-&lt;p class="auth-subtitle"&gt;Sign in with your registered email and password, or create a new student account.&lt;/p&gt;
-&lt;/header&gt;
-&lt;div class="auth-tabs" role="tablist" aria-label="Authentication mode"&gt;
-&lt;button id="auth-tab-signin" class="auth-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="student-signin-form"&gt;Sign In&lt;/button&gt;
-&lt;button id="auth-tab-signup" class="auth-tab" type="button" role="tab" aria-selected="false" aria-controls="student-signup-form"&gt;Sign Up&lt;/button&gt;
-&lt;/div&gt;
-&lt;div id="auth-status" class="auth-status" role="status" aria-live="polite" hidden&gt;&lt;/div&gt;
-&lt;form id="student-signin-form" class="auth-form" novalidate&gt;
-&lt;div class="form-field"&gt;
-&lt;label for="signin-email"&gt;Email address&lt;/label&gt;
-&lt;input id="signin-email" name="email" type="email" autocomplete="email" required&gt;
-&lt;/div&gt;
-&lt;div class="form-field"&gt;
-&lt;label for="signin-password"&gt;Password&lt;/label&gt;
-&lt;input id="signin-password" name="password" type="password" autocomplete="current-password" required&gt;
-&lt;/div&gt;
-&lt;button id="signin-submit-btn" class="btn btn-primary" type="submit"&gt;Sign In&lt;/button&gt;
-&lt;p id="signin-error" class="form-error" role="alert" hidden&gt;&lt;/p&gt;
-&lt;/form&gt;
-&lt;form id="student-signup-form" class="auth-form" novalidate hidden&gt;
-&lt;div class="form-field"&gt;
-&lt;label for="signup-fullname"&gt;Full name&lt;/label&gt;
-&lt;input id="signup-fullname" name="full_name" type="text" autocomplete="name" required&gt;
-&lt;/div&gt;
-&lt;div class="form-field"&gt;
-&lt;label for="signup-email"&gt;Email address&lt;/label&gt;
-&lt;input id="signup-email" name="email" type="email" autocomplete="email" required&gt;
-&lt;/div&gt;
-&lt;div class="form-field"&gt;
-&lt;label for="signup-password"&gt;Password&lt;/label&gt;
-&lt;input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="6" required&gt;
-&lt;/div&gt;
-&lt;button id="signup-submit-btn" class="btn btn-primary" type="submit"&gt;Create Account&lt;/button&gt;
-&lt;p id="signup-error" class="form-error" role="alert" hidden&gt;&lt;/p&gt;
-&lt;p class="auth-hint"&gt;If Supabase does not return an active session after sign-up, your account requires email verification. Check your inbox and confirm your email address before signing in.&lt;/p&gt;
-&lt;/form&gt;
-&lt;button id="student-auth-back-btn" class="btn btn-ghost" type="button"&gt;← Back to Home&lt;/button&gt;
-&lt;/div&gt;
-&lt;/section&gt;
+<!-- Student Authentication Screen -->
+<section id="student-auth-screen" class="auth-screen" hidden>
+<div class="auth-container">
+<header class="auth-header">
+<h2 class="auth-title">Student Portal Sign In</h2>
+<p class="auth-subtitle">Sign in with your registered email and password, or create a new student account.</p>
+</header>
+<div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+<button id="auth-tab-signin" class="auth-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="student-signin-form">Sign In</button>
+<button id="auth-tab-signup" class="auth-tab" type="button" role="tab" aria-selected="false" aria-controls="student-signup-form">Sign Up</button>
+</div>
+<div id="auth-status" class="auth-status" role="status" aria-live="polite" hidden></div>
+<form id="student-signin-form" class="auth-form" novalidate>
+<div class="form-field">
+<label for="signin-email">Email address</label>
+<input id="signin-email" name="email" type="email" autocomplete="email" required>
+</div>
+<div class="form-field">
+<label for="signin-password">Password</label>
+<input id="signin-password" name="password" type="password" autocomplete="current-password" required>
+</div>
+<button id="signin-submit-btn" class="btn btn-primary" type="submit">Sign In</button>
+<p id="signin-error" class="form-error" role="alert" hidden></p>
+</form>
+<form id="student-signup-form" class="auth-form" novalidate hidden>
+<div class="form-field">
+<label for="signup-fullname">Full name</label>
+<input id="signup-fullname" name="full_name" type="text" autocomplete="name" required>
+</div>
+<div class="form-field">
+<label for="signup-email">Email address</label>
+<input id="signup-email" name="email" type="email" autocomplete="email" required>
+</div>
+<div class="form-field">
+<label for="signup-password">Password</label>
+<input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="6" required>
+</div>
+<button id="signup-submit-btn" class="btn btn-primary" type="submit">Create Account</button>
+<p id="signup-error" class="form-error" role="alert" hidden></p>
+<p class="auth-hint">If Supabase does not return an active session after sign-up, your account requires email verification. Check your inbox and confirm your email address before signing in.</p>
+</form>
+<button id="student-auth-back-btn" class="btn btn-ghost" type="button">← Back to Home</button>
+</div>
+</section>
 
-&lt;!-- Admin Authentication Screen --&gt;
-&lt;section id="admin-auth-screen" class="auth-screen" hidden&gt;
-&lt;div class="auth-container"&gt;
-&lt;header class="auth-header"&gt;
-&lt;h2 class="auth-title"&gt;Administrator Portal&lt;/h2&gt;
-&lt;p class="auth-subtitle"&gt;Administrators must sign in with Google. Access is granted only after approval by the RSEEN admin verification service.&lt;/p&gt;
-&lt;/header&gt;
-&lt;div id="admin-auth-status" class="auth-status" role="status" aria-live="polite" hidden&gt;&lt;/div&gt;
-&lt;button id="admin-google-btn" class="btn btn-google" type="button"&gt;
-&lt;span class="google-icon" aria-hidden="true"&gt;G&lt;/span&gt;
-&lt;span&gt;Continue with Google&lt;/span&gt;
-&lt;/button&gt;
-&lt;p id="admin-auth-error" class="form-error" role="alert" hidden&gt;&lt;/p&gt;
-&lt;button id="admin-auth-back-btn" class="btn btn-ghost" type="button"&gt;← Back to Home&lt;/button&gt;
-&lt;/div&gt;
-&lt;/section&gt;
+<!-- Admin Authentication Screen -->
+<section id="admin-auth-screen" class="auth-screen" hidden>
+<div class="auth-container">
+<header class="auth-header">
+<h2 class="auth-title">Administrator Portal</h2>
+<p class="auth-subtitle">Administrators must sign in with Google. Access is granted only after approval by the RSEEN admin verification service.</p>
+</header>
+<div id="admin-auth-status" class="auth-status" role="status" aria-live="polite" hidden></div>
+<button id="admin-google-btn" class="btn btn-google" type="button">
+<span class="google-icon" aria-hidden="true">G</span>
+<span>Continue with Google</span>
+</button>
+<p id="admin-auth-error" class="form-error" role="alert" hidden></p>
+<button id="admin-auth-back-btn" class="btn btn-ghost" type="button">← Back to Home</button>
+</div>
+</section>
 
-&lt;!-- Access Denied Screen --&gt;
-&lt;section id="access-denied-screen" class="auth-screen" hidden&gt;
-&lt;div class="auth-container"&gt;
-&lt;header class="auth-header"&gt;
-&lt;h2 class="auth-title"&gt;Access Denied&lt;/h2&gt;
-&lt;p class="auth-subtitle"&gt;Your account is not approved for administrator access. Sign out has been completed for your safety.&lt;/p&gt;
-&lt;/header&gt;
-&lt;p id="access-denied-message" class="form-error" role="alert"&gt;&lt;/p&gt;
-&lt;button id="access-denied-back-btn" class="btn btn-ghost" type="button"&gt;← Back to Home&lt;/button&gt;
-&lt;/div&gt;
-&lt;/section&gt;
+<!-- Access Denied Screen -->
+<section id="access-denied-screen" class="auth-screen" hidden>
+<div class="auth-container">
+<header class="auth-header">
+<h2 class="auth-title">Access Denied</h2>
+<p class="auth-subtitle">Your account is not approved for administrator access. Sign out has been completed for your safety.</p>
+</header>
+<p id="access-denied-message" class="form-error" role="alert"></p>
+<button id="access-denied-back-btn" class="btn btn-ghost" type="button">← Back to Home</button>
+</div>
+</section>
 
-&lt;!-- Dashboard Shell --&gt;
-&lt;section id="dashboard-shell" class="dashboard-shell" hidden&gt;
-&lt;header class="dashboard-header"&gt;
-&lt;button id="panels-btn" class="panels-btn" type="button" aria-label="Open navigation menu" aria-expanded="false"&gt;
-&lt;span class="hamburger-icon"&gt;☰&lt;/span&gt;
-&lt;span class="panels-text"&gt;Panels&lt;/span&gt;
-&lt;/button&gt;
-&lt;h2 id="sidebar-portal" class="portal-title"&gt;&lt;/h2&gt;
-&lt;div class="header-actions"&gt;
-&lt;span id="user-email" class="user-email"&gt;&lt;/span&gt;
-&lt;button id="signout-btn" class="back-home-btn" type="button"&gt;
-&lt;span class="back-icon"&gt;⎋&lt;/span&gt;
-&lt;span class="back-text"&gt;Sign Out&lt;/span&gt;
-&lt;/button&gt;
-&lt;button id="back-home-btn" class="back-home-btn" type="button"&gt;
-&lt;span class="back-icon"&gt;←&lt;/span&gt;
-&lt;span class="back-text"&gt;Back to Home&lt;/span&gt;
-&lt;/button&gt;
-&lt;/div&gt;
-&lt;/header&gt;
+<!-- Dashboard Shell -->
+<section id="dashboard-shell" class="dashboard-shell" hidden>
+<header class="dashboard-header">
+<button id="panels-btn" class="panels-btn" type="button" aria-label="Open navigation menu" aria-expanded="false">
+<span class="hamburger-icon">☰</span>
+<span class="panels-text">Panels</span>
+</button>
+<h2 id="sidebar-portal" class="portal-title"></h2>
+<div class="header-actions">
+<span id="user-email" class="user-email"></span>
+<button id="signout-btn" class="back-home-btn" type="button">
+<span class="back-icon">⎋</span>
+<span class="back-text">Sign Out</span>
+</button>
+<button id="back-home-btn" class="back-home-btn" type="button">
+<span class="back-icon">←</span>
+<span class="back-text">Back to Home</span>
+</button>
+</div>
+</header>
 
-&lt;div class="dashboard-content"&gt;
-&lt;!-- Sidebar Navigation --&gt;
-&lt;aside id="sidebar" class="sidebar"&gt;
-&lt;div class="sidebar-header"&gt;
-&lt;h3 class="sidebar-title"&gt;Navigation&lt;/h3&gt;
-&lt;button id="sidebar-close-btn" class="sidebar-close-btn" type="button" aria-label="Close navigation"&gt;
-&lt;span class="close-icon"&gt;✕&lt;/span&gt;
-&lt;/button&gt;
-&lt;/div&gt;
-&lt;nav id="sidebar-nav" class="sidebar-nav" role="navigation"&gt;
-&lt;!-- Navigation items will be populated by app.js --&gt;
-&lt;/nav&gt;
-&lt;div class="sidebar-footer"&gt;
-&lt;p class="sidebar-notice"&gt;My Profile is live. Other panels are not yet implemented.&lt;/p&gt;
-&lt;/div&gt;
-&lt;/aside&gt;
+<div class="dashboard-content">
+<!-- Sidebar Navigation -->
+<aside id="sidebar" class="sidebar">
+<div class="sidebar-header">
+<h3 class="sidebar-title">Navigation</h3>
+<button id="sidebar-close-btn" class="sidebar-close-btn" type="button" aria-label="Close navigation">
+<span class="close-icon">✕</span>
+</button>
+</div>
+<nav id="sidebar-nav" class="sidebar-nav" role="navigation">
+<!-- Navigation items will be populated by app.js -->
+</nav>
+<div class="sidebar-footer">
+<p class="sidebar-notice">My Profile is live. Other panels are not yet implemented.</p>
+</div>
+</aside>
 
-&lt;!-- Sidebar Backdrop for mobile --&gt;
-&lt;div id="sidebar-backdrop" class="sidebar-backdrop" hidden&gt;&lt;/div&gt;
+<!-- Sidebar Backdrop for mobile -->
+<div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
 
-&lt;!-- Main Content Area --&gt;
-&lt;main class="main-content"&gt;
-&lt;div class="content-header"&gt;
-&lt;h2 id="panel-title" class="panel-title"&gt;&lt;/h2&gt;
-&lt;/div&gt;
-&lt;div id="panel-content" class="panel-content"&gt;
-&lt;!-- Panel content will be populated by app.js --&gt;
-&lt;/div&gt;
-&lt;/main&gt;
-&lt;/div&gt;
+<!-- Main Content Area -->
+<main class="main-content">
+<div class="content-header">
+<h2 id="panel-title" class="panel-title"></h2>
+</div>
+<div id="panel-content" class="panel-content">
+<!-- Panel content will be populated by app.js -->
+</div>
+</main>
+</div>
 
-&lt;footer class="dashboard-footer"&gt;
-&lt;p&gt;&amp;copy; &lt;span id="footer-year"&gt;&lt;/span&gt; RSEEN - Rulconder Student Educational Examination Nation&lt;/p&gt;
-&lt;p class="footer-notice"&gt;Student authentication and profile connected to Supabase. Remaining panels are placeholders.&lt;/p&gt;
-&lt;/footer&gt;
-&lt;/section&gt;
-&lt;/div&gt;
-&lt;script src="app.js"&gt;&lt;/script&gt;
-&lt;/body&gt;
-&lt;/html&gt;
+<footer class="dashboard-footer">
+<p>&amp;copy; <span id="footer-year"></span> RSEEN - Rulconder Student Educational Examination Nation</p>
+<p class="footer-notice">Student authentication and profile connected to Supabase. Remaining panels are placeholders.</p>
+</footer>
+</section>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
