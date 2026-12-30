@@ -39,8 +39,7 @@
         { id: "assignments", label: "Assignments", title: "Assignments", content: "Generate, review and publish assignments for students." },
         { id: "tests", label: "Tests", title: "Tests", content: "Generate, review and publish class tests for students." },
         { id: "examinations", label: "Examinations", title: "Examinations", content: "Generate, review and publish examinations for students." },
-        { id: "question-bank", label: "Manual Question Bank", title: "Manual Question Bank", content: "Write and manage administrator-created questions separately from ChatGPT-generated content." },
-        { id: "ai-settings", label: "ChatGPT Settings", title: "ChatGPT Settings", content: "Control ChatGPT-powered question generation and approved student assessments." },
+        { id: "question-bank", label: "Manual Question Bank", title: "Manual Question Bank", content: "Create, review, approve and manage administrator-written questions for student assessments." },
 
         { id: "courses", label: "Courses & Learning Resources", title: "Courses & Learning Resources", content: "Manage course content, study materials and learning resources." },
         { id: "results", label: "Results & Rankings", title: "Results & Rankings", content: "Review scores, approve results, calculate rankings and recognise champions." },
@@ -842,7 +841,7 @@ function addPanelGuidance(panel) {
   async function renderManualQuestionBankPanel(preselectedType = null) {
     panelContent.innerHTML="";
     const intro=document.createElement("p");
-    intro.textContent="Create questions manually without ChatGPT. Manual questions are stored separately from ChatGPT-generated assignments, tests and examinations. New questions remain unapproved until an administrator reviews them.";
+    intro.textContent="Create, review and publish questions written by an administrator. New questions remain unapproved until an administrator reviews them.";
     const form=document.createElement("form");form.className="auth-form admin-record-card";
     const status=document.createElement("p");status.setAttribute("role","status");
     const field=(labelText,type="text",required=true)=>{
@@ -905,7 +904,7 @@ function addPanelGuidance(panel) {
         created_by:session?.user?.id||null
       });
       if(saved.error){status.textContent="Question not saved: "+saved.error.message;submit.disabled=false;return;}
-      status.textContent="Manual question saved as Pending Approval. It remains separate from ChatGPT-generated content.";
+      status.textContent="Manual question saved as Pending Approval.";
       question.value="";optionFields.forEach(x=>x.value="");answer.value="";explanation.value="";
       submit.disabled=false;await loadManualQuestionQueue();
     });
@@ -935,168 +934,6 @@ function addPanelGuidance(panel) {
     panelContent.append(queue);
   }
 
-  async function renderAiSettingsPanel() {
-    panelContent.innerHTML="";
-    const intro=document.createElement("p");
-    intro.textContent="Control the ChatGPT question-generation service for the entire RSEEN platform. This switch affects ChatGPT generation and student access to ChatGPT-generated assessments only. It does not disable or change the separate Manual Question Bank.";
-    const card=document.createElement("section");card.className="admin-record-card";
-    const title=document.createElement("h3");title.textContent="ChatGPT Question Generation";
-    const state=document.createElement("p");state.setAttribute("role","status");state.textContent="Loading ChatGPT settings…";
-    const toggle=document.createElement("button");toggle.type="button";toggle.className="btn btn-primary";toggle.disabled=true;
-    const help=document.createElement("p");help.textContent="ON: authorised admins can use ChatGPT to generate assignments, tests and examinations, and students can access approved content. OFF: generation is blocked securely and ChatGPT-generated assessments are hidden from students.";
-    card.append(title,state,toggle,help);panelContent.append(intro,card);
-    const {data:{session}}=await supabaseClient.auth.getSession();
-    if(!session?.user){state.textContent="Sign in with the authorised administrator account.";return;}
-    const read=await supabaseClient.from("system_settings").select("setting_value").eq("setting_key","ai_assessments_enabled").maybeSingle();
-    if(read.error){state.textContent="Could not load ChatGPT settings: "+read.error.message;return;}
-    let enabled=read.data ? read.data.setting_value===true || read.data.setting_value==="true" : false;
-    const paint=()=>{state.textContent="ChatGPT question generation is currently "+(enabled?"ON":"OFF")+".";
-      state.style.color=enabled?"#16794b":"#b42318";toggle.textContent=enabled?"Turn ChatGPT OFF":"Turn ChatGPT ON";
-      toggle.className=enabled?"btn btn-secondary":"btn btn-primary";};
-    paint();toggle.disabled=false;
-    toggle.addEventListener("click",async()=>{
-      toggle.disabled=true;state.textContent="Saving ChatGPT setting…";
-      const next=!enabled;
-      const saved=await supabaseClient.from("system_settings").upsert({
-        setting_key:"ai_assessments_enabled",setting_value:next,
-        description:"Controls whether ChatGPT-powered RSEEN assignment, test and examination generation and student access are enabled.",
-        updated_by:session.user.id,updated_at:new Date().toISOString()
-      },{onConflict:"setting_key"});
-      if(saved.error){state.textContent="Setting was not changed: "+saved.error.message;toggle.disabled=false;return;}
-      enabled=next;paint();toggle.disabled=false;
-    });
-  }
-
-  async function renderChatGptQuestionGenerator(activeType = "assignment") {
-    panelContent.innerHTML = "";
-    const aiState=await supabaseClient.from("system_settings").select("setting_value").eq("setting_key","ai_assessments_enabled").maybeSingle();
-    const aiEnabled=!aiState.error && aiState.data && (aiState.data.setting_value===true || aiState.data.setting_value==="true");
-    if(!aiEnabled){
-      const notice=document.createElement("section");notice.className="admin-record-card";
-      notice.textContent=aiState.error?"ChatGPT availability could not be checked. You can still add and publish questions manually.":"ChatGPT is currently OFF. You can still add and publish questions manually; manual questions do not use API credits.";
-      panelContent.append(notice);
-    }
-    const intro = document.createElement("p");
-    intro.textContent = "ChatGPT is the sole automatic question-generation service for RSEEN assignments, tests and examinations. Choose this panel's assessment type, enter the details, generate the content, then review and approve it before students can access it.";
-    panelContent.append(intro);
-    const form = document.createElement("form");
-    form.className = "auth-form admin-record-card";
-    const status = document.createElement("p");
-    status.setAttribute("role","status");
-    const addField = (labelText, name, type, options = [], required = true) => {
-      const wrap = document.createElement("div"); wrap.className = "form-field";
-      const label = document.createElement("label"); label.textContent = labelText;
-      let input;
-      if (type === "select") {
-        input = document.createElement("select");
-        options.forEach(value => { const option=document.createElement("option"); option.value=value; option.textContent=value; input.append(option); });
-      } else {
-        input = document.createElement("input"); input.type=type;
-      }
-      input.name=name; input.required=required; input.style.width="100%";
-      wrap.append(label,input); form.append(wrap); return input;
-    };
-    const type = { value: activeType };
-    const level = addField("Academic level", "class_level", "select", ["JSS 1","JSS 2","JSS 3","SSS 1","SSS 2","SSS 3"]);
-    const dept = addField("SSS department (leave All SSS departments to include everyone)", "department", "select", ["","Science","Arts","Commercial","General"], false);
-    const subject = addField("Subject", "subject_name", "text");
-    const topic = addField("Topic (optional)", "topic", "text", [], false);
-    const difficulty = addField("Difficulty", "difficulty", "select", ["standard","easy","challenging"]);
-    const count = addField("Number of questions/tasks", "question_count", "number");
-    count.min="1"; count.max="100"; count.value=activeType==="exam"?"40":activeType==="test"?"20":"9";
-    const duration = addField("Time limit in minutes (0 for assignment)", "duration_minutes", "number");
-    duration.min="0"; duration.max="240"; duration.value=activeType==="exam"?"60":activeType==="test"?"20":"0";
-    const updateDefaults = () => {
-      dept.disabled = level.value.startsWith("JSS");
-      if (dept.disabled) dept.value = "General";
-    };
-    level.addEventListener("change",updateDefaults);
-    updateDefaults();
-    const submit = document.createElement("button"); submit.type="submit"; submit.className="btn btn-primary"; submit.textContent="Generate with ChatGPT";
-    submit.disabled=!aiEnabled;
-    const manualButton=document.createElement("button");manualButton.type="button";manualButton.className="btn btn-secondary";manualButton.textContent="Add questions manually";
-    manualButton.addEventListener("click",()=>renderManualQuestionBankPanel(activeType==="exam"?"examination":activeType));
-    form.append(submit,status);
-    form.addEventListener("submit", async event => {
-      event.preventDefault(); submit.disabled=true; status.textContent="ChatGPT is preparing the questions and saving them for review…";
-      try {
-        const activeSession = await supabaseClient.from("monthly_sessions")
-          .select("id").eq("status","active").maybeSingle();
-        if(activeSession.error) throw activeSession.error;
-        if(!activeSession.data?.id) throw new Error("Create or activate the current monthly session before generating this assessment.");
-        const payload = {
-          generation_type:activeType, class_level:level.value,
-          department:level.value.startsWith("SSS") && dept.value ? dept.value : null,
-          subject_name:subject.value.trim(), topic:topic.value.trim(),
-          difficulty:difficulty.value, question_count:Number(count.value),
-          duration_minutes:Number(duration.value), session_id:activeSession.data.id
-        };
-        const { data, error } = await supabaseClient.functions.invoke("rseen-ai-generator",{body:payload});
-        if (error) {
-          let message = error.message || "ChatGPT generation failed.";
-          try { const context=error.context; if(context?.json){const body=await context.json();message=body.error||message;} } catch {}
-          throw new Error(message);
-        }
-        if (data?.error) throw new Error(data.error);
-        status.textContent = "Generated successfully and saved as Pending Review. Students cannot see it yet.";
-        status.style.color="green";
-        await loadAiReviewQueue(activeType);
-      } catch(error) {
-        const rawMessage=error.message || "ChatGPT generation failed. Please try again.";
-        status.textContent=/credit|billing|spend.?limit|usage.?limit|insufficient_quota/i.test(rawMessage)
-          ?"ChatGPT is temporarily unavailable because API credits or usage limits are exhausted. You can still add questions manually using the button below; manual questions do not require AI credits."
-          :rawMessage;
-        status.style.color="#b42318";
-      } finally { submit.disabled=false; }
-    });
-    panelContent.append(form,manualButton);
-    const queueTitle=document.createElement("h3"); queueTitle.textContent="ChatGPT content review queue"; panelContent.append(queueTitle);
-    await loadAiReviewQueue(activeType);
-  }
-
-  async function loadAiReviewQueue(activeType) {
-    const oldQueue=panelContent.querySelector("#ai-review-queue"); if(oldQueue) oldQueue.remove();
-    const queue=document.createElement("div"); queue.id="ai-review-queue";
-    const response=await supabaseClient.from("ai_generated_content")
-      .select("id,generation_type,title,class_level,department,subject_name,topic,content,status,created_at")
-      .eq("generation_type",activeType).order("created_at",{ascending:false}).limit(50);
-    if(response.error){const error=document.createElement("p");error.textContent="Could not load review queue: "+response.error.message;queue.append(error);panelContent.append(queue);return;}
-    if(!response.data.length){const empty=document.createElement("p");empty.textContent="No ChatGPT-generated content yet.";queue.append(empty);}
-    for(const item of response.data){
-      const card=document.createElement("section");card.className="admin-record-card";
-      const title=document.createElement("h3");title.textContent=item.title;card.append(title);
-      const meta=document.createElement("p");meta.textContent=item.generation_type.toUpperCase()+" • "+item.class_level+(item.department?" • "+item.department:"")+" • "+item.subject_name+" • "+item.status.replace("_"," ");card.append(meta);
-      const preview=document.createElement("pre");preview.style.whiteSpace="pre-wrap";preview.style.overflowWrap="anywhere";
-      preview.textContent=JSON.stringify(item.content,null,2);card.append(preview);
-      const keyResult=await supabaseClient.from("ai_generated_answer_keys").select("answer_key").eq("content_id",item.id).maybeSingle();
-      if(!keyResult.error && keyResult.data){
-        const details=document.createElement("details");
-        const summary=document.createElement("summary");summary.textContent="View confidential answer key / marking guide";
-        const key=document.createElement("pre");key.style.whiteSpace="pre-wrap";key.style.overflowWrap="anywhere";key.textContent=JSON.stringify(keyResult.data.answer_key,null,2);
-        details.append(summary,key);card.append(details);
-      }
-      if(item.status==="pending_review"){
-        const actions=document.createElement("div");actions.className="admin-action-row";
-        [["approved","Approve & publish to students"],["rejected","Reject"]].forEach(([decision,label])=>{
-          const button=document.createElement("button");button.type="button";button.className="btn "+(decision==="approved"?"btn-primary":"btn-secondary");button.textContent=label;
-          button.addEventListener("click",async()=>{
-            actions.querySelectorAll("button").forEach(b=>b.disabled=true);
-            const {data:{session}}=await supabaseClient.auth.getSession();
-            const update=await supabaseClient.from("ai_generated_content").update({
-              status:decision, reviewed_by:session.user.id, reviewed_at:new Date().toISOString(), updated_at:new Date().toISOString()
-            }).eq("id",item.id);
-            if(update.error){meta.textContent="Could not save review: "+update.error.message;actions.querySelectorAll("button").forEach(b=>b.disabled=false);}
-            else{meta.textContent=item.generation_type.toUpperCase()+" • "+item.class_level+" • "+item.subject_name+" • "+decision;actions.remove();}
-          });
-          actions.append(button);
-        });
-        card.append(actions);
-      }
-      queue.append(card);
-    }
-    panelContent.append(queue);
-  }
-
   async function renderStudentAiContentPanel(panelId) {
     panelContent.innerHTML="";
     const {data:{session}}=await supabaseClient.auth.getSession();
@@ -1115,7 +952,7 @@ function addPanelGuidance(panel) {
     const selectedOfferingIds=selectedRows.map(row=>row.subject_offering_id).filter(Boolean);
     const allowedSubjects=[...new Set(selectedRows.map(row=>row.subject_offerings?.subjects?.name).filter(Boolean))];
     const heading=document.createElement("p");
-    heading.textContent=(kind==="examination"?"Examinations":kind==="test"?"Tests":"Assignments")+" for "+profile.data.class_level+" • "+activeSession.data.title+". These may be published manually by an administrator or generated with ChatGPT.";
+    heading.textContent=(kind==="examination"?"Examinations":kind==="test"?"Tests":"Assignments")+" for "+profile.data.class_level+" • "+activeSession.data.title+". Questions are written and published by an administrator.";
     panelContent.append(heading);
     if(!allowedSubjects.length){const empty=document.createElement("p");empty.textContent="Select your nine subjects for this monthly session to access your assessments.";panelContent.append(empty);return;}
 
@@ -1142,36 +979,10 @@ function addPanelGuidance(panel) {
       });
     }
 
-    const aiSetting=await supabaseClient.rpc("get_rseen_ai_assessments_enabled");
-    if(!aiSetting.error && aiSetting.data){
-      let query=supabaseClient.from("ai_generated_content").select("id,title,subject_name,topic,content,created_at")
-        .eq("generation_type",kind==="examination"?"exam":kind).eq("class_level",profile.data.class_level).eq("status","approved")
-        .eq("session_id",activeSession.data.id).in("subject_name",allowedSubjects)
-        .order("created_at",{ascending:false}).limit(50);
-      if(profile.data.department) query=query.or("department.is.null,department.eq."+profile.data.department);
-      const result=await query;
-      if(result.error){const note=document.createElement("p");note.textContent="ChatGPT-generated content could not be loaded right now. Manually published questions remain available.";panelContent.append(note);}
-      else if(result.data?.length){
-        const title=document.createElement("h3");title.textContent="ChatGPT-generated assessments";panelContent.append(title);
-        result.data.forEach(item=>{
-          const card=document.createElement("section");card.className="admin-record-card";
-          const heading=document.createElement("h3");heading.textContent=item.title;card.append(heading);
-          const meta=document.createElement("p");meta.textContent=item.subject_name+(item.topic?" • "+item.topic:"");card.append(meta);
-          const instructions=document.createElement("p");instructions.textContent=item.content.instructions||"";card.append(instructions);
-          const list=document.createElement("ol");
-          (item.content.questions||item.content.tasks||[]).forEach(question=>{
-            const li=document.createElement("li");li.textContent=(question.question||question.task||"")+(question.marks?" ("+question.marks+" marks)":"");
-            if(Array.isArray(question.options)&&question.options.length){const opts=document.createElement("ul");question.options.forEach(option=>{const opt=document.createElement("li");opt.textContent=option;opts.append(opt);});li.append(opts);}
-            list.append(li);
-          });
-          card.append(list);panelContent.append(card);
-        });
-      }
-    }
-    if(!manual.data?.length && (aiSetting.error || !aiSetting.data)){
-      const empty=document.createElement("p");empty.textContent="No questions have been published for this assessment yet. Your administrator can add questions manually; ChatGPT is optional.";panelContent.append(empty);
-    } else if(!manual.data?.length && aiSetting.data){
-      const empty=document.createElement("p");empty.textContent="No approved questions have been published for this assessment yet.";panelContent.append(empty);
+    if(!manual.data?.length){
+      const empty=document.createElement("p");
+      empty.textContent="No approved questions have been published for this assessment yet. Your administrator can add questions through the Manual Question Bank.";
+      panelContent.append(empty);
     }
   }
 
@@ -1221,13 +1032,11 @@ function addPanelGuidance(panel) {
           });
           card.append(actions,status);panelContent.append(card);
         });
-      } else if (panel.id === "ai-settings") {
-        await renderAiSettingsPanel();
       } else if (panel.id === "question-bank") {
         await renderManualQuestionBankPanel();
       } else if (["assignments","tests","examinations"].includes(panel.id)) {
-        const typeByPanel={assignments:"assignment",tests:"test",examinations:"exam"};
-        await renderChatGptQuestionGenerator(typeByPanel[panel.id]);
+        const typeByPanel={assignments:"assignment",tests:"test",examinations:"examination"};
+        await renderManualQuestionBankPanel(typeByPanel[panel.id]);
       } else if (panel.id === "students") {
         await renderAdminStudents();
       } else {
