@@ -100,15 +100,28 @@
     if (sidebarPortal) sidebarPortal.textContent = currentPortal.label;
     buildNav();
     showScreen(dashboardShell);
+    const sidebarNotice = document.querySelector(".sidebar-notice");
     const { data: { session }, error } = await supabaseClient.auth.getSession();
-    if (error) return renderMessage("Could not check your sign-in. Please refresh and try again.");
-    if (!session?.user) return renderAuthPanel(portalKey);
+    if (error) {
+      if (sidebarNotice) sidebarNotice.textContent = "Public preview mode";
+      selectPanel(currentPortal.panels[0]);
+      return;
+    }
+    // Public preview: no login is required to open either dashboard.
+    // Supabase Row Level Security remains enabled; private records and write actions
+    // remain unavailable until a properly authenticated and authorised account is used.
+    if (!session?.user) {
+      if (sidebarNotice) sidebarNotice.textContent = "Public preview — personal records and management actions are protected";
+      selectPanel(currentPortal.panels[0]);
+      return;
+    }
     if (portalKey === "admin") {
       const { data: membership, error: roleError } = await supabaseClient
         .from("admin_memberships").select("role,is_active").eq("user_id", session.user.id).maybeSingle();
       if (roleError || !membership?.is_active) {
-        await supabaseClient.auth.signOut();
-        return renderMessage("This account is not authorised for the RSEEN Admin Portal. Please sign in with an approved administrator account.");
+        if (sidebarNotice) sidebarNotice.textContent = "Public preview — administrator authorisation required for protected actions";
+        selectPanel(currentPortal.panels[0]);
+        return;
       }
     } else {
       const { data: existing } = await supabaseClient.from("student_profiles")
@@ -121,7 +134,6 @@
         await supabaseClient.from("profiles").upsert({id:session.user.id,full_name:fullName},{onConflict:"id"});
       }
     }
-    const sidebarNotice = document.querySelector(".sidebar-notice");
     if (sidebarNotice) sidebarNotice.textContent = "Signed in: " + (session.user.email || "");
     selectPanel(currentPortal.panels[0]);
   }
@@ -201,7 +213,7 @@
   async function renderSubjectSelectionPanel() {
     const { data: { session } } = await supabaseClient.auth.getSession();
     const user = session && session.user;
-    if (!user) return renderAuthPanel("student");
+    if (!user) return renderMessage("Subject selection is available after student registration and payment confirmation. You can explore this dashboard in public preview mode.");
     panelContent.textContent = "Loading available subjects…";
     try {
       const [studentRes, sessionRes] = await Promise.all([
@@ -264,7 +276,7 @@
   async function renderDataPanel(panel) {
     const sessionResult=await supabaseClient.auth.getSession();
     const user=sessionResult.data.session?.user;
-    if(!user) return renderAuthPanel(currentPortal===PORTALS.admin?"admin":"student");
+    if(!user) return renderMessage("Public preview: this panel's personal records and management actions are protected. Sign-in can be re-enabled when the account system is ready.");
     const config=PANEL_DATA[panel.id];
     if(!config) return renderMessage("This panel is being prepared for its database connection.");
     const table=config[0];
