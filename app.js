@@ -931,24 +931,80 @@ function addPanelGuidance(panel) {
 
   async function loadManualQuestionQueue(){
     const old=panelContent.querySelector("#manual-question-queue");if(old)old.remove();
-    const queue=document.createElement("div");queue.id="manual-question-queue";
-    const result=await supabaseClient.from("question_bank_items")
-      .select("id,question_text,activity_type,question_type,difficulty,marks,is_approved,is_active,created_at")
-      .order("created_at",{ascending:false}).limit(100);
-    if(result.error){const p=document.createElement("p");p.textContent="Could not load manual questions: "+result.error.message;queue.append(p);panelContent.append(queue);return;}
-    if(!result.data?.length){const p=document.createElement("p");p.textContent="No manually added questions yet.";queue.append(p);}
-    (result.data||[]).forEach(item=>{
-      const card=document.createElement("section");card.className="admin-record-card";
-      const q=document.createElement("p");q.textContent=item.question_text;card.append(q);
-      const meta=document.createElement("p");meta.textContent=item.activity_type.toUpperCase()+" • "+item.question_type.replace("_"," ")+" • "+item.difficulty+" • "+item.marks+" mark(s) • "+(item.is_approved?"Approved":"Pending approval");card.append(meta);
-      const actions=document.createElement("div");actions.className="admin-action-row";
-      const approve=document.createElement("button");approve.type="button";approve.className="btn btn-secondary";approve.textContent=item.is_approved?"Revoke approval":"Approve";
-      approve.onclick=async()=>{approve.disabled=true;const {data:{session}}=await supabaseClient.auth.getSession();const update=await supabaseClient.from("question_bank_items").update({is_approved:!item.is_approved,reviewed_by:session?.user?.id||null,reviewed_at:new Date().toISOString()}).eq("id",item.id);if(update.error){meta.textContent="Approval update failed: "+update.error.message;approve.disabled=false;}else await loadManualQuestionQueue();};
-      const active=document.createElement("button");active.type="button";active.className="btn btn-secondary";active.textContent=item.is_active?"Deactivate":"Reactivate";
-      active.onclick=async()=>{active.disabled=true;const update=await supabaseClient.from("question_bank_items").update({is_active:!item.is_active}).eq("id",item.id);if(update.error){meta.textContent="Status update failed: "+update.error.message;active.disabled=false;}else await loadManualQuestionQueue();};
-      actions.append(approve,active);card.append(actions);queue.append(card);
-    });
-    panelContent.append(queue);
+    const queue=document.createElement("section");queue.id="manual-question-queue";queue.className="admin-results-queue";
+    const heading=document.createElement("h3");heading.textContent="Question review and bulk approval";
+    const guidance=document.createElement("p");guidance.textContent="Review the question, options, answer key and explanation before approval. Bulk approval applies only to active, pending questions matching the selected session, category and subject.";
+    const filters=document.createElement("div");filters.className="admin-action-row";
+    const sessionSelect=document.createElement("select");sessionSelect.className="form-control";sessionSelect.setAttribute("aria-label","Filter by monthly session");
+    const typeSelect=document.createElement("select");typeSelect.className="form-control";typeSelect.setAttribute("aria-label","Filter by assessment category");
+    [["all","All categories"],["assignment","Assignment"],["test","Test"],["examination","Examination"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;typeSelect.append(o);});
+    const offeringSelect=document.createElement("select");offeringSelect.className="form-control";offeringSelect.setAttribute("aria-label","Filter by class and subject");
+    const sessions=await supabaseClient.from("monthly_sessions").select("id,title").order("starts_on",{ascending:false}).limit(50);
+    const offerings=await supabaseClient.from("subject_offerings").select("id,session_id,class_level,department,subjects(name)").eq("is_active",true).limit(1000);
+    if(sessions.error||offerings.error){queue.textContent="Could not load question filters: "+(sessions.error?.message||offerings.error?.message);panelContent.append(queue);return;}
+    (sessions.data||[]).forEach((row,i)=>{const o=document.createElement("option");o.value=row.id;o.textContent=row.title;sessionSelect.append(o);if(i===0)o.selected=true;});
+    const refreshOfferingOptions=()=>{offeringSelect.innerHTML="";const all=document.createElement("option");all.value="all";all.textContent="All subjects";offeringSelect.append(all);(offerings.data||[]).filter(x=>x.session_id===sessionSelect.value).forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.class_level+(x.department?" · "+x.department:"")+" · "+(x.subjects?.name||"Subject");offeringSelect.append(o);});};
+    sessionSelect.addEventListener("change",()=>{refreshOfferingOptions();loadRows();});
+    typeSelect.addEventListener("change",loadRows);offeringSelect.addEventListener("change",loadRows);refreshOfferingOptions();
+    filters.append(sessionSelect,typeSelect,offeringSelect);
+    const summary=document.createElement("p");summary.setAttribute("role","status");
+    const actions=document.createElement("div");actions.className="admin-action-row";
+    const approveAll=document.createElement("button");approveAll.type="button";approveAll.className="btn btn-primary";approveAll.textContent="Approve all pending in this selection";approveAll.disabled=true;
+    const refresh=document.createElement("button");refresh.type="button";refresh.className="btn btn-secondary";refresh.textContent="Refresh questions";
+    actions.append(approveAll,refresh);
+    const cards=document.createElement("div");cards.className="admin-results-queue";
+    queue.append(heading,guidance,filters,summary,actions,cards);panelContent.append(queue);
+    const safeText=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    function applyFilters(query){
+      query=query.eq("session_id",sessionSelect.value);
+      if(typeSelect.value!=="all")query=query.eq("activity_type",typeSelect.value);
+      if(offeringSelect.value!=="all")query=query.eq("subject_offering_id",offeringSelect.value);
+      return query;
+    }
+    async function loadRows(){
+      cards.innerHTML="<p>Loading question bank…</p>";approveAll.disabled=true;
+      if(!sessionSelect.value){cards.textContent="No monthly sessions are available.";summary.textContent="";return;}
+      const result=await applyFilters(supabaseClient.from("question_bank_items").select("id,question_text,activity_type,question_type,options,answer_key,explanation,difficulty,marks,is_approved,is_active,created_at,subject_offering_id,subject_offerings(class_level,department,subjects(name))").order("created_at",{ascending:false}).limit(1000));
+      if(result.error){cards.textContent="Could not load questions: "+result.error.message;summary.textContent="";return;}
+      const rows=result.data||[];const pending=rows.filter(x=>x.is_active&&!x.is_approved).length;const approved=rows.filter(x=>x.is_active&&x.is_approved).length;const inactive=rows.filter(x=>!x.is_active).length;
+      summary.textContent=rows.length+" question(s) shown · "+pending+" pending · "+approved+" approved · "+inactive+" inactive"+(rows.length===1000?" · Showing the latest 1,000; narrow the filters for a complete review.":"");
+      approveAll.disabled=pending===0;
+      cards.innerHTML="";
+      if(!rows.length){cards.textContent="No questions match this selection.";return;}
+      rows.forEach(item=>{
+        const card=document.createElement("article");card.className="admin-record-card";
+        const subject=item.subject_offerings;const subjectName=subject?(subject.class_level+(subject.department?" · "+subject.department:"")+" · "+(subject.subjects?.name||"Subject")):"Subject not linked";
+        const title=document.createElement("strong");title.textContent=item.question_text;
+        const meta=document.createElement("p");meta.textContent=subjectName+" · "+item.activity_type.toUpperCase()+" · "+item.question_type.replace(/_/g," ")+" · "+item.difficulty+" · "+item.marks+" mark(s) · "+(item.is_active?(item.is_approved?"Approved":"Pending approval"):"Inactive");
+        card.append(title,meta);
+        if(item.question_type==="multiple_choice"&&Array.isArray(item.options)){const list=document.createElement("ol");item.options.forEach((option,i)=>{const li=document.createElement("li");li.textContent=String.fromCharCode(65+i)+". "+String(option);list.append(li);});card.append(list);}
+        const answer=document.createElement("p");answer.textContent="Answer / marking guide: "+(item.answer_key?.answer||JSON.stringify(item.answer_key||{}));card.append(answer);
+        if(item.explanation){const explanation=document.createElement("p");explanation.textContent="Explanation: "+item.explanation;card.append(explanation);}
+        const rowActions=document.createElement("div");rowActions.className="admin-action-row";
+        const approval=document.createElement("button");approval.type="button";approval.className="btn btn-secondary";approval.textContent=item.is_approved?"Revoke approval":"Approve";
+        approval.disabled=!item.is_active;
+        approval.onclick=async()=>{approval.disabled=true;const auth=await supabaseClient.auth.getSession();const userId=auth.data.session?.user?.id;if(!userId){meta.textContent="Your admin session expired. Sign in again.";approval.disabled=false;return;}const update=await supabaseClient.from("question_bank_items").update({is_approved:!item.is_approved,reviewed_by:userId,reviewed_at:new Date().toISOString()}).eq("id",item.id);if(update.error){meta.textContent="Approval update failed: "+update.error.message;approval.disabled=false;}else await loadRows();};
+        const active=document.createElement("button");active.type="button";active.className="btn btn-secondary";active.textContent=item.is_active?"Deactivate":"Reactivate";
+        active.onclick=async()=>{active.disabled=true;const update=await supabaseClient.from("question_bank_items").update({is_active:!item.is_active}).eq("id",item.id);if(update.error){meta.textContent="Status update failed: "+update.error.message;active.disabled=false;}else await loadRows();};
+        rowActions.append(approval,active);card.append(rowActions);cards.append(card);
+      });
+    }
+    approveAll.onclick=async()=>{
+      const count=Number((summary.textContent.match(/(\d+) pending/)||[])[1]||0);
+      if(!count)return;
+      const sessionName=sessionSelect.options[sessionSelect.selectedIndex]?.textContent||"selected session";
+      const category=typeSelect.options[typeSelect.selectedIndex]?.textContent||"all categories";
+      const subjectName=offeringSelect.options[offeringSelect.selectedIndex]?.textContent||"all subjects";
+      if(!window.confirm("Approve "+count+" pending question(s) for "+sessionName+" · "+category+" · "+subjectName+"? Only active questions in this exact selection will be approved. Please ensure they have been reviewed first."))return;
+      approveAll.disabled=true;summary.textContent="Approving matching questions…";
+      const auth=await supabaseClient.auth.getSession();const userId=auth.data.session?.user?.id;
+      if(!userId){summary.textContent="Your administrator session expired. Sign in again.";approveAll.disabled=false;return;}
+      const update=await applyFilters(supabaseClient.from("question_bank_items").update({is_approved:true,reviewed_by:userId,reviewed_at:new Date().toISOString()}).eq("is_active",true).eq("is_approved",false)).select("id");
+      if(update.error){summary.textContent="Bulk approval failed: "+update.error.message;approveAll.disabled=false;return;}
+      summary.textContent=(update.data?.length||0)+" question(s) approved successfully.";
+      await loadRows();
+    };
+    refresh.onclick=loadRows;await loadRows();
   }
 
   async function renderStudentAiContentPanel(panelId) {
