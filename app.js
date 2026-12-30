@@ -645,9 +645,8 @@
       list.innerHTML="Loading "+config.table+"…";
       const response=await supabaseClient.from(config.table).select("*").limit(100);
       if(response.error){list.textContent="Could not load records: "+response.error.message;return;}
-      const rows=response.data||[];list.innerHTML="";
-      const count=document.createElement("p");count.textContent=rows.length+" record(s)";list.append(count);
-      if(!rows.length){const empty=document.createElement("p");empty.textContent="No records yet. Use the form above to add one.";list.append(empty);return;}
+      const rows=response.data||[];cachedRows=rows;renderRows();
+      return;
       rows.forEach(row=>{
         const card=document.createElement("article");card.className="admin-record-card";
         const keys=Object.keys(row).filter(k=>!["answer_key","account_number","verification_code"].includes(k)).slice(0,6);
@@ -668,7 +667,48 @@
         list.append(card);
       });
     }
-    const list=document.createElement("div");section.append(list);
+    const tools=document.createElement("div");tools.className="admin-table-tools";
+    const search=document.createElement("input");search.type="search";search.className="admin-table-search";search.placeholder="Search "+config.title.toLowerCase()+"…";search.setAttribute("aria-label","Search "+config.title);
+    const exportButton=document.createElement("button");exportButton.type="button";exportButton.className="btn btn-secondary";exportButton.textContent="Export visible records (CSV)";
+    const list=document.createElement("div");section.append(tools,list);tools.append(search,exportButton);
+    let cachedRows=[];
+    function renderRows(){
+      const term=search.value.trim().toLowerCase();
+      const rows=cachedRows.filter(row=>!term||Object.entries(row).some(([key,value])=>!["answer_key","account_number","verification_code","password_hash"].includes(key)&&String(value??"").toLowerCase().includes(term)));
+      list.innerHTML="";
+      const count=document.createElement("p");count.className="admin-record-count";count.textContent=rows.length+" of "+cachedRows.length+" record(s)";list.append(count);
+      if(!rows.length){const empty=document.createElement("p");empty.textContent=cachedRows.length?"No records match your search.":"No records yet. Use the form above to add one.";list.append(empty);return;}
+      rows.forEach(row=>{
+        const card=document.createElement("article");card.className="admin-record-card";
+        const keys=Object.keys(row).filter(k=>!["answer_key","account_number","verification_code","password_hash","private_notes"].includes(k)).slice(0,7);
+        keys.forEach(key=>{const p=document.createElement("p");let value=row[key];p.textContent=key.replaceAll("_"," ")+": "+(value==null?"—":typeof value==="object"?JSON.stringify(value):String(value));card.append(p);});
+        const rowKey=row[config.keyField||"id"];
+        if(!config.readOnly && rowKey){
+          const actions=document.createElement("div");actions.className="admin-action-row";
+          const edit=document.createElement("button");edit.type="button";edit.className="btn btn-secondary";edit.textContent="Edit";
+          edit.onclick=()=>{renderForm(row);form.scrollIntoView({behavior:"smooth",block:"start"});};
+          actions.append(edit);
+          if(fields.some(f=>f[0]==="is_active")){
+            const toggle=document.createElement("button");toggle.type="button";toggle.className="btn btn-secondary";toggle.textContent=row.is_active?"Deactivate":"Activate";
+            toggle.onclick=async()=>{toggle.disabled=true;const update=await supabaseClient.from(config.table).update({is_active:!row.is_active}).eq("id",row.id);if(update.error){status.textContent="Update failed: "+update.error.message;toggle.disabled=false;}else await renderAdminTableSectionRefresh();};
+            actions.append(toggle);
+          }
+          card.append(actions);
+        }
+        list.append(card);
+      });
+    }
+    search.addEventListener("input",renderRows);
+    exportButton.onclick=()=>{
+      const term=search.value.trim().toLowerCase();
+      const rows=cachedRows.filter(row=>!term||Object.entries(row).some(([key,value])=>!["answer_key","account_number","verification_code","password_hash"].includes(key)&&String(value??"").toLowerCase().includes(term)));
+      if(!rows.length){status.textContent="There are no matching records to export.";return;}
+      const keys=Object.keys(rows[0]).filter(k=>!["answer_key","account_number","verification_code","password_hash","private_notes"].includes(k));
+      const quote=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
+      const csv=[keys.map(quote).join(","),...rows.map(row=>keys.map(key=>quote(typeof row[key]==="object"?JSON.stringify(row[key]):row[key])).join(","))].join("\\r\\n");
+      const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"});
+      const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download=(config.table||"rseen-records")+"-"+new Date().toISOString().slice(0,10)+".csv";link.click();URL.revokeObjectURL(url);status.textContent=rows.length+" record(s) exported.";
+    };
     await renderAdminTableSectionRefresh();
     return section;
   }
