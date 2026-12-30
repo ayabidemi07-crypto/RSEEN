@@ -956,24 +956,94 @@
   }
 
   async function renderAdminSystemSettings(){
-    panelContent.innerHTML="<p>Loading website controls…</p>";
-    const result=await supabaseClient.from("system_settings").select("setting_key,setting_value,description").order("setting_key");
-    if(result.error){renderMessage("Unable to load system settings: "+result.error.message);return;}
+    panelContent.innerHTML="<p>Loading application settings…</p>";
+    const result=await supabaseClient.from("system_settings").select("setting_key,setting_value,description,updated_at").order("setting_key");
+    if(result.error){renderMessage("Unable to load application settings: "+result.error.message);return;}
     const rows=new Map((result.data||[]).map(x=>[x.setting_key,x]));
-    const controls=[
-      ["maintenance_mode","Website maintenance mode",false,"When enabled, students cannot enter the student portal. Administrators can still sign in."],
-      ["student_portal_enabled","Student portal engine",true,"Master switch for student account access."],
-      ["registration_enabled","New student registration",true,"Allow or pause new student registrations."],
-      ["payments_enabled","Payment engine",true,"Allow students to submit monthly payment receipts."],
-      ["assessments_enabled","Assessment engine",true,"Allow students to open assignments, tests and examinations."],
-      ["certificates_enabled","Certificate engine",true,"Allow students to view published certificates."],
-      ["announcements_enabled","Announcement engine",true,"Show student announcements and notifications."]
+    const groups=[
+      {id:"platform",title:"Platform availability",eyebrow:"CORE APPLICATION",description:"Control whether RSEEN and the student workspace can be accessed.",items:[
+        ["maintenance_mode","Maintenance mode",false,"Temporarily close student access while administrators continue working."],
+        ["student_portal_enabled","Student portal",true,"Allow students to sign in and use their personal workspace."]
+      ]},
+      {id:"access",title:"Registration & access",eyebrow:"ACCOUNT MANAGEMENT",description:"Manage new student onboarding and account entry.",items:[
+        ["registration_enabled","New registrations",true,"Allow new students to create RSEEN accounts."]
+      ]},
+      {id:"finance",title:"Payments",eyebrow:"FINANCIAL OPERATIONS",description:"Manage the monthly payment submission process.",items:[
+        ["payments_enabled","Payment submissions",true,"Allow students to submit monthly payment receipts for administrator review."]
+      ]},
+      {id:"learning",title:"Learning & assessment",eyebrow:"ACADEMIC ENGINE",description:"Control access to the core learning and assessment tools.",items:[
+        ["assessments_enabled","Assignments, tests & examinations",true,"Allow students to open and submit their monthly assessments."]
+      ]},
+      {id:"communication",title:"Certificates & communication",eyebrow:"STUDENT EXPERIENCE",description:"Manage student-facing recognition and announcements.",items:[
+        ["certificates_enabled","Certificates",true,"Allow students to view certificates published to their accounts."],
+        ["announcements_enabled","Announcements",true,"Show administrator announcements and student notifications."]
+      ]}
     ];
-    panelContent.innerHTML="";const intro=document.createElement("p");intro.textContent="These switches are stored in the RSEEN database. Changes take effect immediately in the student portal. Keep maintenance mode off during normal operation.";panelContent.append(intro);
-    const form=document.createElement("form");form.className="admin-record-card auth-form";const status=document.createElement("p");status.setAttribute("role","status");
-    controls.forEach(([key,label,defaultValue,description])=>{const row=document.createElement("label");row.className="admin-setting-row";const input=document.createElement("input");input.type="checkbox";input.name=key;input.checked=rows.has(key)?rows.get(key).setting_value===true:defaultValue;const copy=document.createElement("span");const strong=document.createElement("strong");strong.textContent=label;const small=document.createElement("small");small.textContent=description;copy.append(strong,small);row.append(input,copy);form.append(row);});
-    const save=document.createElement("button");save.type="submit";save.className="btn btn-primary";save.textContent="Save Website Controls";form.append(save,status);panelContent.append(form);
-    form.onsubmit=async e=>{e.preventDefault();save.disabled=true;status.textContent="Saving website controls…";const user=(await supabaseClient.auth.getSession()).data.session?.user;const payload=controls.map(([key,label,defaultValue,description])=>({setting_key:key,setting_value:form.elements.namedItem(key).checked,description,updated_by:user?.id||null,updated_at:new Date().toISOString()}));const saved=await supabaseClient.from("system_settings").upsert(payload,{onConflict:"setting_key"});if(saved.error){status.textContent="Settings were not saved: "+saved.error.message;}else{status.textContent="Website controls saved. New settings are now active.";}save.disabled=false;};
+    panelContent.innerHTML="";
+    const shell=document.createElement("div");shell.className="rseen-settings-workspace";
+    const hero=document.createElement("section");hero.className="rseen-settings-hero";
+    const heroCopy=document.createElement("div");
+    const eyebrow=document.createElement("span");eyebrow.className="rseen-settings-eyebrow";eyebrow.textContent="APPLICATION CONTROL CENTRE";
+    const title=document.createElement("h2");title.textContent="RSEEN Settings";
+    const desc=document.createElement("p");desc.textContent="Configure the services that power the student experience. Each section saves independently, so you can manage the application without changing unrelated settings.";
+    heroCopy.append(eyebrow,title,desc);
+    const summary=document.createElement("div");summary.className="rseen-settings-summary";
+    const activeCount=groups.flatMap(g=>g.items).filter(([key,,fallback])=>(rows.has(key)?rows.get(key).setting_value===true:fallback)).length;
+    const totalCount=groups.reduce((n,g)=>n+g.items.length,0);
+    const summaryValue=document.createElement("strong");summaryValue.textContent=activeCount+" / "+totalCount;
+    const summaryLabel=document.createElement("span");summaryLabel.textContent="services enabled";
+    summary.append(summaryValue,summaryLabel);hero.append(heroCopy,summary);shell.append(hero);
+    const note=document.createElement("div");note.className="rseen-settings-note";note.textContent="Important: disabling a service affects students immediately. Use maintenance mode only when you need to temporarily close the student portal.";shell.append(note);
+    groups.forEach(group=>{
+      const card=document.createElement("section");card.className="rseen-settings-card";card.dataset.settingsGroup=group.id;
+      const head=document.createElement("div");head.className="rseen-settings-card-head";
+      const headingCopy=document.createElement("div");
+      const tag=document.createElement("span");tag.className="rseen-settings-eyebrow";tag.textContent=group.eyebrow;
+      const h=document.createElement("h3");h.textContent=group.title;
+      const p=document.createElement("p");p.textContent=group.description;
+      headingCopy.append(tag,h,p);
+      const count=document.createElement("span");count.className="rseen-settings-count";count.textContent=group.items.length+" "+(group.items.length===1?"control":"controls");
+      head.append(headingCopy,count);card.append(head);
+      const list=document.createElement("div");list.className="rseen-settings-list";
+      group.items.forEach(([key,label,fallback,description])=>{
+        const row=document.createElement("label");row.className="rseen-setting-control";
+        const copy=document.createElement("span");copy.className="rseen-setting-copy";
+        const strong=document.createElement("strong");strong.textContent=label;
+        const small=document.createElement("small");small.textContent=description;
+        const state=document.createElement("span");state.className="rseen-setting-state";
+        const input=document.createElement("input");input.type="checkbox";input.name=key;input.checked=rows.has(key)?rows.get(key).setting_value===true:fallback;
+        const track=document.createElement("span");track.className="rseen-switch";track.setAttribute("aria-hidden","true");
+        const updateState=()=>{state.textContent=input.checked?"Enabled":"Disabled";state.classList.toggle("is-on",input.checked);};
+        input.addEventListener("change",updateState);updateState();
+        const toggle=document.createElement("span");toggle.className="rseen-setting-toggle";toggle.append(state,input,track);
+        copy.append(strong,small);row.append(copy,toggle);list.append(row);
+      });
+      card.append(list);
+      const footer=document.createElement("div");footer.className="rseen-settings-card-footer";
+      const status=document.createElement("p");status.className="rseen-settings-status";status.setAttribute("role","status");status.textContent="Changes are not saved yet.";
+      const save=document.createElement("button");save.type="button";save.className="btn btn-primary";save.textContent="Save "+group.title;
+      save.addEventListener("click",async()=>{
+        const changed=group.items.filter(([key,,fallback])=>{const input=card.querySelector('input[name="'+key+'"]');const original=rows.has(key)?rows.get(key).setting_value===true:fallback;return input.checked!==original;});
+        if(!changed.length){status.textContent="Everything in this section is already up to date.";return;}
+        const risky=changed.some(([key])=>["maintenance_mode","student_portal_enabled","assessments_enabled","payments_enabled","registration_enabled"].includes(key));
+        if(risky&&!window.confirm("Apply these changes now? Some changes can immediately affect student access or submissions."))return;
+        save.disabled=true;status.textContent="Saving this section…";
+        const auth=await supabaseClient.auth.getSession();const admin=auth.data.session?.user;
+        const payload=changed.map(([key,label,fallback,description])=>({setting_key:key,setting_value:card.querySelector('input[name="'+key+'"]').checked,description,updated_by:admin?.id||null,updated_at:new Date().toISOString()}));
+        const saved=await supabaseClient.from("system_settings").upsert(payload,{onConflict:"setting_key"});
+        if(saved.error){status.textContent="Not saved: "+saved.error.message;}
+        else{
+          payload.forEach(item=>rows.set(item.setting_key,{...item}));
+          status.textContent="Saved successfully. This section is now up to date.";
+          save.textContent="Saved";
+          window.setTimeout(()=>{save.textContent="Save "+group.title;},1800);
+        }
+        save.disabled=false;
+      });
+      footer.append(status,save);card.append(footer);shell.append(card);
+    });
+    const refresh=document.createElement("button");refresh.type="button";refresh.className="btn btn-secondary rseen-settings-refresh";refresh.textContent="Reload settings from database";refresh.addEventListener("click",()=>renderAdminSystemSettings());
+    shell.append(refresh);panelContent.append(shell);
   }
 
   async function getPlatformSetting(key,fallback){
