@@ -284,7 +284,7 @@
   async function renderDataPanel(panel) {
     const sessionResult=await supabaseClient.auth.getSession();
     const user=sessionResult.data.session?.user;
-    if(!user) return renderMessage("Public preview: this panel's personal records and management actions are protected. Sign-in can be re-enabled when the account system is ready.");
+    if(!user) return renderAuthPanel(currentPortal===PORTALS.admin ? "admin" : "student");
     const config=PANEL_DATA[panel.id];
     if(!config) return renderMessage("This panel is being prepared for its database connection.");
     const table=config[0];
