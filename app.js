@@ -45,6 +45,7 @@
 
         { id: "courses", label: "Courses & Learning Resources", title: "Courses & Learning Resources", content: "Manage course content, study materials and learning resources." },
         { id: "results", label: "Results & Rankings", title: "Results & Rankings", content: "Review category marks, approve overall monthly scores, calculate rankings and recognise champions." },
+        { id: "gift-awards", label: "Gift Awards", title: "Gift Awards", content: "Select monthly winners, assign gifts and record when each award is delivered." },
         { id: "assessment-rules", label: "Assessment Rules & Marking", title: "Assessment Rules & Marking", content: "Review the fixed monthly assessment weights, eight-subject activity requirement, calculation formula and monthly deadline." },
         { id: "certificates", label: "Certificates", title: "Certificates", content: "Review eligibility, issue certificates and manage verification." },
         { id: "subscription", label: "Payments & Subscriptions", title: "Payments & Subscriptions", content: "Review monthly fees, payment evidence and payment decisions." },
@@ -758,6 +759,93 @@
       const section=await renderAdminTableSection(config);
       panelContent.append(section);
     }
+  }
+
+  async function renderAdminGiftAwardsPanel() {
+    panelContent.innerHTML = "<p>Loading winners and gift records…</p>";
+    const [studentResult, sessionResult, giftResult] = await Promise.all([
+      supabaseClient.rpc("admin_list_rseen_students"),
+      supabaseClient.from("monthly_sessions").select("id,title,starts_on,ends_on").order("starts_on",{ascending:false}).limit(36),
+      supabaseClient.from("rewards").select("id,student_id,session_id,reward_type,position,amount_ngn,description,payout_status,created_at").eq("reward_type","gift").order("created_at",{ascending:false}).limit(300)
+    ]);
+    if(studentResult.error || sessionResult.error || giftResult.error) {
+      panelContent.innerHTML = "";
+      renderMessage("Gift Awards could not load: "+(studentResult.error||sessionResult.error||giftResult.error).message);
+      return;
+    }
+    const students=studentResult.data||[], sessions=sessionResult.data||[], gifts=giftResult.data||[];
+    const studentMap=new Map(students.map(s=>[s.user_id,s]));
+    const sessionMap=new Map(sessions.map(s=>[s.id,s]));
+    panelContent.innerHTML="";
+    const intro=document.createElement("p");
+    intro.textContent="Recognise verified monthly winners in one place. Choose the student and session, record the gift, then track approval and delivery. Confirm the approved Results & Rankings panel before issuing an award.";
+    panelContent.append(intro);
+    const form=document.createElement("form");form.className="auth-form admin-record-card";
+    const title=document.createElement("h3");title.textContent="Create a winner's gift";
+    const field=(labelText,control)=>{const wrap=document.createElement("div");wrap.className="form-field";const label=document.createElement("label");label.textContent=labelText;wrap.append(label,control);form.append(wrap);};
+    const session=document.createElement("select");session.required=true;
+    const sessionDefault=document.createElement("option");sessionDefault.value="";sessionDefault.textContent="Select monthly session";session.append(sessionDefault);
+    sessions.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.title||"Monthly session";session.append(o);});
+    const student=document.createElement("select");student.required=true;
+    const studentDefault=document.createElement("option");studentDefault.value="";studentDefault.textContent="Select winning student";student.append(studentDefault);
+    students.forEach(s=>{const o=document.createElement("option");o.value=s.user_id;o.textContent=(s.full_name||"Student")+" · "+(s.student_code||s.email||"No code")+" · "+(s.class_level||"Class not set");student.append(o);});
+    const position=document.createElement("input");position.type="number";position.min="1";position.max="999";position.placeholder="e.g. 1 for first position";
+    const giftName=document.createElement("input");giftName.type="text";giftName.required=true;giftName.maxLength=120;giftName.placeholder="e.g. Champion gift / School bag";
+    const amount=document.createElement("input");amount.type="number";amount.min="0";amount.step="1";amount.placeholder="Optional value in naira";
+    const details=document.createElement("textarea");details.rows=3;details.maxLength=1000;details.placeholder="Gift details, reason or handover note";
+    field("Monthly session",session);field("Winning student",student);field("Winning position (optional)",position);field("Gift / award name",giftName);field("Estimated value (₦, optional)",amount);field("Description (optional)",details);
+    const submit=document.createElement("button");submit.type="submit";submit.className="btn btn-primary";submit.textContent="Create gift award";
+    const status=document.createElement("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+    form.prepend(title);form.append(submit,status);panelContent.append(form);
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      const selected=studentMap.get(student.value);
+      if(!selected||!session.value){status.textContent="Choose a session and a student.";return;}
+      submit.disabled=true;status.textContent="Saving gift award…";
+      const saved=await supabaseClient.from("rewards").insert({
+        student_id:student.value,session_id:session.value,reward_type:"gift",
+        position:position.value?Number(position.value):null,
+        amount_ngn:amount.value?Number(amount.value):null,
+        description:[giftName.value.trim(),details.value.trim()].filter(Boolean).join(" — "),
+        payout_status:"pending"
+      }).select("id").single();
+      if(saved.error){status.textContent="Gift award was not saved: "+saved.error.message;submit.disabled=false;return;}
+      status.textContent="Gift award created for "+(selected.full_name||"the selected student")+".";
+      form.reset();await loadGiftRows();submit.disabled=false;
+    };
+    const divider=document.createElement("hr");panelContent.append(divider);
+    const listHeading=document.createElement("h3");listHeading.textContent="Gift awards register";panelContent.append(listHeading);
+    const search=document.createElement("input");search.type="search";search.className="admin-table-search";search.placeholder="Search student, gift, session or status…";search.style.width="100%";panelContent.append(search);
+    const list=document.createElement("div");list.className="admin-student-list";panelContent.append(list);
+    async function loadGiftRows(){
+      const refreshed=await supabaseClient.from("rewards").select("id,student_id,session_id,reward_type,position,amount_ngn,description,payout_status,created_at").eq("reward_type","gift").order("created_at",{ascending:false}).limit(300);
+      if(refreshed.error){list.textContent="Could not refresh gift records: "+refreshed.error.message;return;}
+      gifts.splice(0,gifts.length,...(refreshed.data||[]));renderGiftRows();
+    }
+    function renderGiftRows(){
+      list.innerHTML="";
+      const term=search.value.trim().toLowerCase();
+      const rows=gifts.filter(g=>{const s=studentMap.get(g.student_id)||{};const se=sessionMap.get(g.session_id)||{};return [s.full_name,s.email,s.student_code,s.class_level,se.title,g.description,g.payout_status,g.position].join(" ").toLowerCase().includes(term);});
+      const count=document.createElement("p");count.textContent=rows.length+" gift award(s)";list.append(count);
+      if(!rows.length){const empty=document.createElement("p");empty.textContent="No gift awards yet. Create the first award above.";list.append(empty);return;}
+      rows.forEach(g=>{
+        const s=studentMap.get(g.student_id)||{},se=sessionMap.get(g.session_id)||{};
+        const card=document.createElement("article");card.className="admin-record-card";
+        const h=document.createElement("h4");h.textContent=s.full_name||s.email||"Student";card.append(h);
+        const info=document.createElement("p");info.textContent=(s.student_code||"No student code")+" · "+(s.class_level||"Class not set")+(g.position?" · Position "+g.position:"");card.append(info);
+        const gift=document.createElement("p");gift.textContent="Gift: "+(g.description||"Gift award");card.append(gift);
+        const meta=document.createElement("p");meta.textContent=(se.title||"Session")+(g.amount_ngn!==null?" · Estimated value ₦"+Number(g.amount_ngn).toLocaleString("en-NG"):"")+" · Created "+new Date(g.created_at).toLocaleDateString();card.append(meta);
+        const state=document.createElement("p");state.textContent="Status: "+String(g.payout_status).toUpperCase();card.append(state);
+        if(g.payout_status==="pending"||g.payout_status==="approved"){
+          const actions=document.createElement("div");actions.className="admin-action-row";
+          const next=document.createElement("button");next.type="button";next.className="btn btn-primary";next.textContent=g.payout_status==="pending"?"Approve gift":"Mark gift delivered";
+          next.onclick=async()=>{if(!window.confirm(g.payout_status==="pending"?"Approve this gift award?":"Confirm that this gift has been handed to the student?"))return;next.disabled=true;const newStatus=g.payout_status==="pending"?"approved":"paid";const upd=await supabaseClient.from("rewards").update({payout_status:newStatus}).eq("id",g.id);if(upd.error){state.textContent="Could not update: "+upd.error.message;next.disabled=false;return;}g.payout_status=newStatus;state.textContent="Status: "+newStatus.toUpperCase();actions.remove();};
+          actions.append(next);card.append(actions);
+        }
+        list.append(card);
+      });
+    }
+    search.addEventListener("input",renderGiftRows);renderGiftRows();
   }
 
   async function renderAdminStudents() {
@@ -2119,6 +2207,8 @@ function addPanelGuidance(panel) {
       } else if (["assignments","tests","examinations","learning-centre"].includes(panel.id)) {
         const typeByPanel={assignments:"assignment",tests:"test",examinations:"examination","learning-centre":"course"};
         await renderAdminActivitiesPanel(panel.id==="assignments"?"all":typeByPanel[panel.id]);
+      } else if (panel.id === "gift-awards") {
+        await renderAdminGiftAwardsPanel();
       } else if (panel.id === "students") {
         await renderAdminStudents();
       } else if(panel.id==="certificates"){
