@@ -1804,3 +1804,5 @@ input::placeholder, textarea::placeholder { color: #718579 !important; }
 .admin-profile-empty{color:#607568}
 .admin-profile-section-label{margin-top:18px!important}
 @media(max-width:560px){.admin-profile-card{padding:15px}.admin-profile-security-actions .btn{width:100%}.admin-profile-facts{grid-template-columns:1fr}}
+
+.admin-profile-quick-links{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.admin-profile-quick-links .btn{white-space:normal;text-align:left}
