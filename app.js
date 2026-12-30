@@ -564,7 +564,7 @@
     certificates:[{title:"Certificates",table:"certificates",updateOnly:true,fields:[["revoked_at","Revoked at (leave blank to retain)","datetime-local",false]]}],
     sessions:[{title:"Monthly Sessions",table:"monthly_sessions",fields:[["session_code","Session code","text",true],["title","Session title","text",true],["starts_on","Start date","date",true],["ends_on","End date","date",true],["monthly_fee_ngn","Monthly fee (₦)","number",true],["status","Status","select",true,["draft","published","active","closed","archived"]]]}],
     announcements:[{title:"Student Announcements",table:"notifications",fields:[["recipient_id","Recipient user ID (blank = all students)","text",false],["title","Announcement title","text",true],["message","Message","textarea",true],["category","Category","select",true,["general","academic","payment","results","rewards","urgent"]]]}],
-    complaints:[{title:"Student Support Tickets",table:"support_tickets",updateOnly:true,fields:[["status","Ticket status","select",true,["open","in_progress","resolved","closed"]]]}],
+    complaints:[{title:"Student Support Tickets",table:"support_tickets",updateOnly:true,fields:[["status","Ticket status","select",true,["open","in_progress","resolved","closed"]],["admin_response","Reply to student","textarea",false]]}],
     schools:[{title:"Schools",table:"schools",fields:[["name","School name","text",true],["address","Address","textarea",false],["state","State","text",false],["contact_name","Contact name","text",false],["contact_email","Contact email","email",false],["contact_phone","Contact phone","tel",false],["is_active","Active","boolean",false]]},
       {title:"CBT Centres",table:"cbt_centres",fields:[["school_id","Linked school ID (optional)","text",false],["name","Centre name","text",true],["address","Address","textarea",true],["state","State","text",true],["contact_phone","Contact phone","tel",false],["capacity","Capacity","number",false],["is_active","Active","boolean",false]]}],
     staff:[{title:"Administrator Memberships",table:"admin_memberships",readOnly:true}],
@@ -596,11 +596,13 @@
     const heading=document.createElement("h3");heading.textContent=config.title;section.append(heading);
     const status=document.createElement("p");status.setAttribute("role","status");
     let editingId=null;
+     let editingRecord=null;
     const form=document.createElement("form");form.className="auth-form";
     const fields=config.fields||[];
     const renderForm=(record=null)=>{
       form.innerHTML="";
       editingId=record?.[config.keyField||"id"]||null;
+       editingRecord=record||null;
       if(config.readOnly || (config.updateOnly && !record)){form.hidden=true;return;}
       form.hidden=false;
       fields.forEach(field=>{
@@ -632,7 +634,7 @@
         const user=(await supabaseClient.auth.getSession()).data.session.user;
         if(!editingId && ["academic_activities","question_bank_items","learning_resources","scholarships"].includes(config.table))payload.created_by=user.id;
         if(config.table==="system_settings" || config.table==="website_content")payload.updated_by=user.id;
-        if(config.table==="support_tickets")payload.updated_at=new Date().toISOString();
+        if(config.table==="support_tickets"){payload.updated_at=new Date().toISOString();if(Object.prototype.hasOwnProperty.call(payload,"admin_response")){payload.admin_responded_by=user.id;payload.admin_response_at=new Date().toISOString();}}
         if(config.table==="student_results" && ["assignment_percent","test_percent","examination_percent","course_percent"].every(k=>Number.isFinite(Number(payload[k])))){
           payload.overall_percent=Number((Number(payload.assignment_percent)*0.15+Number(payload.test_percent)*0.20+Number(payload.examination_percent)*0.60+Number(payload.course_percent)*0.05).toFixed(2));
         }
@@ -645,7 +647,11 @@
           result=editingId?await supabaseClient.from(config.table).update(payload).eq(config.keyField||"id",editingId):await supabaseClient.from(config.table).insert(payload);
         }
         if(result.error)throw result.error;
-        status.textContent=editingId?"Record updated.":"Record added.";
+        if(config.table==="support_tickets" && editingId && payload.admin_response && String(payload.admin_response).trim() && editingRecord?.student_id){
+           const notice=await supabaseClient.from("notifications").insert({recipient_id:editingRecord.student_id,title:"RSEEN Support replied",message:"Our support team has responded to your ticket: "+String(editingRecord.subject||"Support request")+". Open Help & Support to view the reply.",category:"general"});
+           if(notice.error)status.textContent="Ticket updated, but the student notification could not be sent: "+notice.error.message;
+         }
+         if(!status.textContent.startsWith("Ticket updated, but"))status.textContent=editingId?"Record updated.":"Record added."
         await renderAdminTableSectionRefresh();
       }catch(error){status.textContent="Could not save: "+(error.message||"Please check the fields.");}
       finally{save.disabled=false;}
