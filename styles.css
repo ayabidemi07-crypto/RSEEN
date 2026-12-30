@@ -2715,3 +2715,56 @@ html,body{min-height:100%;background:#f3f8f5}
  .rseen-mobile-dock .dock-item{font-size:.6rem}
 }
 @media(prefers-reduced-motion:reduce){.rseen-mobile-dock .dock-item,#dashboard-shell .sidebar{transition:none}}
+
+
+/* RSEEN PUBLIC HOME — app-style mobile shell */
+.welcome-app-dock{display:none}
+@media(max-width:760px){
+ #home-screen{min-height:100dvh;background:#f1f7f3}
+ #home-screen .welcome-wrap{max-width:760px;margin:0 auto;padding:0 12px calc(84px + env(safe-area-inset-bottom))}
+ #home-screen .welcome-nav{position:sticky;top:0;z-index:95;display:flex;align-items:center;flex-wrap:nowrap;gap:8px;min-height:62px;margin:0 -12px 12px;padding:8px 12px;border:0;border-bottom:1px solid #dcebe1;border-radius:0;background:rgba(255,255,255,.97);box-shadow:0 4px 14px rgba(7,91,57,.06);backdrop-filter:blur(14px)}
+ #home-screen .brand-lockup{min-width:0;flex:1;gap:8px}
+ #home-screen .brand-lockup img{width:39px;height:39px;flex:0 0 39px}
+ #home-screen .brand-lockup strong{font-size:1.05rem;color:#075b39}
+ #home-screen .brand-lockup small{max-width:160px;font-size:.55rem;line-height:1.2}
+ #home-screen .welcome-links{display:none}
+ #home-screen .welcome-actions{display:flex;flex:0 0 auto;gap:5px;margin-left:auto}
+ #home-screen .welcome-actions button{min-height:35px;padding:7px 9px;border-radius:10px;font-size:.68rem}
+ #home-screen .welcome-admin-access{display:none}
+ #home-screen .graduation-hero{height:auto;min-height:430px;margin:0 -12px 14px;border-radius:0 0 20px 20px;overflow:hidden}
+ #home-screen .graduation-hero-image{object-position:58% center}
+ #home-screen .graduation-hero-shade{background:linear-gradient(90deg,rgba(244,250,246,.97) 0%,rgba(244,250,246,.88) 52%,rgba(244,250,246,.25) 100%)}
+ #home-screen .graduation-hero-copy{width:min(88%,520px);padding:42px 0 30px 6%}
+ #home-screen .graduation-hero-copy h1{font-size:clamp(3rem,13vw,4.4rem);color:#075b39}
+ #home-screen .graduation-hero-copy h2{font-size:clamp(1.25rem,5vw,1.7rem);color:#075b39}
+ #home-screen .graduation-hero-copy p{font-size:.88rem;line-height:1.65;color:#345b45}
+ #home-screen .hero-start-btn{min-height:45px;border-radius:12px;background:#087a49;color:#fff}
+ #home-screen .hero-watch-btn{border-radius:12px;background:#fff;color:#075b39}
+ #home-screen .hero-trust-line{color:#075b39;flex-wrap:wrap}
+ #home-screen .hero-motto{display:none}
+ #home-screen .leadership-public-section,#home-screen .welcome-journey,#home-screen .exam-section{margin:12px 0;padding:17px 14px;border:1px solid #dcebe1;border-radius:17px;background:#fff;box-shadow:0 6px 18px rgba(7,91,57,.045)}
+ #home-screen .leadership-public-heading{text-align:left}
+ #home-screen .leadership-public-heading h2,#home-screen .journey-heading h2{color:#075b39}
+ #home-screen .leadership-launch-btn{border-radius:13px;background:#f0f8f3;border-color:#d6eadc;color:#075b39}
+ #home-screen .journey-steps{grid-template-columns:1fr 1fr;gap:9px}
+ #home-screen .step-arrow{display:none}
+ #home-screen .journey-step{padding:10px 7px;border:1px solid #e4efe7;border-radius:12px;background:#fbfefc}
+ #home-screen .exam-cards{grid-template-columns:1fr 1fr;gap:9px}
+ #home-screen .exam-card{border:1px solid #e1eee5;border-radius:13px;background:#fbfefc}
+ #home-screen .welcome-benefits{margin:12px 0;padding:15px;border-radius:15px;background:#eaf6ee;color:#075b39}
+ #home-screen .welcome-benefits strong{color:#075b39}
+ #home-screen .welcome-bottom{margin:12px 0 0;padding:12px;border-radius:13px;background:#fff;color:#6d8174}
+ #home-screen .home-notice{margin:12px 0;color:#718579}
+ .welcome-app-dock{position:fixed;z-index:100;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:7px 7px calc(7px + env(safe-area-inset-bottom));border-top:1px solid #dcebe1;background:rgba(255,255,255,.97);box-shadow:0 -8px 24px rgba(7,91,57,.08);backdrop-filter:blur(16px)}
+ .welcome-app-dock a,.welcome-app-dock button{min-width:0;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:11px;background:transparent;color:#687f71;text-decoration:none;font:inherit;font-size:.64rem;font-weight:750}
+ .welcome-app-dock a>span,.welcome-app-dock button>span{font-size:1.2rem;line-height:1.2;font-weight:850}
+ .welcome-app-dock a.is-active,.welcome-app-dock a:focus-visible,.welcome-app-dock button:focus-visible{background:#e8f6ed;color:#075b39;outline:none}
+ .welcome-app-dock small{font-size:inherit}
+}
+@media(max-width:380px){
+ #home-screen .brand-lockup small{max-width:128px}
+ #home-screen .welcome-actions button{padding:7px 7px;font-size:.63rem}
+ #home-screen .graduation-hero{min-height:405px}
+ #home-screen .graduation-hero-copy{width:91%}
+ .welcome-app-dock a,.welcome-app-dock button{font-size:.6rem}
+}
