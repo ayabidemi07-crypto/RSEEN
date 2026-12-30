@@ -365,7 +365,7 @@
       panelContent.innerHTML = "";
       const header = document.createElement("section"); header.className = "admin-record-card";
       const heading = document.createElement("h3"); heading.textContent = active.title;
-      const count = document.createElement("p"); count.textContent = records.length + " of 9 selected subjects";
+      const count = document.createElement("p"); count.textContent = records.length + " of 8 selected subjects";
       const dates = document.createElement("p"); dates.textContent = "Monthly period: " + active.starts_on + " to " + active.ends_on;
       header.append(heading,count,dates); panelContent.append(header);
       const progress = document.createElement("div"); progress.style.background = "#e8edf3";
@@ -628,7 +628,7 @@
 student:{
 overview:["Your academic command centre","Check monthly progress, subjects, payment status and deadlines. Start with any task marked pending."],
 profile:["Your student identity","Keep your name and school details accurate. Your class, department and student code are protected identity details."],
-"subject-selection":["Choose your nine monthly subjects","Select exactly eight subjects for your class and department. An active session and confirmed payment are required to save."],
+"subject-selection":["Choose your eight monthly subjects","Select exactly eight subjects for your class and department. An active session and confirmed payment are required to save."],
 "my-subjects":["Your personal subject library","Use each subject as your learning home. Review objectives, materials, activities and progress."],
 assignments:["Practice and demonstrate understanding","Read instructions and deadlines before submitting. Save your work and confirm its submission status."],
 tests:["Check what you have learned","Attempt tests in a quiet place with a stable connection. Use released feedback to improve."],
@@ -636,7 +636,7 @@ examinations:["Your formal monthly assessment","Read the instructions and time l
 "learning-centre":["Learn at your own pace","Search resources by class and subject. Study the materials before attempting assessments."],
 "external-exam-preparation":["Prepare for external examinations","Choose an examination, practise by subject and topic, then target areas where your scores are weakest."],
 results:["Understand your academic performance","Track the four category marks, your weighted overall monthly percentage and verified ranking. Open Monthly Marking & Ratings for the full formula."],
-"monthly-marking":["Understand the monthly marking system","Nine subjects produce 28 activities. Complete all activities between the 1st and 20th; your final score uses the approved 15/20/60/5 weights."],
+"monthly-marking":["Understand the monthly marking system","Eight selected subjects produce 29 monthly activities: 5 assignments, 8 tests, 8 examinations and 8 course activities. Each test has 9 minutes and each examination has 27 minutes. Complete all activities between the 1st and 20th; your final score uses the approved 15/20/60/5 weights."],
 rewards:["Celebrate your academic progress","Check ranking and eligibility. Share bank details only through the secure platform when requested."],
 scholarships:["Explore scholarship opportunities","Read eligibility rules and deadlines before applying. Submit accurate information and keep your application reference."],
 certificates:["Your verified achievements","Check your name, class and session. Use the certificate verification details when sharing an issued certificate."],
