@@ -658,9 +658,23 @@
     section.append(form,status);
     async function renderAdminTableSectionRefresh(){
       list.innerHTML="Loading "+config.table+"…";
-      const response=await supabaseClient.from(config.table).select("*").limit(100);
-      if(response.error){list.textContent="Could not load records: "+response.error.message;return;}
-      const rows=response.data||[];cachedRows=rows;renderRows();
+      try {
+        const response=await supabaseClient.from(config.table).select("*").limit(100);
+        if(response.error) throw response.error;
+        const rows=response.data||[];
+        cachedRows=rows;
+        renderRows();
+        status.textContent=rows.length+" record(s) loaded.";
+      } catch(error) {
+        cachedRows=[];
+        list.innerHTML="";
+        const failure=document.createElement("p");
+        failure.className="admin-load-error";
+        failure.setAttribute("role","alert");
+        failure.textContent="Could not load "+config.title.toLowerCase()+": "+(error.message||"Please refresh and try again.");
+        list.append(failure);
+        status.textContent="The records could not be loaded.";
+      }
       return;
       rows.forEach(row=>{
         const card=document.createElement("article");card.className="admin-record-card";
@@ -733,8 +747,8 @@
       if(!rows.length){status.textContent="There are no matching records to export.";return;}
       const keys=Object.keys(rows[0]).filter(k=>!["answer_key","account_number","verification_code","password_hash","private_notes"].includes(k));
       const quote=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
-      const csv=[keys.map(quote).join(","),...rows.map(row=>keys.map(key=>quote(typeof row[key]==="object"?JSON.stringify(row[key]):row[key])).join(","))].join("\\r\\n");
-      const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"});
+      const csv=[keys.map(quote).join(","),...rows.map(row=>keys.map(key=>quote(typeof row[key]==="object"?JSON.stringify(row[key]):row[key])).join(","))].join("\r\n");
+      const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"});
       const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download=(config.table||"rseen-records")+"-"+new Date().toISOString().slice(0,10)+".csv";link.click();URL.revokeObjectURL(url);status.textContent=rows.length+" record(s) exported.";
     };
     await renderAdminTableSectionRefresh();
