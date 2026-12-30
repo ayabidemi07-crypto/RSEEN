@@ -33,6 +33,7 @@
       label: "Administrator Portal",
       panels: [
         { id: "overview", label: "Admin Overview Dashboard", title: "Admin Overview Dashboard", content: "Platform activity, student participation, and examination status. Summary will be available once Supabase integration is connected." },
+        { id: "profile", label: "Admin Profile", title: "Admin Profile", content: "Manage your administrator profile picture and contact details." },
         { id: "students", label: "Student Management", title: "Student Management", content: "Registered students, their profiles, and class placements. Student records will be stored through Supabase." },
         { id: "levels", label: "Academic Level Management", title: "Academic Level Management", content: "Configure academic levels, classes, and grade structures. Level configuration will be backend-controlled." },
         { id: "subjects", label: "Subject & Selection Management", title: "Subject & Selection Management", content: "The subject catalogue, subject offerings, and student subject selection rules. Subject configuration will be available through Supabase." },
@@ -479,6 +480,8 @@ function addPanelGuidance(panel) {
       const result = await supabaseClient.rpc("get_rseen_admin_overview");
       if (result.error) {
         renderMessage("Administrator access is not enabled for this signed-in account. The approved administrator account is required.");
+      } else if (panel.id === "profile") {
+        await renderProfilePanel(true);
       } else if (panel.id === "overview") {
         const data = result.data || {};
         panelContent.innerHTML = "";
@@ -571,7 +574,7 @@ function addPanelGuidance(panel) {
           summary.forEach(([label,value])=>{const card=document.createElement("section");card.className="admin-stat-card";const strong=document.createElement("strong");strong.textContent=String(value);const caption=document.createElement("span");caption.textContent=label;card.append(strong,caption);panelContent.append(card);});
           const note=document.createElement("p");note.textContent="Your personal dashboard summary is loaded from your secure student account.";panelContent.append(note);
         }
-      } else if (panel.id === "profile") await renderProfilePanel();
+      } else if (panel.id === "profile") await renderProfilePanel(false);
       else if (panel.id === "subject-selection") await renderSubjectSelectionPanel();
       else await renderDataPanel(panel);
     } else if (sessionStorage.getItem(DEMO_SESSION_KEY) === portalKey) {
