@@ -1694,3 +1694,22 @@ input, select, textarea, option {
   color: #173b2b !important;
 }
 ::placeholder { color: #718579 !important; opacity: 1; }
+
+
+/* Remove the unwanted top whitespace and let the welcome page fill the screen */
+html, body, #app, #home-screen {
+  margin-top: 0 !important;
+}
+#home-screen {
+  min-height: 100vh;
+  width: 100%;
+}
+#home-screen > .welcome-wrap {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding-top: 0 !important;
+}
+#home-screen .welcome-nav {
+  margin-top: 0 !important;
+}
