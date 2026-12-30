@@ -38,7 +38,7 @@
         { id: "levels", label: "Academic Setup (Levels & Subjects)", title: "Academic Setup (Levels & Subjects)", content: "Configure JSS and SSS levels, departments, subjects and subject offerings in one place." },
         { id: "assignments", label: "Assignments & Assessments", title: "Assignments & Assessments", content: "Create and manage assignments, tests and examinations, including schedules and grading rules." },
         { id: "question-bank", label: "Question Bank", title: "Question Bank", content: "Create, review, organise and approve questions for assessments." },
-        { id: "ai-generator", label: "AI Assessment Generator", title: "AI Assessment Generator", content: "Generate examinations, tests and assignments with AI, then review and approve them before students can access them." },
+
         { id: "courses", label: "Courses & Learning Resources", title: "Courses & Learning Resources", content: "Manage course content, study materials and learning resources." },
         { id: "results", label: "Results & Rankings", title: "Results & Rankings", content: "Review scores, approve results, calculate rankings and recognise champions." },
         { id: "rewards", label: "Rewards & Payouts", title: "Rewards & Payouts", content: "Manage student awards, reward eligibility and payout records." },
@@ -836,10 +836,10 @@ function addPanelGuidance(panel) {
   }
 
 
-  async function renderAiGenerationPanel() {
+  async function renderAiGenerationPanel(activeType = "assignment") {
     panelContent.innerHTML = "";
     const intro = document.createElement("p");
-    intro.textContent = "Create an examination, test or assignment for a class and subject. Every AI-generated item is saved as Pending Review and remains hidden from students until you approve it.";
+    intro.textContent = "Manage assignments, tests and examinations together. Choose a section below to generate content with AI and review it before students can access it.";
     panelContent.append(intro);
     const form = document.createElement("form");
     form.className = "auth-form admin-record-card";
@@ -858,23 +858,26 @@ function addPanelGuidance(panel) {
       input.name=name; input.required=required; input.style.width="100%";
       wrap.append(label,input); form.append(wrap); return input;
     };
-    const type = addField("Generator", "generation_type", "select", ["exam","test","assignment"]);
+    const tabs=document.createElement("div");tabs.className="admin-action-row";
+    [["assignment","Assignments"],["test","Tests"],["exam","Examinations"]].forEach(([kind,label])=>{
+      const tab=document.createElement("button");tab.type="button";tab.className="btn "+(activeType===kind?"btn-primary":"btn-secondary");tab.textContent=label;
+      tab.addEventListener("click",()=>renderAiGenerationPanel(kind));tabs.append(tab);
+    });
+    panelContent.append(tabs);
+    const type = { value: activeType };
     const level = addField("Academic level", "class_level", "select", ["JSS 1","JSS 2","JSS 3","SSS 1","SSS 2","SSS 3"]);
     const dept = addField("SSS department (JSS leave as General)", "department", "select", ["General","Science","Arts","Commercial"], false);
     const subject = addField("Subject", "subject_name", "text");
     const topic = addField("Topic (optional)", "topic", "text", [], false);
     const difficulty = addField("Difficulty", "difficulty", "select", ["standard","easy","challenging"]);
     const count = addField("Number of questions/tasks", "question_count", "number");
-    count.min="1"; count.max="100"; count.value="40";
+    count.min="1"; count.max="100"; count.value=activeType==="exam"?"40":activeType==="test"?"20":"9";
     const duration = addField("Time limit in minutes (0 for assignment)", "duration_minutes", "number");
-    duration.min="0"; duration.max="240"; duration.value="60";
+    duration.min="0"; duration.max="240"; duration.value=activeType==="exam"?"60":activeType==="test"?"20":"0";
     const updateDefaults = () => {
-      count.value = type.value === "exam" ? "40" : type.value === "test" ? "20" : "9";
-      duration.value = type.value === "exam" ? "60" : type.value === "test" ? "20" : "0";
       dept.disabled = level.value.startsWith("JSS");
       if (dept.disabled) dept.value = "General";
     };
-    type.addEventListener("change",updateDefaults);
     level.addEventListener("change",updateDefaults);
     updateDefaults();
     const submit = document.createElement("button"); submit.type="submit"; submit.className="btn btn-primary"; submit.textContent="Generate with AI";
@@ -883,7 +886,7 @@ function addPanelGuidance(panel) {
       event.preventDefault(); submit.disabled=true; status.textContent="Generating content and saving it for review…";
       try {
         const payload = {
-          generation_type:type.value, class_level:level.value,
+          generation_type:activeType, class_level:level.value,
           department:level.value.startsWith("SSS") ? dept.value : null,
           subject_name:subject.value.trim(), topic:topic.value.trim(),
           difficulty:difficulty.value, question_count:Number(count.value),
@@ -898,7 +901,7 @@ function addPanelGuidance(panel) {
         if (data?.error) throw new Error(data.error);
         status.textContent = "Generated successfully and saved as Pending Review. Students cannot see it yet.";
         status.style.color="green";
-        await loadAiReviewQueue();
+        await loadAiReviewQueue(activeType);
       } catch(error) {
         status.textContent = error.message || "AI generation failed. Please try again.";
         status.style.color="#b42318";
@@ -906,15 +909,15 @@ function addPanelGuidance(panel) {
     });
     panelContent.append(form);
     const queueTitle=document.createElement("h3"); queueTitle.textContent="AI content review queue"; panelContent.append(queueTitle);
-    await loadAiReviewQueue();
+    await loadAiReviewQueue(activeType);
   }
 
-  async function loadAiReviewQueue() {
+  async function loadAiReviewQueue(activeType) {
     const oldQueue=panelContent.querySelector("#ai-review-queue"); if(oldQueue) oldQueue.remove();
     const queue=document.createElement("div"); queue.id="ai-review-queue";
     const response=await supabaseClient.from("ai_generated_content")
       .select("id,generation_type,title,class_level,department,subject_name,topic,content,status,created_at")
-      .order("created_at",{ascending:false}).limit(50);
+      .eq("generation_type",activeType).order("created_at",{ascending:false}).limit(50);
     if(response.error){const error=document.createElement("p");error.textContent="Could not load review queue: "+response.error.message;queue.append(error);panelContent.append(queue);return;}
     if(!response.data.length){const empty=document.createElement("p");empty.textContent="No AI-generated content yet.";queue.append(empty);}
     for(const item of response.data){
@@ -1036,8 +1039,8 @@ function addPanelGuidance(panel) {
           });
           card.append(actions,status);panelContent.append(card);
         });
-      } else if (panel.id === "ai-generator") {
-        await renderAiGenerationPanel();
+      } else if (panel.id === "assignments") {
+        await renderAiGenerationPanel("assignment");
       } else if (panel.id === "students") {
         await renderAdminStudents();
       } else {
