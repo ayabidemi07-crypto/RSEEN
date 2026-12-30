@@ -1997,8 +1997,8 @@ function addPanelGuidance(panel) {
     const activities = activityResult.data || [];
     const role = membership.role || "Administrator";
     const joined = membership.created_at ? new Date(membership.created_at).toLocaleDateString() : "Not available";
-    const shortcuts = ["overview","students","subscription","results","question-bank","sessions","support"];
-    const shortcutLabels = {overview:"Admin Overview",students:"Student Management",subscription:"Payments & Subscriptions",results:"Results & Rankings","question-bank":"Question Bank",sessions:"Monthly Sessions",support:"Complaints & Support"};
+    const shortcuts = ["overview","students","subscription","results","question-bank","sessions","complaints"];
+    const shortcutLabels = {overview:"Admin Overview",students:"Student Management",subscription:"Payments & Subscriptions",results:"Results & Rankings","question-bank":"Question Bank",sessions:"Monthly Sessions",complaints:"Complaints & Support"};
     const chosen = Array.isArray(settings.dashboard_shortcuts) ? settings.dashboard_shortcuts : ["overview","students","subscription","results"];
     const activityRows = activities.length ? activities.map(item => '<li><strong>'+safe(item.action || "Admin action")+'</strong><span>'+safe(item.entity_type || "RSEEN")+' · '+safe(new Date(item.created_at).toLocaleString())+'</span></li>').join("") : '<li class="admin-profile-empty">No recorded administrative actions yet.</li>';
     const extra = document.createElement("section");
@@ -2029,7 +2029,7 @@ function addPanelGuidance(panel) {
         </div>
         <label for="admin-language">Preferred language</label>
         <select id="admin-language"><option value="English">English</option></select>
-        <label class="admin-profile-section-label">Dashboard shortcuts</label>
+        <label class="admin-profile-section-label">Dashboard shortcuts</label><div id="admin-quick-links" class="admin-profile-quick-links"></div>
         <div class="admin-profile-toggle-list">
           ${shortcuts.map(key=>'<label><input type="checkbox" data-admin-shortcut="'+key+'" '+(chosen.includes(key)?"checked":"")+'> '+shortcutLabels[key]+'</label>').join("")}
         </div>
@@ -2064,6 +2064,8 @@ function addPanelGuidance(panel) {
       </section>`;
     panelContent.append(extra);
 
+    const quickLinks=document.getElementById("admin-quick-links");
+    chosen.filter(key=>shortcuts.includes(key)).forEach(key=>{const panel=PORTALS.admin.panels.find(item=>item.id===key);if(!panel)return;const link=document.createElement("button");link.type="button";link.className="btn btn-secondary";link.textContent=panel.label;link.onclick=()=>selectPanel(panel);quickLinks.append(link);});
     document.getElementById("admin-id-download").onclick = () => {
       const idHtml = `<!doctype html><html><head><meta charset="utf-8"><title>RSEEN Administrator ID</title><style>body{font-family:Arial;background:#eef6f0;padding:24px}.card{max-width:520px;margin:auto;background:white;border:3px solid #087b43;border-radius:18px;padding:26px;color:#123b27}.brand{background:#087b43;color:white;padding:15px;border-radius:10px;text-align:center;font-weight:bold}.id{font-size:12px;color:#456;margin-top:20px}.name{font-size:25px;font-weight:bold;margin-top:25px}.role{font-size:16px;margin-top:8px}.foot{margin-top:35px;border-top:1px solid #ddd;padding-top:12px;font-size:11px}</style></head><body><div class="card"><div class="brand">RSEEN · ADMINISTRATOR IDENTIFICATION</div><div class="name">${safe(profile.full_name || user.email || "Administrator")}</div><div class="role">${safe(role)}</div><div class="id">ADMIN ID: RSEEN-ADM-${user.id.replace(/-/g,"").slice(0,8).toUpperCase()}<br>EMAIL: ${safe(user.email || "")}<br>STATUS: ${membership.is_active ? "ACTIVE" : "INACTIVE"}</div><div class="foot">Official digital identification for RSEEN administrative use. Verify authority through the RSEEN system.</div></div></body></html>`;
       const blob = new Blob([idHtml], {type:"text/html"});
@@ -2134,7 +2136,7 @@ function addPanelGuidance(panel) {
       window.location.reload();
     };
     document.getElementById("admin-open-support").onclick = () => {
-      const supportPanel=(portalConfig.admin.panels||[]).find(item=>item.id==="support");
+      const supportPanel=PORTALS.admin.panels.find(item=>item.id==="complaints");
       if(supportPanel) selectPanel(supportPanel);
       else document.getElementById("admin-security-status").textContent="Open Complaints & Support from the administrator menu.";
     };
