@@ -250,12 +250,8 @@
     const intro=document.createElement("p");
     intro.textContent=records.length+" record(s) loaded from "+table+".";
     panelContent.appendChild(intro);
-    if(admin) {
-      const create=document.createElement("details"); create.className="auth-form";
-      const summary=document.createElement("summary"); summary.textContent="Add a record (advanced JSON)";
-      const form=document.createElement("form"); form.innerHTML='<label>Record fields as JSON</label><textarea name="record" rows="5" style="width:100%" placeholder=\'{"title":"Example"}\'></textarea><button class="btn btn-primary" type="submit">Save record</button><p role="status"></p>';
-      form.onsubmit=async e=>{e.preventDefault();const out=form.querySelector('[role=status]');try{const obj=JSON.parse(new FormData(form).get("record"));const {error:insertError}=await supabaseClient.from(table).insert(obj);if(insertError)throw insertError;out.textContent="Record saved.";renderDataPanel(panel);}catch(err){out.textContent=err.message||"Invalid record.";}};create.append(summary,form);panelContent.appendChild(create);
-    }
+    // Admin write actions are intentionally implemented per panel with validated fields.
+    // Do not expose a generic JSON insert editor across unrelated database tables.
     if(!records.length) { const empty=document.createElement("p");empty.textContent="No records are available yet.";panelContent.appendChild(empty);return; }
     const tableEl=document.createElement("div");tableEl.style.overflowX="auto";
     const htmlTable=document.createElement("table");htmlTable.style.width="100%";htmlTable.style.borderCollapse="collapse";
