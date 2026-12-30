@@ -1008,7 +1008,7 @@ function addPanelGuidance(panel) {
         const form=document.createElement("form");form.className="auth-form";
         const timed=kind==="examination"||kind==="test";
         const limitMinutes=kind==="examination"?27:kind==="test"?9:0;
-        form.hidden=timed;
+        form.hidden=true;
         const answerFields=[];
         if(questions.length){
           questions.forEach((q,index)=>{
@@ -1055,7 +1055,7 @@ function addPanelGuidance(panel) {
           if(!draft.error&&draft.data?.response_draft){
             const lines=draft.data.response_draft.split(/\\n\\n/);
             lines.forEach((line,index)=>{
-              const match=line.match(/^Q\\d+:\\s*([\\s\\S]*)$/);
+              const match=line.match(/^Q[0-9]+:\\s*([\\s\\S]*)$/);
               if(match&&answerFields[index])answerFields[index].write(match[1]);
             });
             lastSaved=draft.data.response_draft;
