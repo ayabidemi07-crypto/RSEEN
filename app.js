@@ -967,9 +967,15 @@ function addPanelGuidance(panel) {
     if(ids.length!==9){renderMessage("You must have exactly nine confirmed subject selections before accessing this month's activities.");return;}
     const activities=await supabaseClient.from("academic_activities").select("id,title,instructions,activity_type,max_score,duration_minutes,available_from,due_at,subject_offering_id,subject_offerings(subjects(name))").eq("session_id",active.data.id).eq("activity_type",kind).eq("is_published",true).in("subject_offering_id",ids).order("created_at");
     if(activities.error){renderMessage("Activities could not be loaded: "+activities.error.message);return;}
-    const submissions=activities.data?.length?await supabaseClient.from("activity_submissions").select("activity_id,status,score,submitted_at").eq("student_id",user.id).in("activity_id",activities.data.map(x=>x.id)):{data:[],error:null};
+    const [submissions,questionResult]=await Promise.all([
+      activities.data?.length?supabaseClient.from("activity_submissions").select("activity_id,status,score,submitted_at").eq("student_id",user.id).in("activity_id",activities.data.map(x=>x.id)):Promise.resolve({data:[],error:null}),
+      supabaseClient.rpc("get_student_manual_assessment_questions",{p_session_id:active.data.id,p_activity_type:kind,p_subject_offering_ids:ids})
+    ]);
     if(submissions.error){renderMessage("Your submission status could not be loaded.");return;}
     const submitted=new Map((submissions.data||[]).map(x=>[x.activity_id,x]));
+    const questionRows=questionResult.error?[]:(questionResult.data||[]);
+    const questionsByOffering=new Map();
+    questionRows.forEach(q=>{if(!questionsByOffering.has(q.subject_offering_id))questionsByOffering.set(q.subject_offering_id,[]);questionsByOffering.get(q.subject_offering_id).push(q);});
     panelContent.innerHTML="";
     const heading=document.createElement("h3");heading.textContent=kind.charAt(0).toUpperCase()+kind.slice(1)+" · "+active.data.title;
     const intro=document.createElement("p");intro.textContent="Complete the activity and submit your own response before its deadline. Each activity can be submitted once. Your administrator will review and mark written responses.";
@@ -981,6 +987,8 @@ function addPanelGuidance(panel) {
       const subject=document.createElement("p");subject.textContent="Subject: "+(activity.subject_offerings?.subjects?.name||"Selected subject")+" · Maximum marks: "+activity.max_score;
       const instructions=document.createElement("p");instructions.textContent=activity.instructions||"Read the activity carefully and write your response below.";
       card.append(h,subject,instructions);
+      const questions=questionsByOffering.get(activity.subject_offering_id)||[];
+      if(questions.length){const questionHeading=document.createElement("strong");questionHeading.textContent="Published questions";card.append(questionHeading);const list=document.createElement("ol");questions.forEach(q=>{const li=document.createElement("li");li.textContent=q.question_text+" ("+q.marks+" marks)";if(Array.isArray(q.options)&&q.options.length){const opts=document.createElement("ul");q.options.forEach(option=>{const opt=document.createElement("li");opt.textContent=String(option);opts.append(opt);});li.append(opts);}list.append(li);});card.append(list);}
       if(activity.duration_minutes){const duration=document.createElement("p");duration.textContent="Suggested time limit: "+activity.duration_minutes+" minutes.";card.append(duration);}
       if(activity.due_at){const due=document.createElement("p");due.textContent="Deadline: "+new Date(activity.due_at).toLocaleString();card.append(due);}
       const prior=submitted.get(activity.id);
