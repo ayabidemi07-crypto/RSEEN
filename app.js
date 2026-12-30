@@ -150,8 +150,8 @@
     const sidebarNotice = document.querySelector(".sidebar-notice");
     if (sidebarNotice) {
       sidebarNotice.textContent = portalKey === "admin"
-        ? "Public administrator preview. All management panels are view-only placeholders; no student records or administrative actions are available."
-        : "Public student preview. Personal profile access requires student sign-in.";
+        ? "Administrator access is restricted to approved RSEEN staff accounts."
+        : "Sign in to access your personal learning records and activities.";
     }
     if (userEmail) {
       supabaseClient.auth.getSession().then(({data}) => {
@@ -290,18 +290,14 @@
   function init() {
     if (footerYear) footerYear.textContent = new Date().getFullYear();
 
-    // Temporary public student preview: bypass Google login and open the student dashboard.
+    // Require Google authentication before either dashboard can be opened.
     document.getElementById('student-portal-btn').onclick = () => {
-      window.localStorage.removeItem('rseen_login_portal');
-      userData = null;
-      openPortal('student');
+      window.localStorage.setItem('rseen_login_portal', 'student');
+      showScreen(studentAuthScreen);
     };
-    // Temporary public administrator preview. This opens only the placeholder dashboard;
-    // it does not grant database access or enable administrative actions.
     document.getElementById('admin-portal-btn').onclick = () => {
-      window.localStorage.removeItem('rseen_login_portal');
-      userData = null;
-      openPortal('admin');
+      window.localStorage.setItem('rseen_login_portal', 'admin');
+      showScreen(adminAuthScreen);
     };
     document.getElementById('student-auth-back-btn').onclick = () => showScreen(homeScreen);
     document.getElementById('admin-auth-back-btn').onclick = () => showScreen(homeScreen);
