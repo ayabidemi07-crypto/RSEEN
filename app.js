@@ -866,7 +866,7 @@ function addPanelGuidance(panel) {
     panelContent.append(tabs);
     const type = { value: activeType };
     const level = addField("Academic level", "class_level", "select", ["JSS 1","JSS 2","JSS 3","SSS 1","SSS 2","SSS 3"]);
-    const dept = addField("SSS department (JSS leave as General)", "department", "select", ["General","Science","Arts","Commercial"], false);
+    const dept = addField("SSS department (leave All SSS departments to include everyone)", "department", "select", ["","Science","Arts","Commercial","General"], false);
     const subject = addField("Subject", "subject_name", "text");
     const topic = addField("Topic (optional)", "topic", "text", [], false);
     const difficulty = addField("Difficulty", "difficulty", "select", ["standard","easy","challenging"]);
@@ -887,7 +887,7 @@ function addPanelGuidance(panel) {
       try {
         const payload = {
           generation_type:activeType, class_level:level.value,
-          department:level.value.startsWith("SSS") ? dept.value : null,
+          department:level.value.startsWith("SSS") && dept.value ? dept.value : null,
           subject_name:subject.value.trim(), topic:topic.value.trim(),
           difficulty:difficulty.value, question_count:Number(count.value),
           duration_minutes:Number(duration.value)
