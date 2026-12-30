@@ -147,6 +147,12 @@
   function openPortal(portalKey) {
     currentPortal = PORTALS[portalKey];
     if (sidebarPortal) sidebarPortal.textContent = currentPortal.label;
+    const sidebarNotice = document.querySelector(".sidebar-notice");
+    if (sidebarNotice) {
+      sidebarNotice.textContent = portalKey === "admin"
+        ? "Public administrator preview. All management panels are view-only placeholders; no student records or administrative actions are available."
+        : "Public student preview. Personal profile access requires student sign-in.";
+    }
     if (userEmail) {
       supabaseClient.auth.getSession().then(({data}) => {
         userEmail.textContent = data.session?.user?.email || "";
@@ -290,8 +296,13 @@
       userData = null;
       openPortal('student');
     };
-    // Keep administrator access protected by Google sign-in.
-    document.getElementById('admin-portal-btn').onclick = () => showScreen(adminAuthScreen);
+    // Temporary public administrator preview. This opens only the placeholder dashboard;
+    // it does not grant database access or enable administrative actions.
+    document.getElementById('admin-portal-btn').onclick = () => {
+      window.localStorage.removeItem('rseen_login_portal');
+      userData = null;
+      openPortal('admin');
+    };
     document.getElementById('student-auth-back-btn').onclick = () => showScreen(homeScreen);
     document.getElementById('admin-auth-back-btn').onclick = () => showScreen(homeScreen);
     document.getElementById('access-denied-back-btn').onclick = () => showScreen(homeScreen);
