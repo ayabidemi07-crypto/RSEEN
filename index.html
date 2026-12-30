@@ -1,0 +1,22 @@
+&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;
+&lt;meta name="theme-color" content="#12304a"&gt;
+&lt;title&gt;RSEEN | Student Education &amp; Examination Nation&lt;/title&gt;
+&lt;style&gt;
+:root{font-family:Inter,system-ui,Arial,sans-serif;color:#14283b;background:#f4f7fa}*{box-sizing:border-box}body{margin:0}header{background:#12304a;color:white;padding:22px max(20px,5vw)}header h1{margin:0;font-size:1.5rem}header p{margin:6px 0 0;color:#c9d9e5}.wrap{max-width:1100px;margin:28px auto;padding:0 18px}.hero{background:white;border:1px solid #dce5ec;border-radius:18px;padding:28px;box-shadow:0 8px 28px #18354a0d}.hero h2{margin:0 0 10px;font-size:1.7rem}.hero p{line-height:1.6;color:#526477}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}button{border:0;border-radius:10px;padding:12px 18px;font-weight:700;background:#087e8b;color:white;cursor:pointer}button.secondary{background:#e8f0f5;color:#12304a}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:18px}.tile{background:white;border:1px solid #dce5ec;border-radius:14px;padding:18px}.tile h3{margin:0 0 8px;font-size:1rem}.tile p{margin:0;color:#617386;font-size:.9rem;line-height:1.5}footer{text-align:center;color:#718092;padding:30px 15px;font-size:.85rem}.notice{margin-top:16px;padding:12px 14px;background:#edf7f7;border-radius:10px;color:#17616a;display:none}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;header&gt;&lt;h1&gt;RSEEN&lt;/h1&gt;&lt;p&gt;Rulconder Student Educational Examination Nation&lt;/p&gt;&lt;/header&gt;
+&lt;main class="wrap"&gt;
+&lt;section class="hero"&gt;&lt;h2&gt;Learn. Practise. Achieve.&lt;/h2&gt;&lt;p&gt;A learning and examination platform for students in JSS 1 to SSS 3. Prepare for school assessments and external examinations with structured monthly learning activities.&lt;/p&gt;&lt;div class="actions"&gt;&lt;button id="studentBtn"&gt;Student Portal&lt;/button&gt;&lt;button class="secondary" id="adminBtn"&gt;Administrator Portal&lt;/button&gt;&lt;/div&gt;&lt;div class="notice" id="notice" role="status"&gt;&lt;/div&gt;&lt;/section&gt;
+&lt;section class="grid" aria-label="RSEEN platform features"&gt;&lt;article class="tile"&gt;&lt;h3&gt;Subject selection&lt;/h3&gt;&lt;p&gt;Select nine subjects for your monthly learning session.&lt;/p&gt;&lt;/article&gt;&lt;article class="tile"&gt;&lt;h3&gt;Assignments &amp; tests&lt;/h3&gt;&lt;p&gt;Practise and track your progress across selected subjects.&lt;/p&gt;&lt;/article&gt;&lt;article class="tile"&gt;&lt;h3&gt;Examinations&lt;/h3&gt;&lt;p&gt;Complete timed assessments and review released results.&lt;/p&gt;&lt;/article&gt;&lt;article class="tile"&gt;&lt;h3&gt;Learning centre&lt;/h3&gt;&lt;p&gt;Access course materials and examination preparation.&lt;/p&gt;&lt;/article&gt;&lt;article class="tile"&gt;&lt;h3&gt;Results &amp; rankings&lt;/h3&gt;&lt;p&gt;Follow your performance and monthly position.&lt;/p&gt;&lt;/article&gt;&lt;article class="tile"&gt;&lt;h3&gt;Rewards &amp; scholarships&lt;/h3&gt;&lt;p&gt;View published achievements and reward information.&lt;/p&gt;&lt;/article&gt;&lt;/section&gt;
+&lt;/main&gt;&lt;footer&gt;© &lt;span id="year"&gt;&lt;/span&gt; RSEEN. All rights reserved.&lt;/footer&gt;
+&lt;script&gt;
+document.getElementById('year').textContent=new Date().getFullYear();const notice=document.getElementById('notice');function show(message){notice.textContent=message;notice.style.display='block'}document.getElementById('studentBtn').addEventListener('click',()=>show('Student sign-in and dashboard are the next integration step.'));document.getElementById('adminBtn').addEventListener('click',()=>show('Administrator sign-in and dashboard are the next integration step.'));
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
