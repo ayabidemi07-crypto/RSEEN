@@ -1,14 +1,17 @@
-/* RSEEN front-end foundation behaviour */
+/* RSEEN integrated behavior */
 (function () {
   "use strict";
 
+  const SUPABASE_URL = "https://esrrjizlsnityuglsaxa.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_IXbbN4Zjw3JLkG3HNNtvQw_ppqewhxr";
+  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-  var PORTALS = {
+  const PORTALS = {
     student: {
       label: "Student Portal",
       panels: [
         { id: "overview", label: "Student Overview Dashboard", title: "Student Overview Dashboard", content: "Summary of the current learning session, upcoming assignments, and examination activity. This panel will connect to Supabase for real-time data." },
-        { id: "profile", label: "My Profile & Student ID", title: "My Profile & Student ID", content: "View and manage your personal information, student ID, contact details, and academic preferences. Profile management will be available after backend integration." },
+        { id: "profile", label: "My Profile & Student ID", title: "My Profile & Student ID", content: "loading..." },
         { id: "subject-selection", label: "Subject Selection", title: "Subject Selection", content: "Select the subjects available for your academic level and term. Subject selection and enrolment are part of the upcoming Supabase integration." },
         { id: "my-subjects", label: "My Subjects", title: "My Subjects", content: "Subjects selected for this term. Subject details and enrolment will be synchronized with the backend." },
         { id: "assignments", label: "Assignments", title: "Assignments", content: "Assigned practice tasks and their due dates. This panel is ready for Supabase-backed assignment data." },
@@ -58,156 +61,302 @@
     }
   };
 
-  var homeScreen = document.getElementById("home-screen");
-  var dashboardShell = document.getElementById("dashboard-shell");
-  var sidebar = document.getElementById("sidebar");
-  var sidebarBackdrop = document.getElementById("sidebar-backdrop");
-  var sidebarPortal = document.getElementById("sidebar-portal");
-  var sidebarNav = document.getElementById("sidebar-nav");
-  var sidebarCloseBtn = document.getElementById("sidebar-close-btn");
-  var panelTitle = document.getElementById("panel-title");
-  var panelContent = document.getElementById("panel-content");
-  var backHomeBtn = document.getElementById("back-home-btn");
-  var panelsBtn = document.getElementById("panels-btn");
-  var footerYear = document.getElementById("footer-year");
+  const homeScreen = document.getElementById("home-screen");
+  const studentAuthScreen = document.getElementById("student-auth-screen");
+  const adminAuthScreen = document.getElementById("admin-auth-screen");
+  const accessDeniedScreen = document.getElementById("access-denied-screen");
+  const dashboardShell = document.getElementById("dashboard-shell");
+  const sidebarNav = document.getElementById("sidebar-nav");
+  const sidebarPortal = document.getElementById("sidebar-portal");
+  const panelTitle = document.getElementById("panel-title");
+  const panelContent = document.getElementById("panel-content");
+  const userEmail = document.getElementById("user-email");
+  const signoutBtn = document.getElementById("signout-btn");
+  const footerYear = document.getElementById("footer-year");
 
-  function setFooterYear() {
-    if (footerYear) {
-      footerYear.textContent = String(new Date().getFullYear());
-    }
+  let currentPortal = null;
+  let userData = null;
+
+  async function callEdgeFunction(fnName, action, payload = {}) {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/${fnName}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${session?.access_token || SUPABASE_KEY}`
+      },
+      body: JSON.stringify({ action, ...payload })
+    });
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
   }
 
-  function buildNav(portal) {
-    if (!sidebarNav) {
-      return;
-    }
-    sidebarNav.textContent = "";
-    portal.panels.forEach(function (panel) {
-      var item = document.createElement("button");
-      item.type = "button";
-      item.className = "nav-item";
-      item.textContent = panel.label;
-      item.addEventListener("click", function () {
-        selectPanel(panel);
-        closeSidebar();
-      });
-      sidebarNav.appendChild(item);
+  function showScreen(screen) {
+    [homeScreen, studentAuthScreen, adminAuthScreen, accessDeniedScreen, dashboardShell].forEach(s => {
+      if (s) s.hidden = (s !== screen);
     });
   }
 
-  function selectPanel(panel) {
-    if (panelTitle) {
-      panelTitle.textContent = panel.title;
+  async function handleStudentAuth(formId, type) {
+    const form = document.getElementById(formId);
+    const btn = form.querySelector('button[type="submit"]');
+    const errorMsg = form.querySelector('.form-error');
+    btn.disabled = true;
+    errorMsg.hidden = true;
+
+    const formData = new FormData(form);
+    const email = formData.get('email');
+    const password = formData.get('password');
+    const fullName = formData.get('full_name');
+
+    try {
+      let result;
+      if (type === 'signup') {
+        result = await supabaseClient.auth.signUp({ email, password, options: { data: { full_name: fullName } } });
+      } else {
+        result = await supabaseClient.auth.signInWithPassword({ email, password });
+      }
+
+      if (result.error) throw result.error;
+
+      if (!result.data.session) {
+        if (type === 'signup') {
+          document.getElementById('auth-status').textContent = "Account created. Please check your email for verification.";
+          document.getElementById('auth-status').hidden = false;
+        } else {
+          throw new Error("Login failed: No session returned.");
+        }
+      } else {
+        await verifyAndEnterDashboard('student');
+      }
+    } catch (err) {
+      errorMsg.textContent = err.message;
+      errorMsg.hidden = false;
+    } finally {
+      btn.disabled = false;
     }
-    if (panelContent) {
-      panelContent.textContent = "";
-      var paragraph = document.createElement("p");
-      paragraph.textContent = panel.content;
-      panelContent.appendChild(paragraph);
-      var notice = document.createElement("p");
-      notice.className = "backend-notice";
-      notice.textContent = "Note: Backend integration is pending for this panel.";
-      panelContent.appendChild(notice);
-    }
-    if (sidebarNav) {
-      var buttons = sidebarNav.querySelectorAll(".nav-item");
-      buttons.forEach(function (button) {
-        button.classList.toggle("is-active", button.textContent === panel.label);
-      });
+  }
+
+  async function verifyAndEnterDashboard(portalKey) {
+    try {
+      if (portalKey === 'student') {
+        userData = await callEdgeFunction('rseen-student-core', 'me');
+        openPortal('student');
+      } else if (portalKey === 'admin') {
+        const adminData = await callEdgeFunction('rseen-admin-auth', 'me');
+        if (adminData.approved) {
+          userData = adminData;
+          openPortal('admin');
+        } else {
+          await supabaseClient.auth.signOut();
+          document.getElementById('access-denied-message').textContent = adminData.reason || "Unauthorized administrator account.";
+          showScreen(accessDeniedScreen);
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      if (portalKey === 'admin') {
+        await supabaseClient.auth.signOut();
+        showScreen(accessDeniedScreen);
+      }
     }
   }
 
   function openPortal(portalKey) {
-    var portal = PORTALS[portalKey];
-    if (!portal) {
-      return;
+    currentPortal = PORTALS[portalKey];
+    if (sidebarPortal) sidebarPortal.textContent = currentPortal.label;
+    if (userEmail) {
+      supabaseClient.auth.getSession().then(({data}) => {
+        userEmail.textContent = data.session?.user?.email || "";
+      });
     }
-    if (sidebarPortal) {
-      sidebarPortal.textContent = portal.label;
-    }
-    buildNav(portal);
-    if (homeScreen) {
-      homeScreen.hidden = true;
-    }
-    if (dashboardShell) {
-      dashboardShell.hidden = false;
-    }
-    closeSidebar();
-    selectPanel(portal.panels[0]);
+    buildNav();
+    showScreen(dashboardShell);
+    selectPanel(currentPortal.panels[0]);
   }
 
-  function goHome() {
-    if (dashboardShell) {
-      dashboardShell.hidden = true;
-    }
-    if (homeScreen) {
-      homeScreen.hidden = false;
-      homeScreen.focus();
-    }
-    closeSidebar();
+  function buildNav() {
+    if (!sidebarNav) return;
+    sidebarNav.innerHTML = "";
+    currentPortal.panels.forEach(panel => {
+      const btn = document.createElement('button');
+      btn.className = "nav-item";
+      btn.textContent = panel.label;
+      btn.onclick = () => {
+        selectPanel(panel);
+        document.getElementById('sidebar').classList.remove('is-open');
+        document.getElementById('sidebar-backdrop').hidden = true;
+      };
+      sidebarNav.appendChild(btn);
+    });
   }
 
-  function openSidebar() {
-    if (sidebar) {
-      sidebar.classList.add("is-open");
+  async function selectPanel(panel) {
+    if (panelTitle) panelTitle.textContent = panel.title;
+    if (!panelContent) return;
+    panelContent.innerHTML = "";
+    
+    if (panel.id === 'profile' && currentPortal === PORTALS.student) {
+      renderProfilePanel();
+    } else {
+      const p = document.createElement('p');
+      p.textContent = panel.content;
+      panelContent.appendChild(p);
+      const notice = document.createElement('p');
+      notice.className = "backend-notice";
+      notice.textContent = "Note: Backend integration is pending for this panel.";
+      panelContent.appendChild(notice);
     }
-    if (sidebarBackdrop) {
-      sidebarBackdrop.hidden = false;
-    }
-    if (panelsBtn) {
-      panelsBtn.setAttribute("aria-expanded", "true");
+
+    if (sidebarNav) {
+      Array.from(sidebarNav.children).forEach(btn => {
+        btn.classList.toggle('is-active', btn.textContent === panel.label);
+      });
     }
   }
 
-  function closeSidebar() {
-    if (sidebar) {
-      sidebar.classList.remove("is-open");
-    }
-    if (sidebarBackdrop) {
-      sidebarBackdrop.hidden = true;
-    }
-    if (panelsBtn) {
-      panelsBtn.setAttribute("aria-expanded", "false");
+  async function renderProfilePanel() {
+    panelContent.innerHTML = `<p>Loading profile...</p>`;
+    try {
+      userData = await callEdgeFunction('rseen-student-core', 'me');
+      panelContent.innerHTML = `
+        <form id="profile-form" class="auth-form">
+          <div class="form-field">
+            <label for="p-fullname">Full Name</label>
+            <input id="p-fullname" name="full_name" value="${userData.full_name || ''}" required>
+          </div>
+          <div class="form-field">
+            <label for="p-phone">Phone Number</label>
+            <input id="p-phone" name="phone" value="${userData.phone || ''}">
+          </div>
+          <div class="form-field">
+            <label for="p-class">Class Level</label>
+            <select id="p-class" name="class_level">
+              ${['JSS1', 'JSS2', 'JSS3', 'SS1', 'SS2', 'SS3'].map(c => `<option value="${c}" ${userData.class_level === c ? 'selected' : ''}>${c}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="p-dept">Department</label>
+            <select id="p-dept" name="department">
+              ${['Arts', 'Commercial', 'Science', 'Not applicable'].map(d => `<option value="${d}" ${userData.department === d ? 'selected' : ''}>${d}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="p-school">School Name</label>
+            <input id="p-school" name="school_name" value="${userData.school_name || ''}">
+          </div>
+          <button type="submit" class="btn btn-primary">Save Profile</button>
+          <p id="profile-status" class="form-error" hidden></p>
+        </form>
+      `;
+      document.getElementById('profile-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = e.target.querySelector('button');
+        const status = document.getElementById('profile-status');
+        btn.disabled = true;
+        status.hidden = true;
+        try {
+          const fd = new FormData(e.target);
+          const updates = Object.fromEntries(fd.entries());
+          await callEdgeFunction('rseen-student-core', 'update-profile', updates);
+          status.textContent = "Profile updated successfully!";
+          status.style.color = "green";
+          status.hidden = false;
+        } catch (err) {
+          status.textContent = err.message;
+          status.style.color = "red";
+          status.hidden = false;
+        } finally {
+          btn.disabled = false;
+        }
+      };
+    } catch (err) {
+      panelContent.textContent = "Error loading profile: " + err.message;
     }
   }
 
   function init() {
-    setFooterYear();
-    var studentBtn = document.getElementById("student-portal-btn");
-    var adminBtn = document.getElementById("admin-portal-btn");
-    if (studentBtn) {
-      studentBtn.addEventListener("click", function () {
-        openPortal("student");
+    if (footerYear) footerYear.textContent = new Date().getFullYear();
+
+    document.getElementById('student-portal-btn').onclick = () => showScreen(studentAuthScreen);
+    document.getElementById('admin-portal-btn').onclick = () => showScreen(adminAuthScreen);
+    document.getElementById('student-auth-back-btn').onclick = () => showScreen(homeScreen);
+    document.getElementById('admin-auth-back-btn').onclick = () => showScreen(homeScreen);
+    document.getElementById('access-denied-back-btn').onclick = () => showScreen(homeScreen);
+    
+    const backBtns = document.querySelectorAll('#back-home-btn');
+    backBtns.forEach(btn => btn.onclick = () => showScreen(homeScreen));
+
+    document.getElementById('auth-tab-signin').onclick = () => {
+      document.getElementById('student-signin-form').hidden = false;
+      document.getElementById('student-signup-form').hidden = true;
+      document.getElementById('auth-tab-signin').classList.add('is-active');
+      document.getElementById('auth-tab-signup').classList.remove('is-active');
+    };
+    document.getElementById('auth-tab-signup').onclick = () => {
+      document.getElementById('student-signin-form').hidden = true;
+      document.getElementById('student-signup-form').hidden = false;
+      document.getElementById('auth-tab-signin').classList.remove('is-active');
+      document.getElementById('auth-tab-signup').classList.add('is-active');
+    };
+
+    document.getElementById('student-signin-form').onsubmit = (e) => { e.preventDefault(); handleStudentAuth('student-signin-form', 'signin'); };
+    document.getElementById('student-signup-form').onsubmit = (e) => { e.preventDefault(); handleStudentAuth('student-signup-form', 'signup'); };
+
+    document.getElementById('admin-google-btn').onclick = async () => {
+      await supabaseClient.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin }
       });
+    };
+
+    if (signoutBtn) {
+      signoutBtn.onclick = async () => {
+        await supabaseClient.auth.signOut();
+        showScreen(homeScreen);
+      };
     }
-    if (adminBtn) {
-      adminBtn.addEventListener("click", function () {
-        openPortal("admin");
-      });
-    }
-    if (backHomeBtn) {
-      backHomeBtn.addEventListener("click", goHome);
-    }
-    if (panelsBtn) {
-      panelsBtn.addEventListener("click", function () {
-        if (sidebar && sidebar.classList.contains("is-open")) {
-          closeSidebar();
+
+    supabaseClient.auth.onAuthStateChange(async (event, session) => {
+      if (session) {
+        if (!dashboardShell.hidden) return; 
+        if (!adminAuthScreen.hidden) {
+          await verifyAndEnterDashboard('admin');
+        } else if (!studentAuthScreen.hidden) {
+          await verifyAndEnterDashboard('student');
         } else {
-          openSidebar();
+          try {
+            await verifyAndEnterDashboard('student');
+          } catch {
+            await verifyAndEnterDashboard('admin');
+          }
         }
-      });
+      }
+    });
+
+    const panelsBtn = document.getElementById('panels-btn');
+    if (panelsBtn) {
+      panelsBtn.onclick = () => {
+        document.getElementById('sidebar').classList.toggle('is-open');
+        document.getElementById('sidebar-backdrop').hidden = !document.getElementById('sidebar-backdrop').hidden;
+      };
     }
-    if (sidebarCloseBtn) {
-      sidebarCloseBtn.addEventListener("click", closeSidebar);
+    const closeSidebarBtn = document.getElementById('sidebar-close-btn');
+    if (closeSidebarBtn) {
+      closeSidebarBtn.onclick = () => {
+        document.getElementById('sidebar').classList.remove('is-open');
+        document.getElementById('sidebar-backdrop').hidden = true;
+      };
     }
-    if (sidebarBackdrop) {
-      sidebarBackdrop.addEventListener("click", closeSidebar);
+    const backdrop = document.getElementById('sidebar-backdrop');
+    if (backdrop) {
+      backdrop.onclick = () => {
+        document.getElementById('sidebar').classList.remove('is-open');
+        backdrop.hidden = true;
+      };
     }
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
-  } else {
-    init();
-  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
 })();
