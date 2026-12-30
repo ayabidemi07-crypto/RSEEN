@@ -2673,3 +2673,45 @@ a{color:#087b50}
 @media(prefers-reduced-motion:reduce){
   #dashboard-shell .sidebar,#dashboard-shell .sidebar-nav .nav-item{transition:none}
 }
+
+
+/* RSEEN MOBILE APP EXPERIENCE — native-feeling workspace */
+html,body{min-height:100%;background:#f3f8f5}
+#dashboard-shell:not([hidden]){min-height:100dvh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:#f3f8f5}
+#dashboard-shell .dashboard-header{flex:0 0 auto;min-height:66px;padding:9px clamp(12px,2.5vw,26px);border-bottom:1px solid #dcebe1;background:#fff;box-shadow:0 3px 15px rgba(7,91,57,.06)}
+#dashboard-shell .dashboard-content{flex:1 1 auto;min-height:0;overflow:hidden;grid-template-columns:270px minmax(0,1fr)}
+#dashboard-shell .sidebar{min-height:0;height:100%;top:66px;background:#fff;border-right:1px solid #dcebe1}
+#dashboard-shell .main-content{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:clamp(16px,2.5vw,30px);background:#f3f8f5}
+#dashboard-shell .panel-content{max-width:1500px}
+#dashboard-shell .dashboard-footer{flex:0 0 auto}
+.rseen-mobile-dock{display:none}
+#dashboard-shell .sidebar-nav .nav-item[aria-current="page"]{background:#e7f5eb;border-color:#cde7d5;color:#075b39;box-shadow:inset 3px 0 #087a49}
+#dashboard-shell .sidebar-nav .nav-item{min-height:45px;border-radius:12px}
+#dashboard-shell .panels-btn{background:#edf8f0;border-color:#cfe5d6;color:#075b39}
+#dashboard-shell .logout-btn{border-color:#cfe5d6;color:#075b39}
+#dashboard-shell .back-home-btn{background:#087a49;border-color:#087a49;color:#fff}
+@media(max-width:760px){
+ #dashboard-shell:not([hidden]){height:100dvh;min-height:100dvh}
+ #dashboard-shell .dashboard-header{height:60px;min-height:60px;padding:7px 10px;gap:8px}
+ #dashboard-shell .dashboard-content{display:block;min-height:0;overflow:hidden}
+ #dashboard-shell .sidebar{position:fixed;z-index:120;top:0;left:0;width:min(310px,86vw);height:100dvh;padding:18px 13px 22px;transform:translateX(-105%);transition:transform .22s ease;box-shadow:18px 0 45px rgba(7,53,31,.17)}
+ #dashboard-shell .sidebar.is-open{transform:translateX(0)}
+ #dashboard-shell .sidebar-close-btn{display:inline-flex}
+ #dashboard-shell .main-content{height:100%;min-height:0;overflow-y:auto;padding:14px 12px calc(92px + env(safe-area-inset-bottom))}
+ #dashboard-shell .content-header{margin-bottom:13px}
+ #dashboard-shell .panel-title{font-size:1.18rem}
+ #dashboard-shell .dashboard-footer{display:none}
+ #dashboard-shell .sidebar-backdrop:not([hidden]){display:block;position:fixed;z-index:110;inset:0;background:rgba(7,35,21,.43);backdrop-filter:blur(2px)}
+ .rseen-mobile-dock{position:fixed;z-index:100;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:7px 7px calc(7px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);border-top:1px solid #dcebe1;box-shadow:0 -8px 24px rgba(7,91,57,.08);backdrop-filter:blur(16px)}
+ .rseen-mobile-dock .dock-item{min-width:0;min-height:52px;padding:5px 2px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:11px;background:transparent;color:#6c8174;font-size:.65rem;font-weight:750}
+ .rseen-mobile-dock .dock-icon{font-size:1.2rem;line-height:1.2;font-weight:800}
+ .rseen-mobile-dock .dock-item.is-active{background:#e9f6ed;color:#075b39}
+ .rseen-mobile-dock .dock-more{color:#075b39}
+}
+@media(max-width:380px){
+ #dashboard-shell .portal-title{font-size:.78rem}
+ #dashboard-shell .panels-text{display:none}
+ #dashboard-shell .logout-btn{font-size:.68rem;padding:7px}
+ .rseen-mobile-dock .dock-item{font-size:.6rem}
+}
+@media(prefers-reduced-motion:reduce){.rseen-mobile-dock .dock-item,#dashboard-shell .sidebar{transition:none}}
