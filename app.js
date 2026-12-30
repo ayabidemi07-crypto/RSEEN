@@ -97,69 +97,56 @@
     });
   }
 
-  async function handleStudentAuth(formId, type) {
-    const form = document.getElementById(formId);
-    const btn = form.querySelector('button[type="submit"]');
-    const errorMsg = form.querySelector('.form-error');
-    btn.disabled = true;
-    errorMsg.hidden = true;
-
-    const formData = new FormData(form);
-    const email = formData.get('email');
-    const password = formData.get('password');
-    const fullName = formData.get('full_name');
-
+  async function startGoogleSignIn(portalKey) {
+    const status = document.getElementById(portalKey === 'student' ? 'student-google-error' : 'admin-auth-error');
+    const button = document.getElementById(portalKey === 'student' ? 'student-google-btn' : 'admin-google-btn');
+    if (status) { status.hidden = true; status.textContent = ''; }
+    if (button) button.disabled = true;
     try {
-      let result;
-      if (type === 'signup') {
-        result = await supabaseClient.auth.signUp({ email, password, options: { data: { full_name: fullName } } });
-      } else {
-        result = await supabaseClient.auth.signInWithPassword({ email, password });
-      }
-
-      if (result.error) throw result.error;
-
-      if (!result.data.session) {
-        if (type === 'signup') {
-          document.getElementById('auth-status').textContent = "Account created. Please check your email for verification.";
-          document.getElementById('auth-status').hidden = false;
-        } else {
-          throw new Error("Login failed: No session returned.");
-        }
-      } else {
-        await verifyAndEnterDashboard('student');
-      }
+      window.localStorage.setItem('rseen_login_portal', portalKey);
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin }
+      });
+      if (error) throw error;
     } catch (err) {
-      errorMsg.textContent = err.message;
-      errorMsg.hidden = false;
-    } finally {
-      btn.disabled = false;
+      if (status) { status.textContent = err.message || 'Google sign-in could not start.'; status.hidden = false; }
+      if (button) button.disabled = false;
     }
   }
 
   async function verifyAndEnterDashboard(portalKey) {
-    try {
-      if (portalKey === 'student') {
-        userData = await callEdgeFunction('rseen-student-core', 'me');
-        openPortal('student');
-      } else if (portalKey === 'admin') {
-        const adminData = await callEdgeFunction('rseen-admin-auth', 'me');
-        if (adminData.approved) {
-          userData = adminData;
-          openPortal('admin');
-        } else {
-          await supabaseClient.auth.signOut();
-          document.getElementById('access-denied-message').textContent = adminData.reason || "Unauthorized administrator account.";
-          showScreen(accessDeniedScreen);
-        }
-      }
-    } catch (err) {
-      console.error(err);
-      if (portalKey === 'admin') {
+    const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+    if (userError || !user) throw userError || new Error('Please sign in with Google again.');
+    const { error: profileError } = await supabaseClient.from('profiles').upsert({
+      id: user.id,
+      full_name: user.user_metadata?.full_name || user.user_metadata?.name || user.email,
+      avatar_url: user.user_metadata?.avatar_url || user.user_metadata?.picture || null
+    }, { onConflict: 'id', ignoreDuplicates: true });
+    if (profileError) throw profileError;
+
+    if (portalKey === 'admin') {
+      const { data: membership, error } = await supabaseClient
+        .from('admin_memberships')
+        .select('role,is_active')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (error) throw error;
+      if (!membership || membership.is_active !== true) {
         await supabaseClient.auth.signOut();
+        window.localStorage.removeItem('rseen_login_portal');
+        document.getElementById('access-denied-message').textContent =
+          'This Google account is not yet approved as a RSEEN administrator. Ask the platform owner to activate its administrator membership.';
         showScreen(accessDeniedScreen);
+        return;
       }
+      userData = { user, role: membership.role };
+      openPortal('admin');
+      return;
     }
+
+    userData = { user };
+    openPortal('student');
   }
 
   function openPortal(portalKey) {
@@ -287,28 +274,8 @@
     const backBtns = document.querySelectorAll('#back-home-btn');
     backBtns.forEach(btn => btn.onclick = () => showScreen(homeScreen));
 
-    document.getElementById('auth-tab-signin').onclick = () => {
-      document.getElementById('student-signin-form').hidden = false;
-      document.getElementById('student-signup-form').hidden = true;
-      document.getElementById('auth-tab-signin').classList.add('is-active');
-      document.getElementById('auth-tab-signup').classList.remove('is-active');
-    };
-    document.getElementById('auth-tab-signup').onclick = () => {
-      document.getElementById('student-signin-form').hidden = true;
-      document.getElementById('student-signup-form').hidden = false;
-      document.getElementById('auth-tab-signin').classList.remove('is-active');
-      document.getElementById('auth-tab-signup').classList.add('is-active');
-    };
-
-    document.getElementById('student-signin-form').onsubmit = (e) => { e.preventDefault(); handleStudentAuth('student-signin-form', 'signin'); };
-    document.getElementById('student-signup-form').onsubmit = (e) => { e.preventDefault(); handleStudentAuth('student-signup-form', 'signup'); };
-
-    document.getElementById('admin-google-btn').onclick = async () => {
-      await supabaseClient.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: window.location.origin }
-      });
-    };
+    document.getElementById('student-google-btn').onclick = () => startGoogleSignIn('student');
+    document.getElementById('admin-google-btn').onclick = () => startGoogleSignIn('admin');
 
     if (signoutBtn) {
       signoutBtn.onclick = async () => {
@@ -317,22 +284,32 @@
       };
     }
 
-    supabaseClient.auth.onAuthStateChange(async (event, session) => {
-      if (session) {
-        if (!dashboardShell.hidden) return; 
-        if (!adminAuthScreen.hidden) {
-          await verifyAndEnterDashboard('admin');
-        } else if (!studentAuthScreen.hidden) {
-          await verifyAndEnterDashboard('student');
-        } else {
-          try {
-            await verifyAndEnterDashboard('student');
-          } catch {
-            await verifyAndEnterDashboard('admin');
-          }
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        window.localStorage.removeItem('rseen_login_portal');
+        if (signoutBtn) showScreen(homeScreen);
+        return;
+      }
+      if (session && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED')) {
+        const portalKey = window.localStorage.getItem('rseen_login_portal');
+        if (portalKey && dashboardShell.hidden) {
+          setTimeout(() => verifyAndEnterDashboard(portalKey).catch(err => {
+            console.error('RSEEN login error:', err);
+            const target = document.getElementById(portalKey === 'student' ? 'student-google-error' : 'admin-auth-error');
+            if (target) { target.textContent = err.message || 'Unable to open your dashboard.'; target.hidden = false; }
+          }), 0);
         }
       }
     });
+
+    (async () => {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      const portalKey = window.localStorage.getItem('rseen_login_portal');
+      if (session && portalKey) {
+        try { await verifyAndEnterDashboard(portalKey); }
+        catch (err) { console.error('RSEEN session restore failed:', err); }
+      }
+    })();
 
     const panelsBtn = document.getElementById('panels-btn');
     if (panelsBtn) {
