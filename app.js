@@ -937,7 +937,7 @@ function addPanelGuidance(panel) {
   async function renderAiSettingsPanel() {
     panelContent.innerHTML="";
     const intro=document.createElement("p");
-    intro.textContent="Control the ChatGPT question-generation service for the entire RSEEN platform. This switch affects AI generation and student access to AI-generated assessments only. It does not disable or change the separate Manual Question Bank.";
+    intro.textContent="Control the ChatGPT question-generation service for the entire RSEEN platform. This switch affects AI generation and student access to ChatGPT-generated assessments only. It does not disable or change the separate Manual Question Bank.";
     const card=document.createElement("section");card.className="admin-record-card";
     const title=document.createElement("h3");title.textContent="ChatGPT Question Generation";
     const state=document.createElement("p");state.setAttribute("role","status");state.textContent="Loading AI settings…";
@@ -966,17 +966,17 @@ function addPanelGuidance(panel) {
     });
   }
 
-  async function renderAiGenerationPanel(activeType = "assignment") {
+  async function renderChatGptQuestionGenerator(activeType = "assignment") {
     panelContent.innerHTML = "";
     const aiState=await supabaseClient.from("system_settings").select("setting_value").eq("setting_key","ai_assessments_enabled").maybeSingle();
     const aiEnabled=!aiState.error && aiState.data && (aiState.data.setting_value===true || aiState.data.setting_value==="true");
     if(!aiEnabled){
       const notice=document.createElement("section");notice.className="admin-record-card";
-      notice.textContent=aiState.error?"AI settings could not be checked. Generation is blocked until the setting can be verified.":"ChatGPT question generation is currently OFF. Turn it ON in ChatGPT Settings to generate content. The Manual Question Bank remains separate and available.";
+      notice.textContent=aiState.error?"ChatGPT settings could not be checked. Generation is blocked until the setting can be verified.":"ChatGPT question generation is currently OFF. Turn it ON in ChatGPT Settings to generate content. The Manual Question Bank remains separate and available.";
       panelContent.append(notice);return;
     }
     const intro = document.createElement("p");
-    intro.textContent = "Use ChatGPT to prepare assignments, tests and examinations. Choose this panel's assessment type, enter the details, then review the generated content before students can access it.";
+    intro.textContent = "ChatGPT is the sole automatic question-generation service for RSEEN assignments, tests and examinations. Enter the assessment details, generate the content, then review and approve it before students can access it. Choose this panel's assessment type, enter the details, then review the generated content before students can access it.";
     panelContent.append(intro);
     const form = document.createElement("form");
     form.className = "auth-form admin-record-card";
@@ -1029,7 +1029,7 @@ function addPanelGuidance(panel) {
         };
         const { data, error } = await supabaseClient.functions.invoke("rseen-ai-generator",{body:payload});
         if (error) {
-          let message = error.message || "AI generation failed.";
+          let message = error.message || "ChatGPT generation failed.";
           try { const context=error.context; if(context?.json){const body=await context.json();message=body.error||message;} } catch {}
           throw new Error(message);
         }
@@ -1038,7 +1038,7 @@ function addPanelGuidance(panel) {
         status.style.color="green";
         await loadAiReviewQueue(activeType);
       } catch(error) {
-        status.textContent = error.message || "AI generation failed. Please try again.";
+        status.textContent = error.message || "ChatGPT generation failed. Please try again.";
         status.style.color="#b42318";
       } finally { submit.disabled=false; }
     });
@@ -1109,7 +1109,7 @@ function addPanelGuidance(panel) {
     if(selections.error){renderMessage("Your selected subjects could not be loaded.");return;}
     const allowedSubjects=[...new Set((selections.data||[]).map(row=>row.subject_offerings?.subjects?.name).filter(Boolean))];
     const heading=document.createElement("p");
-    heading.textContent="Approved AI-generated "+(kind==="exam"?"examinations":kind==="test"?"tests":"assignments")+" for "+profile.data.class_level+" • "+activeSession.data.title+".";
+    heading.textContent= "Approved ChatGPT-generated "+(kind==="exam"?"examinations":kind==="test"?"tests":"assignments")+" for "+profile.data.class_level+" • "+activeSession.data.title+".";
     panelContent.append(heading);
     if(!allowedSubjects.length){const empty=document.createElement("p");empty.textContent="Select your nine subjects for this monthly session to access your assessments.";panelContent.append(empty);return;}
     let query=supabaseClient.from("ai_generated_content").select("id,title,subject_name,topic,content,created_at")
@@ -1119,7 +1119,7 @@ function addPanelGuidance(panel) {
     if(profile.data.department) query=query.or("department.is.null,department.eq."+profile.data.department);
     const result=await query;
     if(result.error){renderMessage("Could not load approved learning content: "+result.error.message);return;}
-    if(!result.data.length){const empty=document.createElement("p");empty.textContent="No approved AI-generated content has been published for your class yet.";panelContent.append(empty);return;}
+    if(!result.data.length){const empty=document.createElement("p");empty.textContent="No approved ChatGPT-generated content has been published for your class yet.";panelContent.append(empty);return;}
     result.data.forEach(item=>{
       const card=document.createElement("section");card.className="admin-record-card";
       const title=document.createElement("h3");title.textContent=item.title;card.append(title);
@@ -1192,7 +1192,7 @@ function addPanelGuidance(panel) {
         await renderManualQuestionBankPanel();
       } else if (["assignments","tests","examinations"].includes(panel.id)) {
         const typeByPanel={assignments:"assignment",tests:"test",examinations:"exam"};
-        await renderAiGenerationPanel(typeByPanel[panel.id]);
+        await renderChatGptQuestionGenerator(typeByPanel[panel.id]);
       } else if (panel.id === "students") {
         await renderAdminStudents();
       } else {
