@@ -2115,13 +2115,13 @@ function addPanelGuidance(panel) {
       form.reset();await loadTickets();
     };
     async function loadTickets(){
-      const result=await supabaseClient.from("support_tickets").select("subject,status,created_at,updated_at").eq("student_id",user.id).order("created_at",{ascending:false}).limit(20);
+      const result=await supabaseClient.from("support_tickets").select("subject,status,admin_response,admin_response_at,created_at,updated_at").eq("student_id",user.id).order("created_at",{ascending:false}).limit(20);
       panelContent.querySelectorAll("[data-support-history]").forEach(node=>node.remove());
       const section=document.createElement("section");section.className="admin-record-card";section.dataset.supportHistory="true";
       const title=document.createElement("h4");title.textContent="Your recent support requests";section.append(title);
       if(result.error){const p=document.createElement("p");p.textContent="Your request history could not be loaded.";section.append(p);}
       else if(!result.data?.length){const p=document.createElement("p");p.textContent="You have not sent a support request yet.";section.append(p);}
-      else result.data.forEach(ticket=>{const p=document.createElement("p");p.textContent=ticket.subject+" · "+ticket.status+" · "+new Date(ticket.created_at).toLocaleString();section.append(p);});
+      else result.data.forEach(ticket=>{const item=document.createElement("article");item.className="admin-record-card";const p=document.createElement("p");p.textContent=ticket.subject+" · "+ticket.status+" · "+new Date(ticket.created_at).toLocaleString();item.append(p);if(ticket.admin_response){const reply=document.createElement("div");reply.className="panel-guidance-tip";const label=document.createElement("strong");label.textContent="RSEEN SUPPORT REPLY";const body=document.createElement("p");body.textContent=ticket.admin_response;reply.append(label,body);if(ticket.admin_response_at){const when=document.createElement("small");when.textContent="Responded "+new Date(ticket.admin_response_at).toLocaleString();reply.append(when);}item.append(reply);}section.append(item);});
       panelContent.append(section);
     }
     await loadTickets();
