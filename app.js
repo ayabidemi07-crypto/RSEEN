@@ -294,15 +294,49 @@
     if (!panelContent) return;
     panelContent.innerHTML = "";
     const portalKey = currentPortal === PORTALS.admin ? "admin" : "student";
-    if (sessionStorage.getItem(DEMO_SESSION_KEY) === portalKey) {
+    const auth = await supabaseClient.auth.getSession();
+    const session = auth.data && auth.data.session;
+    if (portalKey === "admin" && session?.user) {
+      panelContent.textContent = "Checking administrator access…";
+      const result = await supabaseClient.rpc("get_rseen_admin_overview");
+      if (result.error) {
+        renderMessage("Administrator access is not enabled for this signed-in account. The approved administrator account is required.");
+      } else if (panel.id === "overview") {
+        const data = result.data || {};
+        panelContent.innerHTML = "";
+        const stats = [
+          ["Registered students",data.students_total],
+          ["Pending payments",data.payments_pending],
+          ["Confirmed payments",data.payments_confirmed],
+          ["Rejected payments",data.payments_rejected],
+          ["Active sessions",data.active_sessions],
+          ["Active subjects",data.subjects_active],
+          ["Subject offerings",data.subject_offerings],
+          ["Subject selections",data.subject_selections]
+        ];
+        stats.forEach(([label,value]) => {
+          const card=document.createElement("section");card.className="admin-stat-card";
+          const number=document.createElement("strong");number.textContent=String(value ?? 0);
+          const caption=document.createElement("span");caption.textContent=label;
+          card.append(number,caption);panelContent.append(card);
+        });
+        const note=document.createElement("p");note.textContent="Live counts from the protected RSEEN administrator database.";panelContent.append(note);
+      } else {
+        renderMessage("This administrator panel's protected controls are being connected. The temporary access code is preview-only and cannot access student records or make changes.");
+      }
+    } else if (sessionStorage.getItem(DEMO_SESSION_KEY) === portalKey) {
       const section = document.createElement("section");
       section.className = "demo-panel-notice";
       const description = document.createElement("p");
       description.textContent = panel.content || "This panel is included in the RSEEN dashboard.";
       const note = document.createElement("p");
-      note.textContent = "Temporary demo mode: this panel is open for layout review. Live records, saving, payments, examinations and management actions will be connected when the secure backend is completed.";
+      note.textContent = "Temporary demo preview only. Live records and management actions require secure account sign-in; the shared demo code does not grant database permissions.";
       section.append(description,note);
       panelContent.append(section);
+    } else if (portalKey === "student" && session?.user) {
+      if (panel.id === "profile") await renderProfilePanel();
+      else if (panel.id === "subject-selection") await renderSubjectSelectionPanel();
+      else await renderDataPanel(panel);
     } else {
       renderAuthPanel(portalKey);
     }
