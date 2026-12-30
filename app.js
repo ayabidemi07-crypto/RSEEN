@@ -111,7 +111,13 @@
       try {
         if (portalKey === "admin") {
           const access = await supabaseClient.rpc("get_rseen_admin_overview");
-          if (access.error) throw new Error("This account is not an authorised RSEEN administrator.");
+          if (access.error) {
+            const accessMessage = String(access.error.message || "");
+            if (/administrator access required|not authorised|not authorized|permission denied/i.test(accessMessage)) {
+              throw new Error("This account is not an authorised RSEEN administrator. Please use the approved administrator account.");
+            }
+            throw new Error("RSEEN could not verify administrator access because the backend check failed. Please retry; your sign-in session is preserved.");
+          }
         } else {
           const profile = await supabaseClient
             .from("student_profiles")
@@ -129,11 +135,14 @@
         await selectPanel(currentPortal.panels[0]);
         return;
       } catch (accessError) {
-        await supabaseClient.auth.signOut();
+        const message = String(accessError?.message || "");
+        if (portalKey !== "admin" || /not authorised|not authorized|administrator access required|permission denied/i.test(message)) {
+          await supabaseClient.auth.signOut();
+        }
         renderAuthPanel(portalKey);
         const status = panelContent.querySelector('[role="status"]');
         if (status) {
-          status.textContent = accessError.message || "This account is not authorised for this portal.";
+          status.textContent = message || "This account could not be verified for this portal. Please try again.";
           status.style.color = "#b42318";
         }
         return;
@@ -182,7 +191,7 @@
       status.textContent = "Signing in…";
       try {
         const { data, error } = await supabaseClient.auth.signInWithPassword({
-          email: email.value.trim(),
+          email: email.value.trim().toLowerCase(),
           password: password.value
         });
         if (error) throw error;
@@ -190,8 +199,12 @@
         if (isAdmin) {
           const check = await supabaseClient.rpc("get_rseen_admin_overview");
           if (check.error) {
-            await supabaseClient.auth.signOut();
-            throw new Error("This account is not an authorised RSEEN administrator.");
+            const accessMessage = String(check.error.message || "");
+            if (/administrator access required|not authorised|not authorized|permission denied/i.test(accessMessage)) {
+              await supabaseClient.auth.signOut();
+              throw new Error("This account is not an authorised RSEEN administrator. Please use the approved administrator account.");
+            }
+            throw new Error("Your sign-in was accepted, but RSEEN could not complete the administrator access check. Please check your connection and try again. Your account has not been removed.");
           }
         } else {
           const profile = await supabaseClient.from("student_profiles")
