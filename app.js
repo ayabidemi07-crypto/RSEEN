@@ -996,18 +996,49 @@ function addPanelGuidance(panel) {
       const instructions=document.createElement("p");instructions.textContent=activity.instructions||"Read the activity carefully and write your response below.";
       card.append(h,subject,instructions);
       const questions=questionsByOffering.get(activity.subject_offering_id)||[];
-      if(questions.length){const questionHeading=document.createElement("strong");questionHeading.textContent="Published questions";card.append(questionHeading);const list=document.createElement("ol");questions.forEach(q=>{const li=document.createElement("li");li.textContent=q.question_text+" ("+q.marks+" marks)";if(Array.isArray(q.options)&&q.options.length){const opts=document.createElement("ul");q.options.forEach(option=>{const opt=document.createElement("li");opt.textContent=String(option);opts.append(opt);});li.append(opts);}list.append(li);});card.append(list);}
-      if(activity.duration_minutes){const duration=document.createElement("p");duration.textContent="Suggested time limit: "+activity.duration_minutes+" minutes.";card.append(duration);}
+      const expectedQuestions=kind==="examination"?40:kind==="test"?20:kind==="assignment"?2:0;
+      if(questions.length){const questionHeading=document.createElement("strong");questionHeading.textContent="Questions ("+questions.length+")";card.append(questionHeading);}
+      if(activity.duration_minutes){const duration=document.createElement("p");duration.textContent="Time limit: "+activity.duration_minutes+" minutes.";card.append(duration);}
       if(activity.due_at){const due=document.createElement("p");due.textContent="Deadline: "+new Date(activity.due_at).toLocaleString();card.append(due);}
       const prior=submitted.get(activity.id);
       if(prior){const state=document.createElement("p");state.textContent="Submission status: "+prior.status+(prior.score!==null?" · Mark: "+prior.score+"/"+activity.max_score:" · Awaiting marking");card.append(state);}
-      else{
+      else if(expectedQuestions>0&&questions.length!==expectedQuestions){
+        const warning=document.createElement("p");warning.className="panel-warning";warning.textContent="This activity is not ready: "+expectedQuestions+" approved questions are required, but "+questions.length+" are available. Please contact the RSEEN administrator.";card.append(warning);
+      }else{
         const form=document.createElement("form");form.className="auth-form";
-        const answer=document.createElement("textarea");answer.required=true;answer.rows=5;answer.maxLength=20000;answer.placeholder="Type your answer or completed work here…";
+        const answerFields=[];
+        if(questions.length){
+          questions.forEach((q,index)=>{
+            const group=document.createElement("fieldset");group.className="question-answer-card";
+            const legend=document.createElement("legend");legend.textContent=(index+1)+". "+q.question_text+" ("+q.marks+" mark"+(Number(q.marks)===1?"":"s")+")";group.append(legend);
+            if(q.question_type==="multiple_choice"&&Array.isArray(q.options)&&q.options.length){
+              q.options.forEach((option,optionIndex)=>{
+                const label=document.createElement("label");label.className="question-option";
+                const input=document.createElement("input");input.type="radio";input.name="answer_"+q.id;input.value=String(option);input.required=optionIndex===0;
+                label.append(input,document.createTextNode(String.fromCharCode(65+optionIndex)+". "+String(option)));group.append(label);
+                if(optionIndex===0)answerFields.push({id:q.id,read:()=>form.querySelector('input[name="answer_'+q.id+'"]:checked')?.value||""});
+              });
+            }else{
+              const answer=document.createElement("textarea");answer.required=true;answer.rows=q.question_type==="essay"?5:2;answer.maxLength=12000;answer.placeholder="Write your answer here…";group.append(answer);
+              answerFields.push({id:q.id,read:()=>answer.value.trim()});
+            }
+            form.append(group);
+          });
+        }else{
+          const answer=document.createElement("textarea");answer.required=true;answer.rows=5;answer.maxLength=20000;answer.placeholder="Type your completed course work here…";form.append(answer);answerFields.push({id:"course",read:()=>answer.value.trim()});
+        }
         const button=document.createElement("button");button.type="submit";button.className="btn btn-primary";button.textContent="Submit activity";
-        const status=document.createElement("p");status.setAttribute("role","status");
-        form.append(answer,button,status);
-        form.onsubmit=async event=>{event.preventDefault();button.disabled=true;status.textContent="Submitting your work…";const saved=await supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:answer.value});if(saved.error){status.textContent="Submission failed: "+saved.error.message;button.disabled=false;}else{status.textContent="Your work has been submitted successfully.";await renderStudentAiContentPanel(panelId);}};
+        const status=document.createElement("p");status.setAttribute("role","status");form.append(button,status);
+        form.onsubmit=async event=>{
+          event.preventDefault();
+          const missing=answerFields.find(field=>!field.read());
+          if(missing){status.textContent="Please answer every question before submitting.";return;}
+          const response=answerFields.map((field,index)=>"Q"+(index+1)+": "+field.read()).join("\\n\\n");
+          button.disabled=true;status.textContent="Submitting your work…";
+          const saved=await supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:response});
+          if(saved.error){status.textContent="Submission failed: "+saved.error.message;button.disabled=false;}
+          else{status.textContent="Your answers have been submitted successfully.";await renderStudentAiContentPanel(panelId);}
+        };
         card.append(form);
       }
       panelContent.append(card);
