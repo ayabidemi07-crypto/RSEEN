@@ -872,8 +872,8 @@ function addPanelGuidance(panel) {
     form.append(submit,status);
     const optionWraps=optionFields.map(x=>x.parentElement);
     const updateOptions=()=>{optionWraps.forEach(w=>w.hidden=questionType.value!=="multiple_choice");};
-    const mcqOption=Array.from(questionType.options).find(option=>option.value==="multiple_choice");
-    const syncQuestionFormat=()=>{const theoryOnly=activity.value==="assignment";if(mcqOption){mcqOption.disabled=theoryOnly;if(theoryOnly&&questionType.value==="multiple_choice")questionType.value="essay";}updateOptions();};
+    const objectiveOptions=Array.from(questionType.options).filter(option=>["multiple_choice","true_false"].includes(option.value));
+    const syncQuestionFormat=()=>{const theoryOnly=activity.value==="assignment";objectiveOptions.forEach(option=>option.disabled=theoryOnly);if(theoryOnly&&["multiple_choice","true_false"].includes(questionType.value))questionType.value="essay";updateOptions();};
     questionType.addEventListener("change",updateOptions);activity.addEventListener("change",syncQuestionFormat);syncQuestionFormat();
     panelContent.append(intro,chatButton,form);
     const [sessions,offerings]=await Promise.all([
