@@ -1018,11 +1018,47 @@
       selectPanel(panel);
       closeMenu();
     };
-    currentPortal.panels.forEach(panel => {
+    const navigationGroups = currentPortal === PORTALS.admin ? [
+      { title: "WORKSPACE", ids: ["overview","profile"] },
+      { title: "STUDENTS & ACADEMICS", ids: ["students","assignments","tests","examinations","question-bank","courses","external-exam-preparation"] },
+      { title: "RESULTS & RECOGNITION", ids: ["results","gift-awards","certificates"] },
+      { title: "OPERATIONS", ids: ["subscription","sessions","announcements","complaints"] },
+      { title: "APPLICATION SETTINGS", ids: ["settings"] },
+      { title: "LEADERSHIP", ids: ["add-leader","edit-leader"] }
+    ] : [
+      { title: "HOME", ids: ["overview"] },
+      { title: "MY LEARNING", ids: ["profile","subject-selection","my-subjects","assignments","tests","examinations","learning-centre","learning-resources","external-exam-preparation"] },
+      { title: "PERFORMANCE", ids: ["results","monthly-progress","leaderboard"] },
+      { title: "REWARDS & RECOGNITION", ids: ["rewards","scholarships","certificates","achievements"] },
+      { title: "ACCOUNT", ids: ["announcements","subscription","help","settings","logout"] }
+    ];
+    const groupedIds = new Set();
+    navigationGroups.forEach(group => {
+      const members = group.ids.map(id => currentPortal.panels.find(panel => panel.id === id)).filter(Boolean);
+      if (!members.length) return;
+      const heading = document.createElement("div");
+      heading.className = "nav-group-heading";
+      heading.textContent = group.title;
+      heading.setAttribute("role","presentation");
+      sidebarNav.appendChild(heading);
+      members.forEach(panel => {
+        groupedIds.add(panel.id);
+        const btn = document.createElement("button");
+        btn.className = "nav-item";
+        btn.type = "button";
+        btn.textContent = panel.label;
+        btn.dataset.panelId = panel.id;
+        btn.setAttribute("aria-current","false");
+        btn.addEventListener("click",()=>activate(panel));
+        sidebarNav.appendChild(btn);
+      });
+    });
+    currentPortal.panels.filter(panel => !groupedIds.has(panel.id)).forEach(panel => {
       const btn = document.createElement("button");
       btn.className = "nav-item";
       btn.type = "button";
       btn.textContent = panel.label;
+      btn.dataset.panelId = panel.id;
       btn.setAttribute("aria-current","false");
       btn.addEventListener("click",()=>activate(panel));
       sidebarNav.appendChild(btn);
