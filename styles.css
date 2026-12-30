@@ -1355,3 +1355,111 @@ tr:hover td{background:#fbfcff}
  .welcome-admin-access{position:absolute!important;top:4px!important;right:4px!important;width:auto!important;flex:0 0 auto!important}
  .welcome-admin-access .admin-login-btn{width:26px!important;min-width:26px!important;height:26px!important;min-height:26px!important;padding:0!important}
 }
+
+
+/* RSEEN welcome page redesign — student photograph retained */
+.home-screen{background:#f4f7fb!important;color:#152744}
+.welcome-wrap{max-width:1440px;padding:18px clamp(16px,4vw,58px) 34px}
+.welcome-nav{
+ position:relative;display:flex;align-items:center;gap:clamp(12px,2vw,28px);
+ flex-wrap:wrap;margin:0 0 20px;padding:13px 18px;
+ border:1px solid #e5eaf2;border-radius:18px;background:rgba(255,255,255,.96);
+ box-shadow:0 10px 30px rgba(12,35,75,.06)
+}
+.brand-lockup{flex:0 0 auto;gap:11px;color:#102b58}
+.brand-lockup img{width:54px;height:54px;object-fit:contain}
+.brand-lockup strong{font-size:1.25rem;letter-spacing:.08em}
+.brand-lockup small{max-width:230px;font-size:.66rem;line-height:1.35;color:#718099}
+.welcome-links{display:flex;align-items:center;justify-content:center;gap:4px;flex:1 1 420px;flex-wrap:wrap}
+.welcome-links a{display:inline-flex;align-items:center;gap:6px;padding:9px 11px;border-radius:9px;text-decoration:none;color:#53627a;font-size:.8rem;font-weight:700;transition:background .18s,color .18s}
+.welcome-links a:hover,.welcome-links a.is-current{background:#edf2fa;color:#102b58}
+.welcome-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.welcome-actions button{min-height:40px;padding:0 15px;border-radius:10px;font-size:.82rem;font-weight:800;cursor:pointer;transition:transform .18s,box-shadow .18s}
+.welcome-actions button:hover{transform:translateY(-2px);box-shadow:0 7px 16px rgba(12,35,75,.12)}
+.welcome-actions .welcome-login{border:1px solid #102b58;background:#102b58;color:#fff}
+.welcome-actions .welcome-register{border:1px solid #d6dfed;background:#f2f5fa;color:#102b58}
+.graduation-hero{
+ position:relative;isolation:isolate;overflow:hidden;height:clamp(450px,44vw,590px);
+ min-height:430px;margin:0;border-radius:24px;background:#dce5ef;
+ box-shadow:0 20px 48px rgba(12,35,75,.12)
+}
+.graduation-hero-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 48%;filter:saturate(1.02)}
+.graduation-hero-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,25,57,.91) 0%,rgba(7,25,57,.79) 38%,rgba(7,25,57,.28) 68%,rgba(7,25,57,.05) 100%)}
+.graduation-hero-copy{position:relative;z-index:2;width:min(690px,65%);padding:clamp(30px,5vw,68px);color:#fff}
+.hero-kicker{display:inline-flex;align-items:center;padding:8px 13px;border:1px solid rgba(255,255,255,.28);border-radius:99px;background:rgba(255,255,255,.1);color:#f6d98c;font-size:.7rem;font-weight:900;letter-spacing:.16em}
+.graduation-hero-copy h1{margin:18px 0 2px;color:#fff;font-size:clamp(3.3rem,7vw,6.2rem);line-height:1;letter-spacing:-.055em}
+.graduation-hero-copy h2{margin:12px 0;color:#fff;font-size:clamp(1.45rem,3vw,2.35rem);line-height:1.18}
+.graduation-hero-copy p{max-width:590px;margin:14px 0 24px;color:rgba(255,255,255,.88);font-size:clamp(.9rem,1.4vw,1.04rem);line-height:1.8}
+.graduation-hero-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hero-start-btn,.hero-watch-btn{min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:0 19px;border-radius:11px;text-decoration:none;font-size:.86rem;font-weight:850;cursor:pointer;transition:transform .18s,box-shadow .18s}
+.hero-start-btn{border:1px solid #e7b94e;background:#e7b94e;color:#142b50;box-shadow:0 5px 0 #b98722}
+.hero-watch-btn{border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.1);color:#fff;backdrop-filter:blur(8px)}
+.hero-start-btn:hover,.hero-watch-btn:hover{transform:translateY(-2px)}
+.hero-trust-line{display:flex;flex-wrap:wrap;gap:10px 20px;margin-top:25px;color:#fff;font-size:.75rem;font-weight:750}
+.hero-motto{position:absolute;z-index:2;right:24px;bottom:24px;padding:14px 18px;border:1px solid rgba(255,255,255,.55);border-radius:13px;background:rgba(255,255,255,.93);color:#102b58;font-size:.72rem;font-weight:800;letter-spacing:.1em;box-shadow:0 10px 28px rgba(0,0,0,.12)}
+.hero-motto strong{color:#a87917}
+.leadership-public-section,.welcome-journey,.exam-section{margin-top:24px;padding:clamp(22px,3vw,36px);border:1px solid #e5eaf2;border-radius:20px;background:#fff;box-shadow:0 8px 28px rgba(12,35,75,.045)}
+.leadership-public-heading{text-align:center;max-width:680px;margin:0 auto 20px}
+.leadership-eyebrow{color:#a87917;font-size:.68rem;font-weight:900;letter-spacing:.16em}
+.leadership-public-heading h2,.journey-heading h2,.exam-section-heading h2{margin:7px 0;color:#102b58;font-size:clamp(1.35rem,2.8vw,2rem);letter-spacing:-.03em}
+.leadership-public-heading p,.journey-heading p{color:#69788e;font-size:.9rem;line-height:1.7}
+.leadership-launch-btn{width:min(760px,100%);margin:0 auto;display:flex;align-items:center;gap:15px;padding:17px 20px;border:1px solid #dce4f0;border-radius:14px;background:linear-gradient(110deg,#f7f9fd,#fff);color:#102b58;text-align:left;cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s}
+.leadership-launch-btn:hover{transform:translateY(-2px);border-color:#d9b35c;box-shadow:0 10px 24px rgba(12,35,75,.08)}
+.leadership-launch-icon{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border-radius:12px;background:#102b58;color:#f6d98c;font-size:1.35rem}
+.leadership-launch-btn strong,.leadership-launch-btn small{display:block}
+.leadership-launch-btn strong{font-size:.94rem}
+.leadership-launch-btn small{margin-top:3px;color:#6b7890;font-size:.75rem;line-height:1.5}
+.leadership-launch-arrow{margin-left:auto;font-size:1.4rem;color:#a87917}
+.journey-heading,.exam-section-heading{text-align:center;margin-bottom:22px}
+.journey-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;align-items:stretch}
+.journey-step{position:relative;display:flex;align-items:flex-start;gap:12px;min-width:0;padding:18px 14px;border:1px solid #e7ebf2;border-radius:13px;background:#fbfcfe}
+.journey-step .step-number{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:#eaf0f9;color:#102b58;font-weight:900}
+.journey-step .step-symbol{font-size:1.2rem;color:#b18427}
+.journey-step h3{color:#18345d;font-size:.88rem}
+.journey-step p{margin-top:5px;color:#718099;font-size:.75rem;line-height:1.55}
+.step-arrow{display:none}
+.exam-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;text-align:left}
+.exam-section-heading h2{margin:0}
+.exam-section-heading span{color:#718099;font-size:.8rem}
+.exam-section-heading>a{color:#173968;font-size:.8rem;font-weight:800;text-decoration:none}
+.exam-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.exam-card{display:flex;align-items:center;gap:12px;min-width:0;padding:16px 13px;border:1px solid #e5eaf2;border-radius:13px;background:#fbfcfe}
+.exam-seal{display:grid;place-items:center;flex:0 0 54px;width:54px;height:54px;border-radius:13px;background:#edf2fa;color:#102b58;font-size:.72rem;font-weight:950}
+.exam-card h3{color:#102b58;font-size:.95rem}
+.exam-card p{margin:3px 0 8px;color:#718099;font-size:.68rem;line-height:1.4}
+.exam-card button{padding:7px 10px;border:0;border-radius:7px;background:#102b58;color:#fff;font-size:.7rem;font-weight:800;cursor:pointer}
+.welcome-benefits{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:12px 20px;margin-top:22px;padding:19px;border:1px solid #e5eaf2;border-radius:16px;background:#edf2f8;color:#425675;font-size:.78rem;font-weight:750}
+.welcome-benefits i{width:4px;height:4px;border-radius:50%;background:#c59a3c}
+.welcome-benefits strong{flex-basis:100%;text-align:center;color:#102b58;font-size:.9rem}
+.welcome-bottom{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:20px;padding:16px 4px;border:0;background:transparent;box-shadow:none;color:#718099}
+.welcome-bottom p{font-size:.73rem}
+.home-notice{max-width:850px;margin:10px auto 0;color:#8792a4;font-size:.68rem;line-height:1.6;text-align:center}
+@media(max-width:980px){
+ .welcome-nav{gap:10px}.welcome-links{order:3;flex-basis:100%;justify-content:flex-start}
+ .graduation-hero-copy{width:76%}.journey-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .exam-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+ .welcome-wrap{padding:10px 12px 22px}.welcome-nav{padding:10px 12px;border-radius:13px;gap:9px}
+ .brand-lockup img{width:43px;height:43px}.brand-lockup small{max-width:180px;font-size:.59rem}
+ .welcome-links{gap:2px;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}
+ .welcome-links a{white-space:nowrap;padding:8px;font-size:.7rem}
+ .welcome-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
+ .welcome-actions button{width:100%}
+ .graduation-hero{height:520px;min-height:480px;border-radius:16px}
+ .graduation-hero-image{object-position:58% center}
+ .graduation-hero-shade{background:linear-gradient(180deg,rgba(7,25,57,.82) 0%,rgba(7,25,57,.68) 55%,rgba(7,25,57,.24) 100%)}
+ .graduation-hero-copy{width:100%;padding:34px 20px}
+ .graduation-hero-copy h1{font-size:3.25rem}
+ .graduation-hero-copy h2{font-size:1.45rem}
+ .graduation-hero-copy p{font-size:.86rem;line-height:1.65}
+ .hero-trust-line{gap:8px 12px;font-size:.67rem}
+ .hero-motto{right:12px;bottom:12px;padding:9px 12px;font-size:.62rem}
+ .leadership-public-section,.welcome-journey,.exam-section{margin-top:14px;padding:20px 15px;border-radius:15px}
+ .leadership-launch-btn{padding:13px;gap:10px}.leadership-launch-btn small{font-size:.68rem}
+ .journey-steps{grid-template-columns:1fr;gap:9px}.journey-step{padding:14px}
+ .exam-section-heading{align-items:flex-start}.exam-section-heading h2{font-size:1.2rem}
+ .exam-cards{grid-template-columns:1fr;gap:9px}.exam-card{padding:12px}
+ .welcome-benefits{gap:9px 12px;padding:15px;font-size:.69rem}
+ .welcome-bottom{padding:12px 2px}
+}
