@@ -977,7 +977,7 @@ function addPanelGuidance(panel) {
     if(activities.error){renderMessage("Activities could not be loaded: "+activities.error.message);return;}
     const [submissions,questionResult]=await Promise.all([
       activities.data?.length?supabaseClient.from("activity_submissions").select("activity_id,status,score,submitted_at").eq("student_id",user.id).in("activity_id",activities.data.map(x=>x.id)):Promise.resolve({data:[],error:null}),
-      supabaseClient.rpc("get_student_manual_assessment_questions",{p_session_id:active.data.id,p_activity_type:kind,p_subject_offering_ids:ids})
+      supabaseClient.rpc("get_student_manual_assessment_questions",{p_session_id:active.data.id,p_activity_type:kind,p_subject_offering_ids:activitySubjectIds})
     ]);
     if(submissions.error){renderMessage("Your submission status could not be loaded.");return;}
     const submitted=new Map((submissions.data||[]).map(x=>[x.activity_id,x]));
