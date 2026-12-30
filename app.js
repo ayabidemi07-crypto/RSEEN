@@ -1677,7 +1677,18 @@ function addPanelGuidance(panel) {
         const result = await supabaseClient.rpc("get_rseen_student_dashboard");
         if (result.error) renderMessage("Your dashboard could not load: "+result.error.message);
         else {
-          const data=result.data||{};
+          const raw=result.data||{};
+          const profile=raw.profile||{};
+          const activeSession=raw.session||{};
+          const data={
+            ...raw,
+            student_code:profile.student_code||"",
+            class_level:profile.class_level||"",
+            department:profile.department||"",
+            session_title:activeSession.title||activeSession.session_code||"No active session",
+            payment_status:raw.payment_confirmed===true?"confirmed":"Not paid",
+            selected_subject_count:Number(raw.selected_subject_count||0)
+          };
           renderDashboardOverview("student", data);
         }
       } else if (panel.id === "results") await renderStudentResultsPanel();
