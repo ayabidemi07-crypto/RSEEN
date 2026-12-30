@@ -156,17 +156,16 @@
     const intro = document.createElement("p");
     intro.textContent = isAdmin
       ? "Sign in with the approved administrator email and password. Administrator access is granted only by the protected database after email confirmation."
-      : "Create a personal student account or sign in. Your class and department are saved to your student profile.";
+       : "Sign in using only the Gmail address and login code you created during registration. New students can create an account first; your class and department will be saved to your profile.";
     const form = document.createElement("form");
     form.className = "auth-form";
     const levelOptions = ["JSS 1","JSS 2","JSS 3","SSS 1","SSS 2","SSS 3"];
     form.innerHTML = `
-      ${!isAdmin ? '<div class="form-field"><label for="rseen-fullname">Full name (for new registration)</label><input id="rseen-fullname" name="full_name" maxlength="120" autocomplete="name" placeholder="Enter your full name"></div>' : ""}
-      <div class="form-field"><label for="rseen-email">Email address</label><input id="rseen-email" name="email" type="email" autocomplete="email" required></div>
-      <div class="form-field"><label for="rseen-password">Password</label><input id="rseen-password" name="password" type="password" minlength="8" autocomplete="current-password" required></div>
-      ${!isAdmin ? '<div class="form-field"><label for="rseen-level">Academic level (new registration)</label><select id="rseen-level" name="class_level"><option value="">Select your class</option>'+levelOptions.map(x=>'<option value="'+x+'">'+x+'</option>').join("")+'</select></div><div class="form-field" id="rseen-dept-wrap" hidden><label for="rseen-dept">SSS department</label><select id="rseen-dept" name="department"><option value="">Select department</option><option>Science</option><option>Arts</option><option>Commercial</option></select></div>' : ""}
+      <div class="form-field"><label for="rseen-email">Gmail address</label><input id="rseen-email" name="email" type="email" autocomplete="email" required></div>
+      <div class="form-field"><label for="rseen-password">${isAdmin ? "Password" : "Login code"}</label><input id="rseen-password" name="password" type="password" minlength="8" autocomplete="current-password" required placeholder="${isAdmin ? "Enter administrator password" : "Enter the code you created during registration"}"></div>
+      ${!isAdmin ? '<div id="rseen-register-fields" hidden><div class="form-field"><label for="rseen-fullname">Full name</label><input id="rseen-fullname" name="full_name" maxlength="120" autocomplete="name" placeholder="Enter your full name"></div><div class="form-field"><label for="rseen-level">Academic level</label><select id="rseen-level" name="class_level"><option value="">Select your class</option>'+levelOptions.map(x=>'<option value="'+x+'">'+x+'</option>').join("")+'</select></div><div class="form-field" id="rseen-dept-wrap" hidden><label for="rseen-dept">SSS department</label><select id="rseen-dept" name="department"><option value="">Select department</option><option>Science</option><option>Arts</option><option>Commercial</option></select></div></div>' : ""}
       <button class="btn btn-primary" type="submit">Sign In</button>
-      ${!isAdmin ? '<button class="btn btn-secondary" id="rseen-register" type="button">Create Student Account</button>' : ""}
+      ${!isAdmin ? '<button class="btn btn-secondary" id="rseen-register" type="button">New student? Create an account</button>' : ""}
       <button class="btn btn-secondary" id="rseen-demo" type="button">Continue with temporary demo code</button>
       <button class="btn btn-secondary" id="rseen-reset" type="button">Forgot password?</button>`;
     const status = document.createElement("p");
@@ -197,12 +196,22 @@
       } catch(error) { status.textContent=error.message||"Sign-in failed. Please check your details."; status.style.color="#b42318"; setBusy(false); }
     };
     const register=form.querySelector("#rseen-register");
+    const registerFields=form.querySelector("#rseen-register-fields");
+    let registrationMode=false;
     if(register) register.onclick=async()=>{
+      if(!registrationMode){
+        registrationMode=true;registerFields.hidden=false;register.textContent="Complete Student Registration";
+        form.querySelector('button[type="submit"]').hidden=true;
+        password.autocomplete="new-password";password.placeholder="Create a login code (at least 8 characters)";
+        form.querySelector("#rseen-fullname").required=true;level.required=true;
+        status.textContent="Enter your full name, Gmail, login code and class to register.";
+        return;
+      }
       const fullName=form.querySelector("#rseen-fullname").value.trim();
       const classLevel=level.value;
       const department=form.querySelector("#rseen-dept")?.value||"";
       if(!fullName||!email.value.trim()||password.value.length<8||!classLevel||(classLevel.startsWith("SSS")&&!department)) {
-        status.textContent="For registration, enter your full name, email, password (at least 8 characters), class and SSS department where applicable.";
+        status.textContent="Enter your full name, Gmail, login code (at least 8 characters), class and SSS department where applicable.";
         status.style.color="#b42318"; return;
       }
       setBusy(true);status.textContent="Creating your student account…";
@@ -214,8 +223,8 @@
         if(error) throw error;
         status.style.color="green";
         status.textContent=data.session
-          ?"Student account created. Your profile is ready; you can now sign in."
-          :"Registration received. Check your email to confirm your account, then return here to sign in.";
+          ?"Student account created. You can now sign in with your Gmail and login code."
+          :"Registration received. Confirm your Gmail using the message sent to you, then sign in with your Gmail and login code.";
       } catch(error){status.textContent=error.message||"Registration failed.";status.style.color="#b42318";}
       finally{setBusy(false);}
     };
