@@ -626,6 +626,155 @@ function addPanelGuidance(panel) {
   panelContent.insertBefore(hero,panelContent.firstChild);
 }
 
+  function renderDashboardOverview(portal, data) {
+    const isAdmin = portal === "admin";
+    panelContent.innerHTML = "";
+    const root = document.createElement("div");
+    root.className = "dashboard-overview";
+    const hero = document.createElement("section");
+    hero.className = "overview-hero " + (isAdmin ? "overview-hero-admin" : "overview-hero-student");
+    const copy = document.createElement("div");
+    copy.className = "overview-hero-copy";
+    const eyebrow = document.createElement("span");
+    eyebrow.className = "overview-eyebrow";
+    eyebrow.textContent = isAdmin ? "RSEEN CONTROL CENTRE" : "YOUR LEARNING SPACE";
+    const heading = document.createElement("h2");
+    heading.textContent = isAdmin ? "Good to see you, Administrator." : "Welcome to your learning journey.";
+    const description = document.createElement("p");
+    description.textContent = isAdmin
+      ? "Your platform at a glance. Monitor students, payments, academic sessions and the work that needs attention."
+      : "Your learning progress, monthly activity and academic information in one clear place. Take your next step with confidence.";
+    const status = document.createElement("span");
+    status.className = "overview-live-status";
+    status.textContent = "● Secure account connected";
+    copy.append(eyebrow, heading, description, status);
+    const mark = document.createElement("div");
+    mark.className = "overview-hero-mark";
+    mark.setAttribute("aria-hidden", "true");
+    mark.textContent = isAdmin ? "✦" : "✧";
+    hero.append(copy, mark);
+    root.appendChild(hero);
+
+    const stats = isAdmin ? [
+      ["Registered students", data.students_total, "♙", "All student accounts"],
+      ["Pending payments", data.payments_pending, "₦", "Awaiting review"],
+      ["Confirmed payments", data.payments_confirmed, "✓", "Verified payments"],
+      ["Rejected payments", data.payments_rejected, "!", "Payment decisions"],
+      ["Active sessions", data.active_sessions, "◷", "Open academic cycles"],
+      ["Active subjects", data.subjects_active, "▤", "Available subjects"],
+      ["Subject offerings", data.subject_offerings, "⌘", "Configured class options"],
+      ["Subject selections", data.subject_selections, "✓", "Student selections"]
+    ] : [
+      ["Student code", data.student_code || "Pending", "♙", "Your RSEEN identity"],
+      ["Academic level", data.class_level || "Not assigned", "▤", data.department || "Department not set"],
+      ["Monthly session", data.session_title || "No active session", "◷", "Current learning cycle"],
+      ["Payment status", data.payment_status || "Not paid", "₦", "Monthly subscription"],
+      ["Selected subjects", data.selected_subject_count ?? 0, "✓", "Your monthly subjects"],
+      ["Learning access", data.payment_status === "confirmed" ? "Active" : "Pending", "✦", "Based on payment confirmation"]
+    ];
+    const statGrid = document.createElement("div");
+    statGrid.className = "overview-stat-grid";
+    stats.forEach(([label, value, symbol, detail], index) => {
+      const card = document.createElement("article");
+      card.className = "overview-stat-card" + (index === 1 && isAdmin ? " overview-stat-highlight" : "");
+      const top = document.createElement("div");
+      top.className = "overview-stat-top";
+      const icon = document.createElement("span");
+      icon.className = "overview-stat-icon";
+      icon.textContent = symbol;
+      const caption = document.createElement("span");
+      caption.className = "overview-stat-label";
+      caption.textContent = label;
+      top.append(icon, caption);
+      const number = document.createElement("strong");
+      number.className = "overview-stat-value";
+      number.textContent = value === null || value === undefined || value === "" ? "—" : String(value);
+      const foot = document.createElement("span");
+      foot.className = "overview-stat-detail";
+      foot.textContent = detail;
+      card.append(top, number, foot);
+      statGrid.appendChild(card);
+    });
+    root.appendChild(statGrid);
+
+    const lower = document.createElement("div");
+    lower.className = "overview-lower-grid";
+    const focus = document.createElement("section");
+    focus.className = "overview-feature-card";
+    const focusKicker = document.createElement("span");
+    focusKicker.className = "overview-section-kicker";
+    focusKicker.textContent = isAdmin ? "ADMINISTRATOR PRIORITIES" : "YOUR NEXT STEPS";
+    const focusTitle = document.createElement("h3");
+    focusTitle.textContent = isAdmin ? "Keep the platform moving" : "Make progress this month";
+    const focusText = document.createElement("p");
+    focusText.textContent = isAdmin
+      ? "Review pending payments, keep the monthly session configured, and make sure the correct subjects and learning activities are published."
+      : "Confirm your monthly payment, select your nine subjects when enrolment opens, and complete your assignments, tests and examinations before the monthly deadline.";
+    const actionRow = document.createElement("div");
+    actionRow.className = "overview-action-row";
+    const actions = isAdmin
+      ? [["students","Student records"],["subscription","Review payments"],["sessions","Monthly sessions"],["levels","Academic setup"]]
+      : [["subject-selection","Choose subjects"],["assignments","Assignments"],["tests","Tests"],["results","My results"]];
+    actions.forEach(([id, label]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "overview-action-button";
+      button.textContent = label + " →";
+      button.addEventListener("click", () => {
+        const target = currentPortal && currentPortal.panels.find(item => item.id === id);
+        if (target) selectPanel(target);
+      });
+      actionRow.appendChild(button);
+    });
+    focus.append(focusKicker, focusTitle, focusText, actionRow);
+
+    const side = document.createElement("section");
+    side.className = "overview-side-card";
+    const sideKicker = document.createElement("span");
+    sideKicker.className = "overview-section-kicker";
+    sideKicker.textContent = isAdmin ? "PLATFORM SNAPSHOT" : "MONTHLY CHECK-IN";
+    const sideTitle = document.createElement("h3");
+    sideTitle.textContent = isAdmin ? "Your operating checklist" : "Stay on track";
+    const checklist = document.createElement("ul");
+    checklist.className = "overview-checklist";
+    const items = isAdmin
+      ? [
+          ["Payment queue", Number(data.payments_pending || 0) ? "Needs review" : "No pending payments", Number(data.payments_pending || 0) > 0],
+          ["Academic sessions", Number(data.active_sessions || 0) ? "Session available" : "Set up a session", !Number(data.active_sessions || 0)],
+          ["Subject catalogue", Number(data.subjects_active || 0) ? "Subjects configured" : "Add active subjects", !Number(data.subjects_active || 0)]
+        ]
+      : [
+          ["Monthly payment", data.payment_status || "Not paid", data.payment_status !== "confirmed"],
+          ["Subject selection", String(data.selected_subject_count ?? 0) + " of 9 selected", Number(data.selected_subject_count || 0) !== 9],
+          ["Academic level", data.class_level || "Not assigned", !data.class_level]
+        ];
+    items.forEach(([label, value, needsAttention]) => {
+      const li = document.createElement("li");
+      const dot = document.createElement("span");
+      dot.className = "overview-check-dot " + (needsAttention ? "is-pending" : "is-complete");
+      dot.setAttribute("aria-hidden", "true");
+      const words = document.createElement("span");
+      words.className = "overview-check-copy";
+      const strong = document.createElement("strong");
+      strong.textContent = label;
+      const small = document.createElement("small");
+      small.textContent = value;
+      words.append(strong, small);
+      li.append(dot, words);
+      checklist.appendChild(li);
+    });
+    side.append(sideKicker, sideTitle, checklist);
+    lower.append(focus, side);
+    root.appendChild(lower);
+    const note = document.createElement("p");
+    note.className = "overview-data-note";
+    note.textContent = isAdmin
+      ? "Figures are supplied by the protected RSEEN administrator summary."
+      : "Your summary is loaded from your secure student account. Information updates when the dashboard is refreshed.";
+    root.appendChild(note);
+    panelContent.appendChild(root);
+  }
+
   async function selectPanel(panel) {
     if (panelTitle) panelTitle.textContent = panel.title;
     if (!panelContent) return;
@@ -642,24 +791,7 @@ function addPanelGuidance(panel) {
         await renderProfilePanel(true);
       } else if (panel.id === "overview") {
         const data = result.data || {};
-        panelContent.innerHTML = "";
-        const stats = [
-          ["Registered students",data.students_total],
-          ["Pending payments",data.payments_pending],
-          ["Confirmed payments",data.payments_confirmed],
-          ["Rejected payments",data.payments_rejected],
-          ["Active sessions",data.active_sessions],
-          ["Active subjects",data.subjects_active],
-          ["Subject offerings",data.subject_offerings],
-          ["Subject selections",data.subject_selections]
-        ];
-        stats.forEach(([label,value]) => {
-          const card=document.createElement("section");card.className="admin-stat-card";
-          const number=document.createElement("strong");number.textContent=String(value ?? 0);
-          const caption=document.createElement("span");caption.textContent=label;
-          card.append(number,caption);panelContent.append(card);
-        });
-        const note=document.createElement("p");note.textContent="Live counts from the protected RSEEN administrator database.";panelContent.append(note);
+        renderDashboardOverview("admin", data);
       } else if (panel.id === "subscription") {
         panelContent.innerHTML = "";
         const heading=document.createElement("p");
@@ -701,10 +833,7 @@ function addPanelGuidance(panel) {
         if (result.error) renderMessage("Your dashboard could not load: "+result.error.message);
         else {
           const data=result.data||{};
-          panelContent.innerHTML="";
-          const summary=[["Student code",data.student_code||"Pending"],["Academic level",data.class_level||"Not assigned"],["Department",data.department||"—"],["Monthly session",data.session_title||"No active session"],["Payment",data.payment_status||"Not paid"],["Selected subjects",data.selected_subject_count??0]];
-          summary.forEach(([label,value])=>{const card=document.createElement("section");card.className="admin-stat-card";const strong=document.createElement("strong");strong.textContent=String(value);const caption=document.createElement("span");caption.textContent=label;card.append(strong,caption);panelContent.append(card);});
-          const note=document.createElement("p");note.textContent="Your personal dashboard summary is loaded from your secure student account.";panelContent.append(note);
+          renderDashboardOverview("student", data);
         }
       } else if (panel.id === "profile") await renderProfilePanel(false);
       else if (panel.id === "subject-selection") await renderSubjectSelectionPanel();
