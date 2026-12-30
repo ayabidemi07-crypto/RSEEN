@@ -145,6 +145,37 @@
   function renderAuthPanel(portalKey) {
     const isAdmin = portalKey === "admin";
     panelContent.innerHTML = "";
+    if (isAdmin) {
+      const wrap = document.createElement("section");
+      wrap.className = "auth-form";
+      const heading = document.createElement("h3");
+      heading.textContent = "Administrator Sign In";
+      const intro = document.createElement("p");
+      intro.textContent = "Continue with Google using the approved RSEEN administrator Gmail account. Only an account already authorised by RSEEN can enter the administrator dashboard.";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn btn-primary";
+      button.textContent = "Continue with Google";
+      const status = document.createElement("p");
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        status.textContent = "Connecting to Google…";
+        const { error } = await supabaseClient.auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo: window.location.origin + "/?portal=admin" }
+        });
+        if (error) {
+          status.textContent = "Google sign-in could not start: " + (error.message || "Please try again.");
+          status.style.color = "#b42318";
+          button.disabled = false;
+        }
+      });
+      wrap.append(heading, intro, button, status);
+      panelContent.append(wrap);
+      return;
+    }
     const wrap = document.createElement("section");
     wrap.className = "auth-form";
     const heading = document.createElement("h3");
