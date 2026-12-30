@@ -597,7 +597,7 @@ function addPanelGuidance(panel) {
     }
   }
 
-  async function renderProfilePanel() {
+  async function renderProfilePanel(isAdmin = false) {
     panelContent.innerHTML = "";
     const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
     if (sessionError) {
@@ -617,7 +617,7 @@ function addPanelGuidance(panel) {
     try {
       const [profileResult, studentResult] = await Promise.all([
         supabaseClient.from("profiles").select("full_name,phone,avatar_url").eq("id", user.id).maybeSingle(),
-        supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name").eq("user_id", user.id).maybeSingle()
+        isAdmin ? Promise.resolve({ data: null, error: null }) : supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name").eq("user_id", user.id).maybeSingle()
       ]);
       if (profileResult.error) throw profileResult.error;
       if (studentResult.error) throw studentResult.error;
