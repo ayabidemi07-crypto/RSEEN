@@ -950,58 +950,53 @@ function addPanelGuidance(panel) {
   }
 
   async function renderStudentAiContentPanel(panelId) {
-    panelContent.innerHTML="";
-    const {data:{session}}=await supabaseClient.auth.getSession();
-    if(!session?.user){renderMessage("Please sign in to view your learning materials.");return;}
-    const profile=await supabaseClient.from("student_profiles").select("class_level,department").eq("user_id",session.user.id).maybeSingle();
-    if(profile.error || !profile.data){renderMessage("Your student class information could not be loaded.");return;}
-    const typeMap={assignments:"assignment",tests:"test",examinations:"examination"};
-    const kind=typeMap[panelId];
-    const activeSession=await supabaseClient.from("monthly_sessions").select("id,title").eq("status","active").maybeSingle();
-    if(activeSession.error || !activeSession.data){renderMessage("There is no active monthly session yet.");return;}
-    const selections=await supabaseClient.from("subject_selections")
-      .select("subject_offering_id,subject_offerings!inner(subjects!inner(name))")
-      .eq("student_id",session.user.id).eq("session_id",activeSession.data.id);
+    panelContent.innerHTML="<p>Loading your published monthly activities…</p>";
+    const auth=await supabaseClient.auth.getSession();const user=auth.data.session?.user;
+    if(!user){renderMessage("Please sign in to view your monthly activities.");return;}
+    const typeMap={assignments:"assignment",tests:"test",examinations:"examination","learning-centre":"course"};
+    const kind=typeMap[panelId];if(!kind){renderMessage("This activity panel is not configured.");return;}
+    const [profile,active]=await Promise.all([
+      supabaseClient.from("student_profiles").select("class_level,department").eq("user_id",user.id).maybeSingle(),
+      supabaseClient.from("monthly_sessions").select("id,title,starts_on,ends_on,status").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle()
+    ]);
+    if(profile.error||!profile.data){renderMessage("Your student class details could not be loaded.");return;}
+    if(active.error||!active.data){renderMessage("There is no active monthly session.");return;}
+    const selections=await supabaseClient.from("subject_selections").select("subject_offering_id").eq("student_id",user.id).eq("session_id",active.data.id);
     if(selections.error){renderMessage("Your selected subjects could not be loaded.");return;}
-    const selectedRows=selections.data||[];
-    const selectedOfferingIds=selectedRows.map(row=>row.subject_offering_id).filter(Boolean);
-    const allowedSubjects=[...new Set(selectedRows.map(row=>row.subject_offerings?.subjects?.name).filter(Boolean))];
-    const heading=document.createElement("p");
-    heading.textContent=(kind==="examination"?"Examinations":kind==="test"?"Tests":"Assignments")+" for "+profile.data.class_level+" • "+activeSession.data.title+". Questions are written and published by an administrator.";
-    panelContent.append(heading);
-    if(!allowedSubjects.length){const empty=document.createElement("p");empty.textContent="Select your nine subjects for this monthly session to access your assessments.";panelContent.append(empty);return;}
-
-    const manual=await supabaseClient.rpc("get_student_manual_assessment_questions",{
-      p_session_id:activeSession.data.id,
-      p_activity_type:kind,
-      p_subject_offering_ids:selectedOfferingIds
+    const ids=(selections.data||[]).map(x=>x.subject_offering_id);
+    if(ids.length!==9){renderMessage("You must have exactly nine confirmed subject selections before accessing this month's activities.");return;}
+    const activities=await supabaseClient.from("academic_activities").select("id,title,instructions,activity_type,max_score,duration_minutes,available_from,due_at,subject_offering_id,subject_offerings(subjects(name))").eq("session_id",active.data.id).eq("activity_type",kind).eq("is_published",true).in("subject_offering_id",ids).order("created_at");
+    if(activities.error){renderMessage("Activities could not be loaded: "+activities.error.message);return;}
+    const submissions=activities.data?.length?await supabaseClient.from("activity_submissions").select("activity_id,status,score,submitted_at").eq("student_id",user.id).in("activity_id",activities.data.map(x=>x.id)):{data:[],error:null};
+    if(submissions.error){renderMessage("Your submission status could not be loaded.");return;}
+    const submitted=new Map((submissions.data||[]).map(x=>[x.activity_id,x]));
+    panelContent.innerHTML="";
+    const heading=document.createElement("h3");heading.textContent=kind.charAt(0).toUpperCase()+kind.slice(1)+" · "+active.data.title;
+    const intro=document.createElement("p");intro.textContent="Complete the activity and submit your own response before its deadline. Each activity can be submitted once. Your administrator will review and mark written responses.";
+    panelContent.append(heading,intro);
+    if(!activities.data?.length){const empty=document.createElement("p");empty.textContent="No published "+kind+" activities are available for your nine selected subjects yet.";panelContent.append(empty);return;}
+    activities.data.forEach(activity=>{
+      const card=document.createElement("section");card.className="admin-record-card";
+      const h=document.createElement("h4");h.textContent=activity.title;
+      const subject=document.createElement("p");subject.textContent="Subject: "+(activity.subject_offerings?.subjects?.name||"Selected subject")+" · Maximum marks: "+activity.max_score;
+      const instructions=document.createElement("p");instructions.textContent=activity.instructions||"Read the activity carefully and write your response below.";
+      card.append(h,subject,instructions);
+      if(activity.duration_minutes){const duration=document.createElement("p");duration.textContent="Suggested time limit: "+activity.duration_minutes+" minutes.";card.append(duration);}
+      if(activity.due_at){const due=document.createElement("p");due.textContent="Deadline: "+new Date(activity.due_at).toLocaleString();card.append(due);}
+      const prior=submitted.get(activity.id);
+      if(prior){const state=document.createElement("p");state.textContent="Submission status: "+prior.status+(prior.score!==null?" · Mark: "+prior.score+"/"+activity.max_score:" · Awaiting marking");card.append(state);}
+      else{
+        const form=document.createElement("form");form.className="auth-form";
+        const answer=document.createElement("textarea");answer.required=true;answer.rows=5;answer.maxLength=20000;answer.placeholder="Type your answer or completed work here…";
+        const button=document.createElement("button");button.type="submit";button.className="btn btn-primary";button.textContent="Submit activity";
+        const status=document.createElement("p");status.setAttribute("role","status");
+        form.append(answer,button,status);
+        form.onsubmit=async event=>{event.preventDefault();button.disabled=true;status.textContent="Submitting your work…";const saved=await supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:answer.value});if(saved.error){status.textContent="Submission failed: "+saved.error.message;button.disabled=false;}else{status.textContent="Your work has been submitted successfully.";await renderStudentAiContentPanel(panelId);}};
+        card.append(form);
+      }
+      panelContent.append(card);
     });
-    if(manual.error){
-      const note=document.createElement("p");note.textContent="Manually published questions could not be loaded. Please contact RSEEN support.";panelContent.append(note);
-    } else if(manual.data?.length){
-      const title=document.createElement("h3");title.textContent="Administrator-published questions";panelContent.append(title);
-      const grouped=new Map();
-      manual.data.forEach(q=>{if(!grouped.has(q.subject_name))grouped.set(q.subject_name,[]);grouped.get(q.subject_name).push(q);});
-      grouped.forEach((questions,subjectName)=>{
-        const card=document.createElement("section");card.className="admin-record-card";
-        const sub=document.createElement("h3");sub.textContent=subjectName;card.append(sub);
-        const list=document.createElement("ol");
-        questions.forEach(q=>{
-          const li=document.createElement("li");li.textContent=q.question_text+(q.marks?" ("+q.marks+" marks)":"");
-          if(Array.isArray(q.options)&&q.options.length){const opts=document.createElement("ul");q.options.forEach(option=>{const opt=document.createElement("li");opt.textContent=option;opts.append(opt);});li.append(opts);}
-          list.append(li);
-        });
-        card.append(list);panelContent.append(card);
-      });
-    }
-
-    if(!manual.data?.length){
-      const empty=document.createElement("p");
-      empty.textContent="No approved questions have been published for this assessment yet. Your administrator can add questions through the Manual Question Bank.";
-      panelContent.append(empty);
-    }
   }
-
 
   function safeText(value) { return value == null ? "" : String(value); }
 
@@ -1319,7 +1314,7 @@ function addPanelGuidance(panel) {
       } else if (panel.id === "profile") await renderProfilePanel(false);
       else if (panel.id === "subject-selection") await renderSubjectSelectionPanel();
       else if (panel.id === "my-subjects") await renderMySubjectsPanel();
-      else if (["assignments","tests","examinations"].includes(panel.id)) await renderStudentAiContentPanel(panel.id);
+      else if (["assignments","tests","examinations","learning-centre"].includes(panel.id)) await renderStudentAiContentPanel(panel.id);
       else await renderDataPanel(panel);
     } else if (sessionStorage.getItem(DEMO_SESSION_KEY) === portalKey) {
       const section = document.createElement("section");
