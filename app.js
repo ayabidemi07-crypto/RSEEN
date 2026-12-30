@@ -967,7 +967,13 @@ function addPanelGuidance(panel) {
     if(selections.error){renderMessage("Your selected subjects could not be loaded.");return;}
     const ids=(selections.data||[]).map(x=>x.subject_offering_id);
     if(ids.length!==8){renderMessage("You must have exactly eight confirmed subject selections before accessing this month's activities.");return;}
-    const activities=await supabaseClient.from("academic_activities").select("id,title,instructions,activity_type,max_score,duration_minutes,available_from,due_at,subject_offering_id,subject_offerings(subjects(name))").eq("session_id",active.data.id).eq("activity_type",kind).eq("is_published",true).in("subject_offering_id",ids).order("created_at");
+    let activitySubjectIds=ids;
+    if(kind==="assignment"){
+      const assignmentPick=await supabaseClient.rpc("get_or_create_rseen_assignment_subjects",{p_session_id:active.data.id});
+      if(assignmentPick.error||!assignmentPick.data?.success){renderMessage(assignmentPick.error?.message||"Your five random assignment subjects could not be prepared.");return;}
+      activitySubjectIds=assignmentPick.data.subject_offering_ids||[];
+    }
+    const activities=await supabaseClient.from("academic_activities").select("id,title,instructions,activity_type,max_score,duration_minutes,available_from,due_at,subject_offering_id,subject_offerings(subjects(name))").eq("session_id",active.data.id).eq("activity_type",kind).eq("is_published",true).in("subject_offering_id",activitySubjectIds).order("created_at");
     if(activities.error){renderMessage("Activities could not be loaded: "+activities.error.message);return;}
     const [submissions,questionResult]=await Promise.all([
       activities.data?.length?supabaseClient.from("activity_submissions").select("activity_id,status,score,submitted_at").eq("student_id",user.id).in("activity_id",activities.data.map(x=>x.id)):Promise.resolve({data:[],error:null}),
