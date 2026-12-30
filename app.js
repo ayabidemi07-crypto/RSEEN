@@ -996,8 +996,12 @@
     currentPortal.panels.forEach(panel => {
       const btn = document.createElement('button');
       btn.className = "nav-item";
+      btn.type = "button";
       btn.textContent = panel.label;
+      btn.setAttribute("aria-current", "false");
       btn.onclick = () => {
+        sidebarNav.querySelectorAll(".nav-item").forEach(item => item.removeAttribute("aria-current"));
+        btn.setAttribute("aria-current", "page");
         selectPanel(panel);
         document.getElementById('sidebar').classList.remove('is-open');
         document.getElementById('sidebar-backdrop').hidden = true;
