@@ -1089,6 +1089,18 @@ function addPanelGuidance(panel) {
 
     // Temporary code-only demo access until backend implementation is complete.
     document.getElementById('student-portal-btn').onclick = () => openPortal('student');
+    const openStudentLogin = async (registerMode = false) => {
+      await openPortal('student');
+      if (registerMode) {
+        const registerAction = document.getElementById('rseen-register');
+        if (registerAction) registerAction.click();
+      }
+    };
+    document.getElementById('welcome-login-btn')?.addEventListener('click', () => openStudentLogin(false));
+    document.getElementById('welcome-register-btn')?.addEventListener('click', () => openStudentLogin(true));
+    document.querySelectorAll('[data-open-student]').forEach(button => button.addEventListener('click', () => openStudentLogin(false)));
+    const welcomeYear = document.getElementById('welcome-year');
+    if (welcomeYear) welcomeYear.textContent = new Date().getFullYear();
     document.getElementById('admin-portal-btn').onclick = () => openPortal('admin');
     const backBtns = document.querySelectorAll('#back-home-btn');
     backBtns.forEach(btn => btn.onclick = () => {
