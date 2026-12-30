@@ -115,6 +115,9 @@
             .maybeSingle();
           if (profile.error) throw profile.error;
           if (!profile.data) throw new Error("This account does not have a RSEEN student profile.");
+          const accountState=await supabaseClient.from("profiles").select("account_status").eq("id",session.user.id).maybeSingle();
+          if(accountState.error)throw accountState.error;
+          if(accountState.data?.account_status==="suspended")throw new Error("This student account is suspended. Please contact RSEEN support.");
         }
         sessionStorage.removeItem(DEMO_SESSION_KEY);
         const notice = document.querySelector(".sidebar-notice");
@@ -446,14 +449,18 @@
           let value=type==="boolean"?el.checked:el.value.trim();
           if(type==="number")value=value===""?null:Number(value);
           else if(type==="boolean")value=Boolean(value);
+          else if(type==="datetime-local" && value)value=new Date(value).toISOString();
           else if(value==="")value=null;
           else if(type==="textarea" && ["options","answer_key","eligibility","setting_value"].includes(name)){try{value=JSON.parse(value);}catch{throw new Error(name+" must contain valid JSON.");}}
           if(field[3] && (value===null||value===""))throw new Error(field[1]+" is required.");
           payload[name]=value;
         }
         const user=(await supabaseClient.auth.getSession()).data.session.user;
-        if(fields.some(f=>f[0]==="created_by")&&!editingId)payload.created_by=user.id;
-        if(fields.some(f=>f[0]==="updated_by"))payload.updated_by=user.id;
+        if(!editingId && ["academic_activities","question_bank_items","learning_resources","scholarships"].includes(config.table))payload.created_by=user.id;
+        if(config.table==="system_settings")payload.updated_by=user.id;
+        if(config.table==="student_results" && ["assignment_percent","test_percent","examination_percent","course_percent"].every(k=>Number.isFinite(Number(payload[k])))){
+          payload.overall_percent=Number((Number(payload.assignment_percent)*0.15+Number(payload.test_percent)*0.20+Number(payload.examination_percent)*0.60+Number(payload.course_percent)*0.05).toFixed(2));
+        }
         let result;
         if(config.table==="monthly_sessions"){
           result=await supabaseClient.rpc("admin_set_rseen_monthly_session",{p_session_id:editingId,p_session_code:payload.session_code,p_title:payload.title,p_starts_on:payload.starts_on,p_ends_on:payload.ends_on,p_monthly_fee_ngn:payload.monthly_fee_ngn,p_status:payload.status});
