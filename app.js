@@ -751,28 +751,138 @@
   }
 
   async function renderAdminStudents() {
-    panelContent.innerHTML="<p>Loading student accounts…</p>";
-    const result=await supabaseClient.from("student_profiles").select("user_id,student_code,class_level,department,school_name,created_at").order("created_at",{ascending:false}).limit(200);
-    if(result.error){renderMessage("Unable to load students: "+result.error.message);return;}
-    const profileResult=result.data.length?await supabaseClient.from("profiles").select("id,full_name,phone,avatar_url,account_status").in("id",result.data.map(x=>x.user_id)):{data:[],error:null};
-    if(profileResult.error){renderMessage("Unable to load student account details: "+profileResult.error.message);return;}
-    const profileMap=new Map((profileResult.data||[]).map(p=>[p.id,p]));
+    panelContent.innerHTML="<p>Loading complete student records…</p>";
+    const result=await supabaseClient.rpc("admin_list_rseen_students");
+    if(result.error){renderMessage("Unable to load complete student records: "+result.error.message);return;}
+    const students=result.data||[];
     panelContent.innerHTML="";
-    const intro=document.createElement("p");intro.textContent=result.data.length+" student(s). Account suspension changes are applied to the student profile status; authentication account deletion is not exposed in this browser.";panelContent.append(intro);
-    result.data.forEach(student=>{
-      const profile=profileMap.get(student.user_id)||{};
-      const card=document.createElement("article");card.className="admin-record-card";
-      const name=document.createElement("strong");name.textContent=profile.full_name||student.student_code;card.append(name);
-      const details=document.createElement("p");details.textContent=(student.student_code||"No code")+" · "+student.class_level+(student.department?" / "+student.department:"")+" · "+(student.school_name||"School not supplied");card.append(details);
-      const contact=document.createElement("p");contact.textContent=profile.phone||"No phone supplied";card.append(contact);
-      const state=document.createElement("p");state.textContent="Account status: "+(profile.account_status||"active");card.append(state);
-      const button=document.createElement("button");button.type="button";button.className="btn btn-secondary";button.textContent=profile.account_status==="suspended"?"Reactivate student":"Suspend student";
-      button.onclick=async()=>{button.disabled=true;const next=profile.account_status==="suspended"?"active":"suspended";const update=await supabaseClient.from("profiles").update({account_status:next}).eq("id",student.user_id);if(update.error){state.textContent="Could not update status: "+update.error.message;button.disabled=false;}else{state.textContent="Account status: "+next;button.textContent=next==="suspended"?"Reactivate student":"Suspend student";button.disabled=false;profile.account_status=next;}};
-      card.append(button);panelContent.append(card);
-    });
+    const intro=document.createElement("p");
+    intro.textContent=students.length+" student account(s). Select a student to review their full registration profile, update class/contact details, send a secure password-reset email, or open/suspend access.";
+    const search=document.createElement("input");search.type="search";search.placeholder="Search by name, email, student code, class or phone…";search.className="admin-table-search";search.style.width="100%";
+    const list=document.createElement("div");list.className="admin-student-list";
+    const status=document.createElement("p");status.setAttribute("role","status");
+    panelContent.append(intro,search,status,list);
+    function renderRows(){
+      const term=search.value.trim().toLowerCase();list.innerHTML="";
+      const rows=students.filter(s=>[s.full_name,s.email,s.student_code,s.class_level,s.department,s.phone,s.school_name].join(" ").toLowerCase().includes(term));
+      const count=document.createElement("p");count.textContent=rows.length+" matching student(s)";list.append(count);
+      rows.forEach(student=>{
+        const card=document.createElement("article");card.className="admin-record-card admin-student-card";
+        const head=document.createElement("div");head.className="admin-student-head";
+        if(student.avatar_url){const img=document.createElement("img");img.src=student.avatar_url;img.alt=(student.full_name||"Student")+" profile picture";img.className="admin-student-avatar";head.append(img);}
+        else{const avatar=document.createElement("div");avatar.className="admin-student-avatar admin-student-avatar-empty";avatar.textContent=(student.full_name||"S").trim().charAt(0).toUpperCase();head.append(avatar);}
+        const identity=document.createElement("div");const name=document.createElement("strong");name.textContent=student.full_name||"Unnamed student";const code=document.createElement("p");code.textContent=(student.student_code||"No student code")+" · "+(student.class_level||"Class not set")+(student.department?" · "+student.department:"");identity.append(name,code);head.append(identity);card.append(head);
+        const details=document.createElement("div");details.className="admin-student-details";
+        [["Email",student.email],["Phone",student.phone],["School",student.school_name],["Admission year",student.admission_year],["Registered",student.registered_at?new Date(student.registered_at).toLocaleString():"—"],["Email verified",student.email_confirmed_at?"Yes":"Not yet"],["Last sign-in",student.last_sign_in_at?new Date(student.last_sign_in_at).toLocaleString():"No sign-in recorded"],["Account status",student.account_status||"active"]].forEach(([label,value])=>{const p=document.createElement("p");const b=document.createElement("b");b.textContent=label+": ";p.append(b,document.createTextNode(value==null||value===""?"—":String(value)));details.append(p);});
+        card.append(details);
+        const actions=document.createElement("div");actions.className="admin-action-row";
+        const edit=document.createElement("button");edit.type="button";edit.className="btn btn-secondary";edit.textContent="Edit student details";
+        const reset=document.createElement("button");reset.type="button";reset.className="btn btn-secondary";reset.textContent="Send password reset";
+        const toggle=document.createElement("button");toggle.type="button";toggle.className="btn btn-primary";toggle.textContent=student.account_status==="suspended"?"Reopen account":"Close account";
+        actions.append(edit,reset,toggle);card.append(actions);
+        const editor=document.createElement("form");editor.className="auth-form admin-student-editor";editor.hidden=true;
+        const makeField=(labelText,value,type="text")=>{const wrap=document.createElement("div");wrap.className="form-field";const label=document.createElement("label");label.textContent=labelText;const input=document.createElement("input");input.type=type;input.value=value??"";input.maxLength=160;wrap.append(label,input);editor.append(wrap);return input;};
+        const fullName=makeField("Full name",student.full_name);const phone=makeField("Phone number",student.phone,"tel");const school=makeField("School name",student.school_name);
+        const classWrap=document.createElement("div");classWrap.className="form-field";const classLabel=document.createElement("label");classLabel.textContent="Academic level";const level=document.createElement("select");["JSS 1","JSS 2","JSS 3","SSS 1","SSS 2","SSS 3"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;level.append(o);});level.value=student.class_level||"JSS 1";classWrap.append(classLabel,level);editor.append(classWrap);
+        const deptWrap=document.createElement("div");deptWrap.className="form-field";const deptLabel=document.createElement("label");deptLabel.textContent="SSS department";const dept=document.createElement("select");["","Science","Arts","Commercial"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v||"Not applicable";dept.append(o);});dept.value=student.department||"";deptWrap.append(deptLabel,dept);editor.append(deptWrap);
+        level.addEventListener("change",()=>{deptWrap.hidden=!level.value.startsWith("SSS");});deptWrap.hidden=!level.value.startsWith("SSS");
+        const save=document.createElement("button");save.type="submit";save.className="btn btn-primary";save.textContent="Save student details";const cancel=document.createElement("button");cancel.type="button";cancel.className="btn btn-secondary";cancel.textContent="Cancel";cancel.onclick=()=>editor.hidden=true;const editStatus=document.createElement("p");editStatus.setAttribute("role","status");editor.append(save,cancel,editStatus);card.append(editor);
+        edit.onclick=()=>{editor.hidden=!editor.hidden;};
+        editor.onsubmit=async e=>{e.preventDefault();if(level.value.startsWith("SSS")&&!dept.value){editStatus.textContent="Choose the student's SSS department.";return;}save.disabled=true;editStatus.textContent="Saving changes…";
+          const p=await supabaseClient.from("profiles").update({full_name:fullName.value.trim(),phone:phone.value.trim()||null,updated_at:new Date().toISOString()}).eq("id",student.user_id);
+          const sp=p.error?{error:p.error}:await supabaseClient.from("student_profiles").update({class_level:level.value,department:level.value.startsWith("SSS")?dept.value:null,school_name:school.value.trim()||null,updated_at:new Date().toISOString()}).eq("user_id",student.user_id);
+          if(p.error||sp.error){editStatus.textContent="Could not save: "+(p.error||sp.error).message;save.disabled=false;return;}
+          student.full_name=fullName.value.trim();student.phone=phone.value.trim();student.school_name=school.value.trim();student.class_level=level.value;student.department=level.value.startsWith("SSS")?dept.value:null;name.textContent=student.full_name;code.textContent=(student.student_code||"No student code")+" · "+student.class_level+(student.department?" · "+student.department:"");editStatus.textContent="Student details updated.";save.disabled=false;
+        };
+        reset.onclick=async()=>{if(!student.email){status.textContent="This student has no email address recorded.";return;}if(!window.confirm("Send a secure password-reset email to "+student.email+"? The current password will not be shown or changed by the administrator."))return;reset.disabled=true;const sent=await supabaseClient.auth.resetPasswordForEmail(student.email,{redirectTo:window.location.origin+"/?rseen-recovery=1&portal=student"});status.textContent=sent.error?"Password reset email could not be sent: "+sent.error.message:"Secure password-reset email sent to "+student.email+".";reset.disabled=false;};
+        toggle.onclick=async()=>{const next=student.account_status==="suspended"?"active":"suspended";if(!window.confirm((next==="active"?"Reopen":"Suspend")+" access for "+(student.full_name||student.email)+"?"))return;toggle.disabled=true;const saved=await supabaseClient.from("profiles").update({account_status:next,updated_at:new Date().toISOString()}).eq("id",student.user_id);if(saved.error){status.textContent="Could not change account access: "+saved.error.message;toggle.disabled=false;return;}student.account_status=next;toggle.textContent=next==="suspended"?"Reopen account":"Close account";details.lastChild.lastChild.textContent=next;status.textContent="Student account is now "+next+".";toggle.disabled=false;};
+        list.append(card);
+      });
+      if(!rows.length){const empty=document.createElement("p");empty.textContent="No students match this search.";list.append(empty);}
+    }
+    search.addEventListener("input",renderRows);renderRows();
   }
 
-  function buildNav() {
+  async function renderAdminCertificatesPanel(){
+    panelContent.innerHTML="<p>Loading certificate management…</p>";
+    const [students,sessions,certs]=await Promise.all([
+      supabaseClient.rpc("admin_list_rseen_students"),
+      supabaseClient.from("monthly_sessions").select("id,title").order("starts_on",{ascending:false}).limit(50),
+      supabaseClient.from("certificates").select("id,student_id,session_id,certificate_number,score_percent,issued_at,revoked_at").order("issued_at",{ascending:false}).limit(200)
+    ]);
+    if(students.error||sessions.error||certs.error){renderMessage("Certificate panel could not load: "+(students.error||sessions.error||certs.error).message);return;}
+    panelContent.innerHTML="";
+    const heading=document.createElement("h3");heading.textContent="Publish a certificate to a student";panelContent.append(heading);
+    const form=document.createElement("form");form.className="auth-form admin-record-card";
+    const studentSelect=document.createElement("select");studentSelect.required=true;
+    const first=document.createElement("option");first.value="";first.textContent="Select student";studentSelect.append(first);
+    (students.data||[]).forEach(s=>{const o=document.createElement("option");o.value=s.user_id;o.textContent=(s.full_name||"Student")+" · "+(s.student_code||s.email||s.user_id)+" · "+s.class_level;studentSelect.append(o);});
+    const sessionSelect=document.createElement("select");sessionSelect.required=true;const sessionFirst=document.createElement("option");sessionFirst.value="";sessionFirst.textContent="Select monthly session";sessionSelect.append(sessionFirst);
+    (sessions.data||[]).forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.title;sessionSelect.append(o);});
+    const score=document.createElement("input");score.type="number";score.min="0";score.max="100";score.step="0.01";score.required=true;score.placeholder="Overall score (%)";
+    [["Student",studentSelect],["Monthly session",sessionSelect],["Approved overall score (%)",score]].forEach(([label,control])=>{const wrap=document.createElement("div");wrap.className="form-field";const l=document.createElement("label");l.textContent=label;wrap.append(l,control);form.append(wrap);});
+    const publish=document.createElement("button");publish.type="submit";publish.className="btn btn-primary";publish.textContent="Publish Certificate";const status=document.createElement("p");status.setAttribute("role","status");form.append(publish,status);panelContent.append(form);
+    form.onsubmit=async e=>{e.preventDefault();const value=Number(score.value);if(!studentSelect.value||!sessionSelect.value||!Number.isFinite(value)||value<0||value>100){status.textContent="Complete all fields with a valid score.";return;}publish.disabled=true;status.textContent="Publishing certificate…";
+      const code="RSEEN-"+new Date().getFullYear()+"-"+crypto.randomUUID().replace(/-/g,"").slice(0,10).toUpperCase();
+      const verification=crypto.randomUUID().replace(/-/g,"").slice(0,16).toUpperCase();
+      const saved=await supabaseClient.from("certificates").insert({student_id:studentSelect.value,session_id:sessionSelect.value,certificate_number:code,verification_code:verification,score_percent:value});
+      if(saved.error){status.textContent="Certificate could not be published: "+saved.error.message;publish.disabled=false;return;}
+      status.textContent="Certificate published. The selected student can now view it in My Certificates.";form.reset();await renderAdminCertificatesPanel();
+    };
+    const listTitle=document.createElement("h3");listTitle.textContent="Published certificates";panelContent.append(listTitle);
+    const names=new Map((students.data||[]).map(s=>[s.user_id,s]));
+    (certs.data||[]).forEach(c=>{const card=document.createElement("article");card.className="admin-record-card";const s=names.get(c.student_id)||{};const h=document.createElement("strong");h.textContent=(s.full_name||"Student")+" · "+(c.certificate_number||"Certificate");const meta=document.createElement("p");meta.textContent=(s.class_level||"")+" · "+Number(c.score_percent).toFixed(2)+"% · "+(c.revoked_at?"Revoked":"Published");const action=document.createElement("button");action.type="button";action.className="btn btn-secondary";action.textContent=c.revoked_at?"Restore certificate":"Revoke certificate";action.onclick=async()=>{if(!window.confirm((c.revoked_at?"Restore":"Revoke")+" this certificate?"))return;action.disabled=true;const saved=await supabaseClient.from("certificates").update({revoked_at:c.revoked_at?null:new Date().toISOString()}).eq("id",c.id);if(saved.error){status.textContent="Could not update certificate: "+saved.error.message;action.disabled=false;}else await renderAdminCertificatesPanel();};card.append(h,meta,action);panelContent.append(card);});
+  }
+
+  async function renderStudentCertificatesPanel(){
+    const auth=await supabaseClient.auth.getSession(),user=auth.data.session?.user;if(!user)return renderAuthPanel("student");
+    const result=await supabaseClient.from("certificates").select("id,session_id,certificate_number,score_percent,issued_at,revoked_at").eq("student_id",user.id).order("issued_at",{ascending:false});
+    if(result.error){renderMessage("Your certificates could not be loaded: "+result.error.message);return;}
+    panelContent.innerHTML="";const heading=document.createElement("h3");heading.textContent="My RSEEN Certificates";const intro=document.createElement("p");intro.textContent="Certificates published by the RSEEN administrator appear here. Revoked certificates are not available for download.";panelContent.append(heading,intro);
+    if(!result.data?.length){const p=document.createElement("p");p.textContent="No certificate has been published to your account yet.";panelContent.append(p);return;}
+    for(const c of result.data){const card=document.createElement("section");card.className="admin-record-card";const h=document.createElement("h4");h.textContent=c.certificate_number;const meta=document.createElement("p");meta.textContent="Overall score: "+Number(c.score_percent).toFixed(2)+"% · Issued: "+new Date(c.issued_at).toLocaleDateString();card.append(h,meta);
+      if(c.revoked_at){const revoked=document.createElement("p");revoked.textContent="This certificate has been revoked. Contact RSEEN support if you believe this is an error.";card.append(revoked);}
+      else{const view=document.createElement("button");view.type="button";view.className="btn btn-primary";view.textContent="View / Download Certificate";view.onclick=async()=>{const profile=await supabaseClient.from("profiles").select("full_name").eq("id",user.id).maybeSingle();const session=await supabaseClient.from("monthly_sessions").select("title").eq("id",c.session_id).maybeSingle();const safe=x=>String(x??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));const html="<!doctype html><html><head><meta charset='utf-8'><title>RSEEN Certificate</title><style>body{font-family:Georgia,serif;background:#f2f8f3;padding:24px;color:#16452f}.certificate{max-width:900px;margin:20px auto;padding:60px 40px;border:12px double #16835f;background:white;text-align:center}.brand{font:700 18px Arial;letter-spacing:4px;color:#16835f}.title{font-size:42px;margin:38px 0 14px}.name{font-size:34px;font-weight:bold;margin:28px}.details{font:16px Arial;line-height:2}.number{margin-top:35px;font:13px Arial;color:#4d6c5a}</style></head><body><main class='certificate'><div class='brand'>RSEEN · RULCONDER STUDENT EDUCATIONAL EXAMINATION NATION</div><h1 class='title'>CERTIFICATE OF ACHIEVEMENT</h1><p>This certificate is proudly awarded to</p><div class='name'>"+safe(profile.data?.full_name||"RSEEN Student")+"</div><p>In recognition of successful academic achievement in</p><h2>"+safe(session.data?.title||"RSEEN Monthly Session")+"</h2><div class='details'>Overall score: <b>"+Number(c.score_percent).toFixed(2)+"%</b><br>Certificate number: <b>"+safe(c.certificate_number)+"</b><br>Issued: "+new Date(c.issued_at).toLocaleDateString()+"</div><div class='number'>Verify this certificate using its certificate number through RSEEN.</div></main><script>window.print()</script></body></html>";const w=window.open("","_blank");if(!w){meta.textContent="Allow pop-ups to view your certificate.";return;}w.document.open();w.document.write(html);w.document.close();};card.append(view);}
+      panelContent.append(card);
+    }
+  }
+
+  async function renderAdminSystemSettings(){
+    panelContent.innerHTML="<p>Loading website controls…</p>";
+    const result=await supabaseClient.from("system_settings").select("setting_key,setting_value,description").order("setting_key");
+    if(result.error){renderMessage("Unable to load system settings: "+result.error.message);return;}
+    const rows=new Map((result.data||[]).map(x=>[x.setting_key,x]));
+    const controls=[
+      ["maintenance_mode","Website maintenance mode",false,"When enabled, students cannot enter the student portal. Administrators can still sign in."],
+      ["student_portal_enabled","Student portal engine",true,"Master switch for student account access."],
+      ["registration_enabled","New student registration",true,"Allow or pause new student registrations."],
+      ["payments_enabled","Payment engine",true,"Allow students to submit monthly payment receipts."],
+      ["assessments_enabled","Assessment engine",true,"Allow students to open assignments, tests and examinations."],
+      ["certificates_enabled","Certificate engine",true,"Allow students to view published certificates."],
+      ["announcements_enabled","Announcement engine",true,"Show student announcements and notifications."]
+    ];
+    panelContent.innerHTML="";const intro=document.createElement("p");intro.textContent="These switches are stored in the RSEEN database. Changes take effect immediately in the student portal. Keep maintenance mode off during normal operation.";panelContent.append(intro);
+    const form=document.createElement("form");form.className="admin-record-card auth-form";const status=document.createElement("p");status.setAttribute("role","status");
+    controls.forEach(([key,label,defaultValue,description])=>{const row=document.createElement("label");row.className="admin-setting-row";const input=document.createElement("input");input.type="checkbox";input.name=key;input.checked=rows.has(key)?rows.get(key).setting_value===true:defaultValue;const copy=document.createElement("span");const strong=document.createElement("strong");strong.textContent=label;const small=document.createElement("small");small.textContent=description;copy.append(strong,small);row.append(input,copy);form.append(row);});
+    const save=document.createElement("button");save.type="submit";save.className="btn btn-primary";save.textContent="Save Website Controls";form.append(save,status);panelContent.append(form);
+    form.onsubmit=async e=>{e.preventDefault();save.disabled=true;status.textContent="Saving website controls…";const user=(await supabaseClient.auth.getSession()).data.session?.user;const payload=controls.map(([key,label,defaultValue,description])=>({setting_key:key,setting_value:form.elements.namedItem(key).checked,description,updated_by:user?.id||null,updated_at:new Date().toISOString()}));const saved=await supabaseClient.from("system_settings").upsert(payload,{onConflict:"setting_key"});if(saved.error){status.textContent="Settings were not saved: "+saved.error.message;}else{status.textContent="Website controls saved. New settings are now active.";await applyStudentEngineControls();}save.disabled=false;};
+  }
+
+  async function getPlatformSetting(key,fallback){
+    const result=await supabaseClient.from("system_settings").select("setting_value").eq("setting_key",key).maybeSingle();
+    if(result.error||!result.data)return fallback;
+    return result.data.setting_value;
+  }
+
+  async function applyStudentEngineControls(){
+    const maintenance=await getPlatformSetting("maintenance_mode",false);
+    const enabled=await getPlatformSetting("student_portal_enabled",true);
+    if(maintenance===true||enabled===false)throw new Error(maintenance===true?"RSEEN is temporarily under maintenance. Please check back later.":"The student portal is temporarily disabled by RSEEN.");
+  }
+
+  
+
+    function buildNav() {
     if (!sidebarNav) return;
     sidebarNav.innerHTML = "";
     currentPortal.panels.forEach(panel => {
@@ -1857,29 +1967,33 @@ function addPanelGuidance(panel) {
 
 
   async function renderAdminPaymentPanel() {
-    const {data: bank,error:bankError}=await supabaseClient.from("payment_bank_details").select("*").eq("id",true).maybeSingle();
+    const {data:bank,error:bankError}=await supabaseClient.from("payment_bank_details").select("*").eq("id",true).maybeSingle();
     if(bankError)return renderMessage("Unable to load bank details: "+bankError.message);
     panelContent.innerHTML="";
-    const intro=document.createElement("p");intro.textContent="Set the official RSEEN bank account students should use for monthly payments.";panelContent.append(intro);
-    const form=document.createElement("form");form.className="auth-form";
-    form.innerHTML='<div class="form-field"><label>Bank name</label><input id="rseen-bank-name" required maxlength="100"></div><div class="form-field"><label>Account name</label><input id="rseen-bank-account-name" required maxlength="120"></div><div class="form-field"><label>Account number</label><input id="rseen-bank-account-number" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10"></div><div class="form-field"><label>Payment instructions</label><textarea id="rseen-bank-instructions" rows="3" maxlength="1000"></textarea></div><button class="btn btn-primary" type="submit">Save Bank Details</button><p id="rseen-bank-status" role="status"></p>';
-    form.querySelector("#rseen-bank-name").value=bank?.bank_name||"";form.querySelector("#rseen-bank-account-name").value=bank?.account_name||"";form.querySelector("#rseen-bank-account-number").value=bank?.account_number||"";form.querySelector("#rseen-bank-instructions").value=bank?.payment_instructions||"After making your transfer, upload a clear image of your payment receipt below for administrator verification.";
-    form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector("button"),status=form.querySelector("#rseen-bank-status");btn.disabled=true;status.textContent="Saving…";const user=await supabaseClient.auth.getUser();const saved=await supabaseClient.from("payment_bank_details").upsert({id:true,bank_name:form.querySelector("#rseen-bank-name").value.trim(),account_name:form.querySelector("#rseen-bank-account-name").value.trim(),account_number:form.querySelector("#rseen-bank-account-number").value.trim(),payment_instructions:form.querySelector("#rseen-bank-instructions").value.trim(),updated_by:user.data.user.id,updated_at:new Date().toISOString()},{onConflict:"id"});status.textContent=saved.error?"Could not save: "+saved.error.message:"Bank details saved. Students can now see the updated account details.";btn.disabled=false;};
-    panelContent.append(form);const divider=document.createElement("hr");panelContent.append(divider);const heading=document.createElement("h3");heading.textContent="Student payment receipts";panelContent.append(heading);
-    const response=await supabaseClient.from("payments").select("id,student_id,session_id,amount_ngn,provider_reference,proof_url,status,rejection_reason,created_at").order("created_at",{ascending:false}).limit(150);
+    const intro=document.createElement("p");intro.textContent="Manage the official bank account and review every student payment message and receipt.";panelContent.append(intro);
+    const form=document.createElement("form");form.className="auth-form admin-record-card";
+    form.innerHTML='<div class="form-field"><label>Bank name</label><input id="rseen-bank-name" required maxlength="100"></div><div class="form-field"><label>Account name</label><input id="rseen-bank-account-name" required maxlength="120"></div><div class="form-field"><label>Account number</label><input id="rseen-bank-account-number" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10"></div><div class="form-field"><label>Payment instructions</label><textarea id="rseen-bank-instructions" rows="3" maxlength="1000"></textarea></div><button class="btn btn-primary" type="submit">Save bank details</button><p id="rseen-bank-status" role="status"></p>';
+    form.querySelector("#rseen-bank-name").value=bank?.bank_name||"";form.querySelector("#rseen-bank-account-name").value=bank?.account_name||"";form.querySelector("#rseen-bank-account-number").value=bank?.account_number||"";form.querySelector("#rseen-bank-instructions").value=bank?.payment_instructions||"After transfer, upload a clear receipt image and send a payment message.";
+    form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector("button"),status=form.querySelector("#rseen-bank-status");btn.disabled=true;status.textContent="Saving…";const user=await supabaseClient.auth.getUser();const saved=await supabaseClient.from("payment_bank_details").upsert({id:true,bank_name:form.querySelector("#rseen-bank-name").value.trim(),account_name:form.querySelector("#rseen-bank-account-name").value.trim(),account_number:form.querySelector("#rseen-bank-account-number").value.trim(),payment_instructions:form.querySelector("#rseen-bank-instructions").value.trim(),updated_by:user.data.user.id,updated_at:new Date().toISOString()},{onConflict:"id"});status.textContent=saved.error?"Could not save: "+saved.error.message:"Bank details saved.";btn.disabled=false;};
+    panelContent.append(form);const divider=document.createElement("hr");panelContent.append(divider);const heading=document.createElement("h3");heading.textContent="Student payment messages & receipts";panelContent.append(heading);
+    const response=await supabaseClient.from("payments").select("id,student_id,session_id,amount_ngn,provider_reference,proof_url,status,rejection_reason,student_message,created_at").order("created_at",{ascending:false}).limit(200);
     if(response.error){const p=document.createElement("p");p.textContent="Unable to load payments: "+response.error.message;panelContent.append(p);return;}
     if(!response.data.length){panelContent.append(document.createTextNode("No student payment submissions yet."));return;}
-    const ids=[...new Set(response.data.map(x=>x.student_id))],names=await supabaseClient.from("profiles").select("id,full_name").in("id",ids),nameMap=new Map((names.data||[]).map(x=>[x.id,x.full_name]));
-    for(const payment of response.data){const card=document.createElement("section");card.className="admin-record-card";const h=document.createElement("h4");h.textContent=nameMap.get(payment.student_id)||"Student";card.append(h);const p=document.createElement("p");p.textContent="Student ID: "+payment.student_id+" · ₦"+Number(payment.amount_ngn).toLocaleString("en-NG")+" · Session: "+payment.session_id;card.append(p);const state=document.createElement("p");state.textContent="Status: "+payment.status.toUpperCase();card.append(state);
+    const ids=[...new Set(response.data.map(x=>x.student_id))];const [names,students]=await Promise.all([supabaseClient.from("profiles").select("id,full_name,phone,avatar_url,account_status").in("id",ids),supabaseClient.rpc("admin_list_rseen_students")]);
+    const nameMap=new Map((names.data||[]).map(x=>[x.id,x]));const studentMap=new Map((students.data||[]).map(x=>[x.user_id,x]));
+    for(const payment of response.data){const card=document.createElement("section");card.className="admin-record-card";const profile=nameMap.get(payment.student_id)||{};const student=studentMap.get(payment.student_id)||{};const h=document.createElement("h4");h.textContent=profile.full_name||student.email||"Student";card.append(h);
+      const p=document.createElement("p");p.textContent=(student.email||"No email")+" · "+(student.student_code||"No student code")+" · "+(student.class_level||"Class not set")+" · ₦"+Number(payment.amount_ngn).toLocaleString("en-NG");card.append(p);
+      const state=document.createElement("p");state.textContent="Payment status: "+payment.status.toUpperCase()+" · Account: "+(profile.account_status||"active");card.append(state);
+      if(payment.student_message){const msg=document.createElement("p");msg.textContent="Student message: "+payment.student_message;card.append(msg);}
       if(payment.provider_reference){const ref=document.createElement("p");ref.textContent="Transfer reference: "+payment.provider_reference;card.append(ref);}
-      if(payment.proof_url){const signed=await supabaseClient.storage.from("rseen-payment-receipts").createSignedUrl(payment.proof_url,300);if(!signed.error){const link=document.createElement("a");link.href=signed.data.signedUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open receipt image";card.append(link);const img=document.createElement("img");img.src=signed.data.signedUrl;img.alt="Student payment receipt";img.style.maxWidth="min(100%,420px)";img.style.display="block";img.style.marginTop="10px";card.append(img);}else{const msg=document.createElement("p");msg.textContent="Receipt preview unavailable: "+signed.error.message;card.append(msg);}}
+      if(payment.proof_url){const signed=await supabaseClient.storage.from("rseen-payment-receipts").createSignedUrl(payment.proof_url,300);if(!signed.error){const link=document.createElement("a");link.href=signed.data.signedUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open receipt image";card.append(link);const img=document.createElement("img");img.src=signed.data.signedUrl;img.alt="Student payment receipt";img.style.maxWidth="min(100%,420px)";img.style.display="block";img.style.marginTop="10px";card.append(img);}}
       if(payment.rejection_reason){const why=document.createElement("p");why.textContent="Rejection reason: "+payment.rejection_reason;card.append(why);}
-      if(payment.status==="pending"){const actions=document.createElement("div");actions.className="admin-action-row";for(const decision of ["confirmed","rejected"]){const btn=document.createElement("button");btn.type="button";btn.className="btn btn-primary";btn.textContent=decision==="confirmed"?"Approve Payment":"Reject Receipt";btn.onclick=async()=>{let reason=null;if(decision==="rejected"){reason=window.prompt("Enter the reason for rejecting this receipt:");if(reason===null)return;if(!reason.trim()){window.alert("A rejection reason is required.");return;}}actions.querySelectorAll("button").forEach(b=>b.disabled=true);state.textContent="Saving decision…";const result=await supabaseClient.rpc("admin_review_rseen_payment",{p_payment_id:payment.id,p_decision:decision,p_reason:reason});if(result.error){state.textContent="Decision not saved: "+result.error.message;actions.querySelectorAll("button").forEach(b=>b.disabled=false);}else{state.textContent="Payment "+decision+" successfully.";actions.remove();}};actions.append(btn);}card.append(actions);}
+      if(payment.status==="pending"){const actions=document.createElement("div");actions.className="admin-action-row";for(const decision of ["confirmed","rejected"]){const btn=document.createElement("button");btn.type="button";btn.className="btn btn-primary";btn.textContent=decision==="confirmed"?"Confirm payment & open account":"Reject receipt";btn.onclick=async()=>{let reason=null;if(decision==="rejected"){reason=window.prompt("Enter the reason for rejecting this receipt:");if(reason===null)return;if(!reason.trim()){window.alert("A rejection reason is required.");return;}}if(decision==="confirmed"&&!window.confirm("Confirm this payment and reopen the student's account?"))return;actions.querySelectorAll("button").forEach(b=>b.disabled=true);state.textContent="Saving decision…";const result=await supabaseClient.rpc("admin_review_rseen_payment",{p_payment_id:payment.id,p_decision:decision,p_reason:reason});if(result.error){state.textContent="Decision not saved: "+result.error.message;actions.querySelectorAll("button").forEach(b=>b.disabled=false);}else{payment.status=decision;profile.account_status=decision==="confirmed"?"active":profile.account_status;state.textContent="Payment "+decision+". Student account "+(decision==="confirmed"?"is now open.":"was not changed.") ;actions.remove();}};actions.append(btn);}card.append(actions);}
       panelContent.append(card);
     }
   }
 
-  async function renderStudentPaymentPanel() {
+    async function renderStudentPaymentPanel() {
     const auth=await supabaseClient.auth.getSession(),user=auth.data.session?.user;if(!user)return renderAuthPanel("student");panelContent.innerHTML="<p>Loading payment details…</p>";
     const [bankRes,sessionRes,payRes]=await Promise.all([supabaseClient.from("payment_bank_details").select("bank_name,account_name,account_number,payment_instructions").eq("id",true).maybeSingle(),supabaseClient.from("monthly_sessions").select("id,title,monthly_fee_ngn,starts_on,ends_on").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle(),supabaseClient.from("payments").select("id,session_id,amount_ngn,status,rejection_reason,created_at").eq("student_id",user.id).order("created_at",{ascending:false}).limit(10)]);
     if(bankRes.error||sessionRes.error||payRes.error)return renderMessage("Unable to load payment information: "+(bankRes.error||sessionRes.error||payRes.error).message);
@@ -1889,10 +2003,10 @@ function addPanelGuidance(panel) {
     if(bank?.bank_name&&bank?.account_name&&bank?.account_number){for(const [label,value] of [["Bank",bank.bank_name],["Account name",bank.account_name],["Account number",bank.account_number]]){const p=document.createElement("p"),b=document.createElement("strong");b.textContent=label+": ";p.append(b,document.createTextNode(value));bankCard.append(p);}const copy=document.createElement("button");copy.type="button";copy.className="btn btn-secondary";copy.textContent="Copy Account Number";copy.onclick=async()=>{try{await navigator.clipboard.writeText(bank.account_number);copy.textContent="Copied";}catch(_){copy.textContent=bank.account_number;}};bankCard.append(copy);const ins=document.createElement("p");ins.textContent=bank.payment_instructions||"After payment, upload a clear receipt image below for administrator verification.";bankCard.append(ins);}else{const missing=document.createElement("p");missing.textContent="The administrator has not added bank account details yet. Please check again later.";bankCard.append(missing);}panelContent.append(bankCard);
     const latest=(payRes.data||[]).find(p=>p.status==="pending"&&p.session_id===session.id),rejected=(payRes.data||[]).find(p=>p.status==="rejected"&&p.session_id===session.id),confirmed=(payRes.data||[]).find(p=>p.status==="confirmed"&&p.session_id===session.id);
     const form=document.createElement("form");form.className="auth-form";const h=document.createElement("h4");h.textContent="Submit your payment receipt";const note=document.createElement("p");note.textContent="After making your transfer, take a clear screenshot or photo of your bank receipt and upload it here. Your payment remains pending until an RSEEN administrator verifies it.";
-    const file=document.createElement("input");file.type="file";file.accept="image/jpeg,image/png,image/webp";file.required=true;const fileLabel=document.createElement("label");fileLabel.textContent="Receipt image (JPG, PNG or WEBP; maximum 8 MB)";fileLabel.append(file);const ref=document.createElement("input");ref.maxLength=120;const refLabel=document.createElement("label");refLabel.textContent="Bank transfer reference (optional)";refLabel.append(ref);const btn=document.createElement("button");btn.type="submit";btn.className="btn btn-primary";btn.textContent="Upload Receipt for Verification";const status=document.createElement("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+    const file=document.createElement("input");file.type="file";file.accept="image/jpeg,image/png,image/webp";file.required=true;const fileLabel=document.createElement("label");fileLabel.textContent="Receipt image (JPG, PNG or WEBP; maximum 8 MB)";fileLabel.append(file);const ref=document.createElement("input");ref.maxLength=120;const refLabel=document.createElement("label");refLabel.textContent="Bank transfer reference (optional)";refLabel.append(ref);const message=document.createElement("textarea");message.rows=3;message.maxLength=1000;message.placeholder="Write a short message to the RSEEN administrator confirming that you have paid…";const messageLabel=document.createElement("label");messageLabel.textContent="Message to administrator (optional)";messageLabel.append(message);const btn=document.createElement("button");btn.type="submit";btn.className="btn btn-primary";btn.textContent="Upload Receipt for Verification";const status=document.createElement("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
     if(latest){status.textContent="Your receipt has already been submitted and is awaiting administrator review.";file.disabled=ref.disabled=btn.disabled=true;}if(confirmed){status.textContent="Your payment for this session has been approved. No further payment is required.";file.disabled=ref.disabled=btn.disabled=true;}if(rejected){const why=document.createElement("p");why.textContent="Your previous receipt was rejected. Reason: "+(rejected.rejection_reason||"Please upload a clearer or correct receipt.");form.append(why);}if(!bank?.account_number)file.disabled=ref.disabled=btn.disabled=true;
-    form.append(h,note,fileLabel,refLabel,btn,status);panelContent.append(form);
-    form.onsubmit=async e=>{e.preventDefault();const img=file.files?.[0];if(!img)return;if(!["image/jpeg","image/png","image/webp"].includes(img.type)||img.size>8*1024*1024){status.textContent="Choose a JPG, PNG or WEBP image no larger than 8 MB.";return;}btn.disabled=true;status.textContent="Uploading your receipt…";const ext=img.type==="image/png"?"png":img.type==="image/webp"?"webp":"jpg",path=user.id+"/"+session.id+"/"+Date.now()+"."+ext;const upload=await supabaseClient.storage.from("rseen-payment-receipts").upload(path,img,{contentType:img.type,upsert:false});if(upload.error){status.textContent="Receipt upload failed: "+upload.error.message;btn.disabled=false;return;}const saved=await supabaseClient.from("payments").insert({student_id:user.id,session_id:session.id,amount_ngn:session.monthly_fee_ngn,provider:"manual",provider_reference:ref.value.trim()||null,proof_url:path,status:"pending"}).select("id").single();if(saved.error){status.textContent="Receipt uploaded but submission failed: "+saved.error.message;btn.disabled=false;return;}status.textContent="Receipt submitted successfully. Your payment is pending administrator verification.";file.disabled=ref.disabled=btn.disabled=true;};
+    form.append(h,note,fileLabel,refLabel,messageLabel,btn,status);panelContent.append(form);
+    form.onsubmit=async e=>{e.preventDefault();const img=file.files?.[0];if(!img)return;if(!["image/jpeg","image/png","image/webp"].includes(img.type)||img.size>8*1024*1024){status.textContent="Choose a JPG, PNG or WEBP image no larger than 8 MB.";return;}btn.disabled=true;status.textContent="Uploading your receipt…";const ext=img.type==="image/png"?"png":img.type==="image/webp"?"webp":"jpg",path=user.id+"/"+session.id+"/"+Date.now()+"."+ext;const upload=await supabaseClient.storage.from("rseen-payment-receipts").upload(path,img,{contentType:img.type,upsert:false});if(upload.error){status.textContent="Receipt upload failed: "+upload.error.message;btn.disabled=false;return;}const saved=await supabaseClient.from("payments").insert({student_id:user.id,session_id:session.id,amount_ngn:session.monthly_fee_ngn,provider:"manual",provider_reference:ref.value.trim()||null,student_message:message.value.trim()||null,proof_url:path,status:"pending"}).select("id").single();if(saved.error){status.textContent="Receipt uploaded but submission failed: "+saved.error.message;btn.disabled=false;return;}status.textContent="Receipt submitted successfully. Your payment is pending administrator verification.";file.disabled=ref.disabled=btn.disabled=true;};
     const history=document.createElement("section");history.style.marginTop="24px";const ht=document.createElement("h4");ht.textContent="Payment history";history.append(ht);if(!payRes.data?.length){const p=document.createElement("p");p.textContent="No previous payment submissions.";history.append(p);}else payRes.data.forEach(p=>{const row=document.createElement("p");row.textContent="₦"+Number(p.amount_ngn).toLocaleString("en-NG")+" — "+p.status.toUpperCase()+(p.rejection_reason?" — "+p.rejection_reason:"");history.append(row);});panelContent.append(history);
   }
   const ADMIN_PANEL_DESCRIPTIONS = {
@@ -2030,7 +2144,7 @@ function addPanelGuidance(panel) {
       else if (panel.id === "profile") await renderProfilePanel(false);
       else if (panel.id === "subject-selection") await renderSubjectSelectionPanel();
       else if (panel.id === "my-subjects") await renderMySubjectsPanel();
-      else if (panel.id === "subscription") await renderStudentPaymentPanel();
+      else if (panel.id === "subscription") await renderStudentPaymentPanel();\n      else if(panel.id==="certificates"){if(await getPlatformSetting("certificates_enabled",true)===false)renderMessage("The certificate service is temporarily paused.");else await renderStudentCertificatesPanel();}
       else if (panel.id === "help") await renderStudentSupportPanel();
       else if (panel.id === "announcements") await renderStudentNotificationsPanel();
       else if (["assignments","tests","examinations","learning-centre"].includes(panel.id)) await renderStudentAiContentPanel(panel.id);
@@ -2190,179 +2304,20 @@ function addPanelGuidance(panel) {
 
 
   async function renderAdminProfileExtras(user, profile) {
-    const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-    const monthStart=new Date(); monthStart.setDate(1); monthStart.setHours(0,0,0,0);
-    const [settingsResult, membershipResult, activityResult, totalActivityResult, monthlyActivityResult] = await Promise.all([
-      supabaseClient.from("admin_profile_settings").select("*").eq("user_id", user.id).maybeSingle(),
-      supabaseClient.from("admin_memberships").select("role,is_active,created_at").eq("user_id", user.id).maybeSingle(),
-      supabaseClient.from("audit_logs").select("action,entity_type,created_at,details").eq("actor_id", user.id).order("created_at", {ascending:false}).limit(20),
-      supabaseClient.from("audit_logs").select("id",{count:"exact",head:true}).eq("actor_id",user.id),
-      supabaseClient.from("audit_logs").select("id",{count:"exact",head:true}).eq("actor_id",user.id).gte("created_at",monthStart.toISOString())
-    ]);
-    if (settingsResult.error) throw settingsResult.error;
-    if (membershipResult.error) throw membershipResult.error;
-    if (activityResult.error) throw activityResult.error;
-    if (totalActivityResult.error) throw totalActivityResult.error;
-    if (monthlyActivityResult.error) throw monthlyActivityResult.error;
-    const settings = settingsResult.data || {};
-    const membership = membershipResult.data || {};
-    const activities = activityResult.data || [];
-    const role = membership.role || "Administrator";
-    const joined = membership.created_at ? new Date(membership.created_at).toLocaleDateString() : "Not available";
-    const shortcuts = ["overview","students","subscription","results","question-bank","sessions","complaints"];
-    const shortcutLabels = {overview:"Admin Overview",students:"Student Management",subscription:"Payments & Subscriptions",results:"Results & Rankings","question-bank":"Question Bank",sessions:"Monthly Sessions",complaints:"Complaints & Support"};
-    const chosen = Array.isArray(settings.dashboard_shortcuts) ? settings.dashboard_shortcuts : ["overview","students","subscription","results"];
-    const activityRows = activities.length ? activities.map(item => '<li><strong>'+safe(item.action || "Admin action")+'</strong><span>'+safe(item.entity_type || "RSEEN")+' · '+safe(new Date(item.created_at).toLocaleString())+'</span></li>').join("") : '<li class="admin-profile-empty">No recorded administrative actions yet.</li>';
-    const extra = document.createElement("section");
-    extra.className = "admin-profile-upgrade";
-    extra.innerHTML = `
-      <section class="admin-profile-card">
-        <h3>Administrator Identity & Role</h3>
-        <div class="admin-profile-facts">
-          <p><span>Assigned role</span><strong>${safe(role)}</strong></p>
-          <p><span>Account status</span><strong>${membership.is_active ? "Active" : "Inactive"}</strong></p>
-          <p><span>Administrator since</span><strong>${safe(joined)}</strong></p><p><span>Last account sign-in</span><strong>${user.last_sign_in_at ? safe(new Date(user.last_sign_in_at).toLocaleString()) : "Not available"}</strong></p>
-          <p><span>RSEEN ID</span><strong>${safe("RSEEN-ADM-"+user.id.replace(/-/g,"").slice(0,8).toUpperCase())}</strong></p>
-        </div>
-        <button type="button" class="btn btn-secondary" id="admin-id-download">Download Admin Digital ID</button>
-      </section>
-      <section class="admin-profile-card">
-        <h3>Biography & Responsibilities</h3>
-        <label for="admin-bio">Short professional biography</label>
-        <textarea id="admin-bio" maxlength="1000" rows="4" placeholder="Describe your RSEEN responsibilities...">${safe(settings.biography || "")}</textarea>
-        <p class="admin-profile-help">Your assigned role is controlled by RSEEN administrator permissions and cannot be changed here.</p>
-        <button type="button" class="btn btn-primary" id="admin-bio-save">Save Biography</button>
-        <p id="admin-bio-status" role="status" aria-live="polite"></p>
-      </section>
-      <section class="admin-profile-card">
-        <h3>Notifications & Preferences</h3>
-        <div class="admin-profile-toggle-list">
-          ${[["email_notifications","General email notifications"],["payment_notifications","Payment receipt notifications"],["student_notifications","Student account notifications"],["support_notifications","Complaints and support notifications"],["security_notifications","Security notifications"]].map(([key,label])=>'<label><input type="checkbox" data-admin-pref="'+key+'" '+(settings[key] !== false ? "checked" : "")+'> '+label+'</label>').join("")}
-        </div>
-        <label for="admin-language">Preferred language</label>
-        <select id="admin-language"><option value="English">English</option></select>
-        <label class="admin-profile-section-label">Dashboard shortcuts</label><div id="admin-quick-links" class="admin-profile-quick-links"></div>
-        <div class="admin-profile-toggle-list">
-          ${shortcuts.map(key=>'<label><input type="checkbox" data-admin-shortcut="'+key+'" '+(chosen.includes(key)?"checked":"")+'> '+shortcutLabels[key]+'</label>').join("")}
-        </div>
-        <button type="button" class="btn btn-primary" id="admin-preferences-save">Save Preferences</button>
-        <p id="admin-preferences-status" role="status" aria-live="polite"></p>
-      </section>
-      <section class="admin-profile-card">
-        <h3>Account Security</h3>
-        <p class="admin-profile-help">Change your password after verifying your current password. Never share your password or verification codes.</p>
-        <form id="admin-password-form" class="admin-profile-security-form">
-          <label for="admin-current-password">Current password</label><input id="admin-current-password" type="password" autocomplete="current-password" required>
-          <label for="admin-new-password">New password</label><input id="admin-new-password" type="password" minlength="10" autocomplete="new-password" required>
-          <label for="admin-confirm-password">Confirm new password</label><input id="admin-confirm-password" type="password" minlength="10" autocomplete="new-password" required>
-          <button type="submit" class="btn btn-primary">Update Password</button>
-          <p id="admin-password-status" role="status" aria-live="polite"></p>
-        </form>
-        <div class="admin-profile-security-actions">
-          <button type="button" class="btn btn-secondary" id="admin-mfa-check">Check Two-Step Verification</button><button type="button" class="btn btn-primary" id="admin-mfa-enable">Set Up Two-Step Verification</button><div id="admin-mfa-setup" hidden></div>
-          <button type="button" class="btn btn-secondary" id="admin-global-signout">Sign Out All Devices</button>
-        </div>
-        <p id="admin-security-status" role="status" aria-live="polite">Two-step verification can be enabled if it is available for this RSEEN sign-in provider.</p>
-      </section>
-      <section class="admin-profile-card">
-        <h3>Administrator Performance Summary</h3>
-        <div class="admin-profile-facts">
-          <p><span>Recorded actions overall</span><strong>${Number(totalActivityResult.count||0).toLocaleString()}</strong></p>
-          <p><span>Recorded actions this month</span><strong>${Number(monthlyActivityResult.count||0).toLocaleString()}</strong></p>
-          <p><span>Last recorded activity</span><strong>${activities[0]?.created_at ? safe(new Date(activities[0].created_at).toLocaleString()) : "No activity recorded"}</strong></p>
-        </div>
-      </section>
-      <section class="admin-profile-card">
-        <h3>Administrative Activity</h3>
-        <p class="admin-profile-help">Recent actions recorded in RSEEN's administrative audit log.</p>
-        <ul class="admin-profile-activity">${activityRows}</ul>
-      </section>
-      <section class="admin-profile-card">
-        <h3>Emergency Protection & Support</h3>
-        <p>If you suspect someone has accessed your account, change your password and sign out all devices immediately. Contact the RSEEN support team through the Complaints & Support panel if you need help securing your account.</p>
-        <button type="button" class="btn btn-secondary" id="admin-open-support">Open RSEEN Support</button>
-      </section>`;
-    panelContent.append(extra);
-
-    const quickLinks=document.getElementById("admin-quick-links");
-    chosen.filter(key=>shortcuts.includes(key)).forEach(key=>{const panel=PORTALS.admin.panels.find(item=>item.id===key);if(!panel)return;const link=document.createElement("button");link.type="button";link.className="btn btn-secondary";link.textContent=panel.label;link.onclick=()=>selectPanel(panel);quickLinks.append(link);});
-    document.getElementById("admin-id-download").onclick = () => {
-      const idHtml = `<!doctype html><html><head><meta charset="utf-8"><title>RSEEN Administrator ID</title><style>body{font-family:Arial;background:#eef6f0;padding:24px}.card{max-width:520px;margin:auto;background:white;border:3px solid #087b43;border-radius:18px;padding:26px;color:#123b27}.brand{background:#087b43;color:white;padding:15px;border-radius:10px;text-align:center;font-weight:bold}.id{font-size:12px;color:#456;margin-top:20px}.name{font-size:25px;font-weight:bold;margin-top:25px}.role{font-size:16px;margin-top:8px}.foot{margin-top:35px;border-top:1px solid #ddd;padding-top:12px;font-size:11px}</style></head><body><div class="card"><div class="brand">RSEEN · ADMINISTRATOR IDENTIFICATION</div><div class="name">${safe(profile.full_name || user.email || "Administrator")}</div><div class="role">${safe(role)}</div><div class="id">ADMIN ID: RSEEN-ADM-${user.id.replace(/-/g,"").slice(0,8).toUpperCase()}<br>EMAIL: ${safe(user.email || "")}<br>STATUS: ${membership.is_active ? "ACTIVE" : "INACTIVE"}</div><div class="foot">Official digital identification for RSEEN administrative use. Verify authority through the RSEEN system.</div></div></body></html>`;
-      const blob = new Blob([idHtml], {type:"text/html"});
-      const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href=url; a.download="RSEEN-Administrator-ID.html"; a.click(); URL.revokeObjectURL(url);
-    };
-    document.getElementById("admin-bio-save").onclick = async () => {
-      const button = document.getElementById("admin-bio-save"), status = document.getElementById("admin-bio-status");
-      button.disabled=true; status.textContent="Saving…";
-      const result = await supabaseClient.from("admin_profile_settings").upsert({user_id:user.id,biography:document.getElementById("admin-bio").value.trim(),position_title:role},{onConflict:"user_id"});
-      button.disabled=false; status.textContent=result.error ? "Could not save biography: "+result.error.message : "Biography saved.";
-    };
-    document.getElementById("admin-preferences-save").onclick = async () => {
-      const button=document.getElementById("admin-preferences-save"), status=document.getElementById("admin-preferences-status"); button.disabled=true; status.textContent="Saving…";
-      const row={user_id:user.id,position_title:role,preferred_language:document.getElementById("admin-language").value,dashboard_shortcuts:shortcuts.filter(key=>document.querySelector('[data-admin-shortcut="'+key+'"]').checked)};
-      document.querySelectorAll("[data-admin-pref]").forEach(el=>row[el.dataset.adminPref]=el.checked);
-      const result=await supabaseClient.from("admin_profile_settings").upsert(row,{onConflict:"user_id"});
-      button.disabled=false; status.textContent=result.error ? "Could not save preferences: "+result.error.message : "Preferences saved.";
-    };
-    document.getElementById("admin-password-form").onsubmit = async event => {
-      event.preventDefault();
-      const form=event.currentTarget, button=form.querySelector("button[type=submit]"), status=document.getElementById("admin-password-status");
-      const current=document.getElementById("admin-current-password").value, next=document.getElementById("admin-new-password").value, confirm=document.getElementById("admin-confirm-password").value;
-      if(next.length<10 || next!==confirm){status.textContent="Use at least 10 characters and make sure both new passwords match.";return;}
-      button.disabled=true; status.textContent="Verifying current password…";
-      try {
-        const verify=await supabaseClient.auth.signInWithPassword({email:user.email,password:current}); if(verify.error) throw new Error("Current password is incorrect.");
-        const update=await supabaseClient.auth.updateUser({password:next}); if(update.error) throw update.error;
-        form.reset(); status.textContent="Password updated successfully.";
-      } catch(error){status.textContent=error.message || "Password update failed.";}
-      finally{button.disabled=false;}
-    };
-    document.getElementById("admin-mfa-check").onclick = async () => {
-      const status=document.getElementById("admin-security-status"); status.textContent="Checking…";
-      try {
-        if(!supabaseClient.auth.mfa?.listFactors) throw new Error("Two-step verification management is not available in this sign-in configuration.");
-        const result=await supabaseClient.auth.mfa.listFactors(); if(result.error) throw result.error;
-        const factors=result.data?.totp||[]; status.textContent=factors.some(f=>f.status==="verified") ? "Two-step verification is enabled on this account." : "Two-step verification is not currently enabled.";
-      } catch(error){status.textContent=error.message || "Could not check two-step verification.";}
-    };
-    document.getElementById("admin-mfa-enable").onclick = async () => {
-      const status=document.getElementById("admin-security-status"), setup=document.getElementById("admin-mfa-setup"), button=document.getElementById("admin-mfa-enable");
-      button.disabled=true; status.textContent="Preparing secure two-step verification…";
-      try {
-        if(!supabaseClient.auth.mfa?.enroll || !supabaseClient.auth.mfa?.challengeAndVerify) throw new Error("Two-step verification is not available in this sign-in configuration.");
-        const existing=await supabaseClient.auth.mfa.listFactors(); if(existing.error) throw existing.error;
-        if((existing.data?.totp||[]).some(f=>f.status==="verified")){status.textContent="Two-step verification is already enabled.";return;}
-        const enrolled=await supabaseClient.auth.mfa.enroll({factorType:"totp",friendlyName:"RSEEN Administrator"});
-        if(enrolled.error) throw enrolled.error;
-        const factorId=enrolled.data.id, qr=enrolled.data.totp?.qr_code, secret=enrolled.data.totp?.secret;
-        setup.hidden=false; setup.innerHTML="";
-        const instructions=document.createElement("p"); instructions.textContent="Scan this QR code with an authenticator app, then enter the 6-digit code shown by the app.";
-        const image=document.createElement("img"); image.alt="Authenticator setup QR code"; image.style.maxWidth="220px"; image.style.display="block"; image.style.margin="12px auto"; image.src=qr;
-        const secretText=document.createElement("p"); secretText.textContent="Manual setup key: "+secret;
-        const code=document.createElement("input"); code.inputMode="numeric"; code.autocomplete="one-time-code"; code.maxLength=6; code.placeholder="6-digit verification code"; code.setAttribute("aria-label","Authenticator verification code");
-        const verify=document.createElement("button"); verify.type="button"; verify.className="btn btn-primary"; verify.textContent="Verify and Enable";
-        const cancel=document.createElement("button"); cancel.type="button"; cancel.className="btn btn-secondary"; cancel.textContent="Cancel setup";
-        setup.append(instructions,image,secretText,code,verify,cancel);
-        status.textContent="Scan the QR code to continue.";
-        verify.onclick=async()=>{const token=code.value.trim();if(!/^\d{6}$/.test(token)){status.textContent="Enter the 6-digit code from your authenticator app.";return;}verify.disabled=true;const checked=await supabaseClient.auth.mfa.challengeAndVerify({factorId,code:token});verify.disabled=false;if(checked.error){status.textContent="Verification failed: "+checked.error.message;return;}setup.hidden=true;status.textContent="Two-step verification is now enabled for this account.";};
-        cancel.onclick=async()=>{await supabaseClient.auth.mfa.unenroll({factorId});setup.hidden=true;status.textContent="Two-step verification setup cancelled.";};
-      } catch(error){status.textContent=error.message || "Could not set up two-step verification.";}
-      finally{button.disabled=false;}
-    };
-    document.getElementById("admin-global-signout").onclick = async () => {
-      if(!confirm("Sign out this RSEEN account from all devices? You will need to sign in again.")) return;
-      const result=await supabaseClient.auth.signOut({scope:"global"});
-      if(result.error){document.getElementById("admin-security-status").textContent="Could not sign out all devices: "+result.error.message;return;}
-      window.location.reload();
-    };
-    document.getElementById("admin-open-support").onclick = () => {
-      const supportPanel=PORTALS.admin.panels.find(item=>item.id==="complaints");
-      if(supportPanel) selectPanel(supportPanel);
-      else document.getElementById("admin-security-status").textContent="Open Complaints & Support from the administrator menu.";
-    };
+    const section=document.createElement("section");section.className="admin-profile-upgrade";
+    const security=document.createElement("section");security.className="admin-profile-card";
+    const heading=document.createElement("h3");heading.textContent="Account security";const note=document.createElement("p");note.textContent="Keep your administrator password private. Use a strong password and sign out when using a shared device.";
+    const form=document.createElement("form");form.className="admin-profile-security-form";
+    form.innerHTML='<label for="admin-current-password">Current password</label><input id="admin-current-password" type="password" autocomplete="current-password" required><label for="admin-new-password">New password</label><input id="admin-new-password" type="password" minlength="10" autocomplete="new-password" required><label for="admin-confirm-password">Confirm new password</label><input id="admin-confirm-password" type="password" minlength="10" autocomplete="new-password" required><button type="submit" class="btn btn-primary">Update password</button><p id="admin-password-status" role="status"></p>';
+    const actions=document.createElement("div");actions.className="admin-action-row";const signout=document.createElement("button");signout.type="button";signout.className="btn btn-secondary";signout.textContent="Sign out all devices";const status=document.createElement("p");status.setAttribute("role","status");
+    form.onsubmit=async e=>{e.preventDefault();const current=form.querySelector("#admin-current-password").value,next=form.querySelector("#admin-new-password").value,confirm=form.querySelector("#admin-confirm-password").value,feedback=form.querySelector("#admin-password-status"),button=form.querySelector("button[type=submit]");if(next.length<10||next!==confirm){feedback.textContent="Use at least 10 characters and make sure the new passwords match.";return;}button.disabled=true;feedback.textContent="Verifying current password…";try{const verify=await supabaseClient.auth.signInWithPassword({email:user.email,password:current});if(verify.error)throw new Error("Current password is incorrect.");const changed=await supabaseClient.auth.updateUser({password:next});if(changed.error)throw changed.error;form.reset();feedback.textContent="Password updated successfully.";}catch(error){feedback.textContent=error.message||"Password update failed.";}finally{button.disabled=false;}};
+    signout.onclick=async()=>{if(!window.confirm("Sign out this administrator account from all devices?"))return;const result=await supabaseClient.auth.signOut({scope:"global"});if(result.error){status.textContent="Could not sign out: "+result.error.message;return;}window.location.reload();};
+    actions.append(signout);security.append(heading,note,form,actions,status);section.append(security);panelContent.append(section);
   }
 
-  function renderRecoveryForm() {
+  
+
+    function renderRecoveryForm() {
     currentPortal = null;
     userData = null;
     showScreen(dashboardShell);
