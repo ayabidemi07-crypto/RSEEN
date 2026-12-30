@@ -39,7 +39,8 @@
         { id: "assignments", label: "Assignments", title: "Assignments", content: "Generate, review and publish assignments for students." },
         { id: "tests", label: "Tests", title: "Tests", content: "Generate, review and publish class tests for students." },
         { id: "examinations", label: "Examinations", title: "Examinations", content: "Generate, review and publish examinations for students." },
-        { id: "question-bank", label: "Question Bank", title: "Question Bank", content: "Create, review, organise and approve questions for assessments." },
+        { id: "question-bank", label: "Manual Question Bank", title: "Manual Question Bank", content: "Write and manage administrator-created questions separately from AI-generated content." },
+        { id: "ai-settings", label: "AI Settings", title: "AI Settings", content: "Control whether AI generation and AI-generated student assessments are enabled." },
 
         { id: "courses", label: "Courses & Learning Resources", title: "Courses & Learning Resources", content: "Manage course content, study materials and learning resources." },
         { id: "results", label: "Results & Rankings", title: "Results & Rankings", content: "Review scores, approve results, calculate rankings and recognise champions." },
@@ -838,8 +839,47 @@ function addPanelGuidance(panel) {
   }
 
 
+  async function renderAiSettingsPanel() {
+    panelContent.innerHTML="";
+    const intro=document.createElement("p");
+    intro.textContent="Control the AI assessment service for the entire RSEEN platform. This switch affects AI generation and student access to AI-generated assessments only. It does not disable or change the separate Manual Question Bank.";
+    const card=document.createElement("section");card.className="admin-record-card";
+    const title=document.createElement("h3");title.textContent="AI Assessment Service";
+    const state=document.createElement("p");state.setAttribute("role","status");state.textContent="Loading AI settings…";
+    const toggle=document.createElement("button");toggle.type="button";toggle.className="btn btn-primary";toggle.disabled=true;
+    const help=document.createElement("p");help.textContent="ON: authorised admins can generate AI assignments, tests and examinations, and students can access approved AI content. OFF: generation is blocked at the secure backend and AI-generated assessments are hidden from students.";
+    card.append(title,state,toggle,help);panelContent.append(intro,card);
+    const {data:{session}}=await supabaseClient.auth.getSession();
+    if(!session?.user){state.textContent="Sign in with the authorised administrator account.";return;}
+    const read=await supabaseClient.from("system_settings").select("setting_value").eq("setting_key","ai_assessments_enabled").maybeSingle();
+    if(read.error){state.textContent="Could not load AI settings: "+read.error.message;return;}
+    let enabled=read.data ? read.data.setting_value===true || read.data.setting_value==="true" : false;
+    const paint=()=>{state.textContent="AI assessments are currently "+(enabled?"ON":"OFF")+".";
+      state.style.color=enabled?"#16794b":"#b42318";toggle.textContent=enabled?"Turn AI OFF":"Turn AI ON";
+      toggle.className=enabled?"btn btn-secondary":"btn btn-primary";};
+    paint();toggle.disabled=false;
+    toggle.addEventListener("click",async()=>{
+      toggle.disabled=true;state.textContent="Saving AI setting…";
+      const next=!enabled;
+      const saved=await supabaseClient.from("system_settings").upsert({
+        setting_key:"ai_assessments_enabled",setting_value:next,
+        description:"Controls whether RSEEN AI assignment, test and examination generation and student access are enabled.",
+        updated_by:session.user.id,updated_at:new Date().toISOString()
+      },{onConflict:"setting_key"});
+      if(saved.error){state.textContent="Setting was not changed: "+saved.error.message;toggle.disabled=false;return;}
+      enabled=next;paint();toggle.disabled=false;
+    });
+  }
+
   async function renderAiGenerationPanel(activeType = "assignment") {
     panelContent.innerHTML = "";
+    const aiState=await supabaseClient.from("system_settings").select("setting_value").eq("setting_key","ai_assessments_enabled").maybeSingle();
+    const aiEnabled=!aiState.error && aiState.data && (aiState.data.setting_value===true || aiState.data.setting_value==="true");
+    if(!aiEnabled){
+      const notice=document.createElement("section");notice.className="admin-record-card";
+      notice.textContent=aiState.error?"AI settings could not be checked. Generation is blocked until the setting can be verified.":"AI generation is currently OFF. Turn it ON in the AI Settings panel to generate AI content. The Manual Question Bank remains separate and available.";
+      panelContent.append(notice);return;
+    }
     const intro = document.createElement("p");
     intro.textContent = "Manage assignments, tests and examinations together. Choose a section below to generate content with AI and review it before students can access it.";
     panelContent.append(intro);
@@ -961,6 +1001,9 @@ function addPanelGuidance(panel) {
     if(!session?.user){renderMessage("Please sign in to view your learning materials.");return;}
     const profile=await supabaseClient.from("student_profiles").select("class_level,department").eq("user_id",session.user.id).maybeSingle();
     if(profile.error || !profile.data){renderMessage("Your student class information could not be loaded.");return;}
+    const aiEnabled=await supabaseClient.rpc("get_rseen_ai_assessments_enabled");
+    if(aiEnabled.error){renderMessage("AI assessment availability could not be verified. Please try again later.");return;}
+    if(!aiEnabled.data){renderMessage("AI-generated assessments are currently turned off by the RSEEN administrator.");return;}
     const typeMap={assignments:"assignment",tests:"test",examinations:"exam"};
     const kind=typeMap[panelId];
     const activeSession=await supabaseClient.from("monthly_sessions").select("id,title").eq("status","active").maybeSingle();
@@ -1048,6 +1091,8 @@ function addPanelGuidance(panel) {
           });
           card.append(actions,status);panelContent.append(card);
         });
+      } else if (panel.id === "ai-settings") {
+        await renderAiSettingsPanel();
       } else if (["assignments","tests","examinations"].includes(panel.id)) {
         const typeByPanel={assignments:"assignment",tests:"test",examinations:"exam"};
         await renderAiGenerationPanel(typeByPanel[panel.id]);
