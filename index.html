@@ -12,27 +12,35 @@
 <div id="app">
 <!-- Home Screen -->
 <section id="home-screen" class="home-screen" tabindex="-1">
-<div class="home-container">
-<header class="home-header">
-<h1 class="home-title">RSEEN</h1>
-<p class="home-subtitle">Rulconder Student Educational Examination Nation</p>
-<p class="home-description">Student learning and assessment platform for JSS1-SSS3</p>
+<div class="welcome-wrap">
+<header class="welcome-nav">
+  <a class="brand-lockup" href="#home-screen" aria-label="RSEEN home"><img src="assets/rseen-logo.svg" alt="RSEEN logo"><span><strong>RSEEN</strong><small>Learn • Grow • Excel</small></span></a>
+  <span class="nav-tag">A brighter path to learning</span>
 </header>
-<div class="portal-buttons">
-<button id="student-portal-btn" class="portal-btn student-btn" type="button">
-<span class="btn-icon">🎓</span>
-<span class="btn-text">Student Portal</span>
-<span class="btn-description">Access your learning dashboard</span>
-</button>
-<button id="admin-portal-btn" class="portal-btn admin-btn" type="button">
-<span class="btn-icon">⚙️</span>
-<span class="btn-text">Admin Portal</span>
-<span class="btn-description">Manage platform and users</span>
-</button>
+<div class="welcome-hero">
+  <div class="welcome-copy">
+    <span class="eyebrow"><span class="live-dot"></span> YOUR LEARNING JOURNEY STARTS HERE</span>
+    <h1>Dream big.<br><em>Learn boldly.</em><br>Achieve more.</h1>
+    <p class="welcome-lead">A smarter learning and assessment community helping Nigerian students build confidence, improve performance and prepare for the future.</p>
+    <div class="portal-buttons">
+      <button id="student-portal-btn" class="portal-btn student-btn" type="button"><span class="btn-text">Enter Student Portal <span aria-hidden="true">→</span></span><span class="btn-description">Learn, practise and track your progress</span></button>
+      <button id="admin-portal-btn" class="portal-btn admin-btn" type="button"><span class="btn-text">Admin Portal <span aria-hidden="true">→</span></span><span class="btn-description">Platform administration preview</span></button>
+    </div>
+    <div class="welcome-proof"><span>✓ JSS 1 – SSS 3</span><span>✓ Learn at your pace</span><span>✓ Prepare with purpose</span></div>
+  </div>
+  <div class="welcome-art">
+    <div class="art-glow"></div><img class="classroom-image" src="assets/classroom-illustration.svg" alt="Nigerian school students learning together in a classroom">
+    <div class="floating-note note-top"><span class="note-icon">✦</span><span><strong>Keep learning</strong><small>Your future is worth it</small></span></div>
+    <div class="floating-note note-bottom"><span class="note-icon">✓</span><span><strong>Every step counts</strong><small>Progress starts today</small></span></div>
+  </div>
 </div>
-<div class="home-notice">
-<p><strong>Note:</strong> Student dashboard is currently a public preview. Personal profiles and administrator tools require secure sign-in; other learning panels are being connected.</p>
+<div class="welcome-bottom">
+  <div><strong>One community.</strong><span>Many opportunities to shine.</span></div>
+  <div class="welcome-stat"><strong>17</strong><span>Student learning areas</span></div>
+  <div class="welcome-stat"><strong>25</strong><span>Admin management areas</span></div>
+  <div class="welcome-stat"><strong>∞</strong><span>Room to grow</span></div>
 </div>
+<p class="home-notice"><strong>Preview notice:</strong> Student and administrator dashboards are currently public previews. Personal records and management actions remain unavailable until secure access and backend features are completed.</p>
 </div>
 </section>
 
@@ -89,7 +97,7 @@
 <span class="hamburger-icon">☰</span>
 <span class="panels-text">Panels</span>
 </button>
-<h2 id="sidebar-portal" class="portal-title"></h2>
+<div class="dashboard-brand"><img src="assets/rseen-logo.svg" alt="RSEEN"><h2 id="sidebar-portal" class="portal-title"></h2></div>
 <div class="header-actions">
 <span id="user-email" class="user-email"></span>
 <button id="signout-btn" class="back-home-btn" type="button">
