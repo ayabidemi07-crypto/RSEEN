@@ -46,8 +46,6 @@
         { id: "courses", label: "Courses & Learning Resources", title: "Courses & Learning Resources", content: "Manage course content, study materials and learning resources." },
         { id: "results", label: "Results & Rankings", title: "Results & Rankings", content: "Review category marks, approve overall monthly scores, calculate rankings and recognise champions." },
         { id: "assessment-rules", label: "Assessment Rules & Marking", title: "Assessment Rules & Marking", content: "Review the fixed monthly assessment weights, eight-subject activity requirement, calculation formula and monthly deadline." },
-        { id: "rewards", label: "Rewards & Payouts", title: "Rewards & Payouts", content: "Manage student awards, reward eligibility and payout records." },
-        { id: "scholarships", label: "Scholarships", title: "Scholarships", content: "Manage scholarship opportunities, applications and award decisions." },
         { id: "certificates", label: "Certificates", title: "Certificates", content: "Review eligibility, issue certificates and manage verification." },
         { id: "subscription", label: "Payments & Subscriptions", title: "Payments & Subscriptions", content: "Review monthly fees, payment evidence and payment decisions." },
         { id: "sessions", label: "Monthly Sessions", title: "Monthly Sessions", content: "Create and manage the monthly academic cycle and deadlines." },
