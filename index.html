@@ -6,6 +6,7 @@
 &lt;meta name="description" content="RSEEN - Rulconder Student Educational Examination Nation. Student learning and assessment platform for JSS1-SSS3."&gt;
 &lt;title&gt;RSEEN - Student Educational Examination Platform&lt;/title&gt;
 &lt;link rel="stylesheet" href="styles.css"&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"&gt;&lt;/script&gt;
 &lt;/head&gt;
 &lt;body&gt;
 &lt;div id="app"&gt;
@@ -30,8 +31,82 @@
 &lt;/button&gt;
 &lt;/div&gt;
 &lt;div class="home-notice"&gt;
-&lt;p&gt;&lt;strong&gt;Note:&lt;/strong&gt; This is a front-end portal shell. Backend integration with Supabase is pending. Some features may not be fully functional until backend services are connected.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Note:&lt;/strong&gt; Student authentication and My Profile are connected to Supabase. Other panels are not yet implemented and remain placeholders.&lt;/p&gt;
 &lt;/div&gt;
+&lt;/div&gt;
+&lt;/section&gt;
+
+&lt;!-- Student Authentication Screen --&gt;
+&lt;section id="student-auth-screen" class="auth-screen" hidden&gt;
+&lt;div class="auth-container"&gt;
+&lt;header class="auth-header"&gt;
+&lt;h2 class="auth-title"&gt;Student Portal Sign In&lt;/h2&gt;
+&lt;p class="auth-subtitle"&gt;Sign in with your registered email and password, or create a new student account.&lt;/p&gt;
+&lt;/header&gt;
+&lt;div class="auth-tabs" role="tablist" aria-label="Authentication mode"&gt;
+&lt;button id="auth-tab-signin" class="auth-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="student-signin-form"&gt;Sign In&lt;/button&gt;
+&lt;button id="auth-tab-signup" class="auth-tab" type="button" role="tab" aria-selected="false" aria-controls="student-signup-form"&gt;Sign Up&lt;/button&gt;
+&lt;/div&gt;
+&lt;div id="auth-status" class="auth-status" role="status" aria-live="polite" hidden&gt;&lt;/div&gt;
+&lt;form id="student-signin-form" class="auth-form" novalidate&gt;
+&lt;div class="form-field"&gt;
+&lt;label for="signin-email"&gt;Email address&lt;/label&gt;
+&lt;input id="signin-email" name="email" type="email" autocomplete="email" required&gt;
+&lt;/div&gt;
+&lt;div class="form-field"&gt;
+&lt;label for="signin-password"&gt;Password&lt;/label&gt;
+&lt;input id="signin-password" name="password" type="password" autocomplete="current-password" required&gt;
+&lt;/div&gt;
+&lt;button id="signin-submit-btn" class="btn btn-primary" type="submit"&gt;Sign In&lt;/button&gt;
+&lt;p id="signin-error" class="form-error" role="alert" hidden&gt;&lt;/p&gt;
+&lt;/form&gt;
+&lt;form id="student-signup-form" class="auth-form" novalidate hidden&gt;
+&lt;div class="form-field"&gt;
+&lt;label for="signup-fullname"&gt;Full name&lt;/label&gt;
+&lt;input id="signup-fullname" name="full_name" type="text" autocomplete="name" required&gt;
+&lt;/div&gt;
+&lt;div class="form-field"&gt;
+&lt;label for="signup-email"&gt;Email address&lt;/label&gt;
+&lt;input id="signup-email" name="email" type="email" autocomplete="email" required&gt;
+&lt;/div&gt;
+&lt;div class="form-field"&gt;
+&lt;label for="signup-password"&gt;Password&lt;/label&gt;
+&lt;input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="6" required&gt;
+&lt;/div&gt;
+&lt;button id="signup-submit-btn" class="btn btn-primary" type="submit"&gt;Create Account&lt;/button&gt;
+&lt;p id="signup-error" class="form-error" role="alert" hidden&gt;&lt;/p&gt;
+&lt;p class="auth-hint"&gt;If Supabase does not return an active session after sign-up, your account requires email verification. Check your inbox and confirm your email address before signing in.&lt;/p&gt;
+&lt;/form&gt;
+&lt;button id="student-auth-back-btn" class="btn btn-ghost" type="button"&gt;← Back to Home&lt;/button&gt;
+&lt;/div&gt;
+&lt;/section&gt;
+
+&lt;!-- Admin Authentication Screen --&gt;
+&lt;section id="admin-auth-screen" class="auth-screen" hidden&gt;
+&lt;div class="auth-container"&gt;
+&lt;header class="auth-header"&gt;
+&lt;h2 class="auth-title"&gt;Administrator Portal&lt;/h2&gt;
+&lt;p class="auth-subtitle"&gt;Administrators must sign in with Google. Access is granted only after approval by the RSEEN admin verification service.&lt;/p&gt;
+&lt;/header&gt;
+&lt;div id="admin-auth-status" class="auth-status" role="status" aria-live="polite" hidden&gt;&lt;/div&gt;
+&lt;button id="admin-google-btn" class="btn btn-google" type="button"&gt;
+&lt;span class="google-icon" aria-hidden="true"&gt;G&lt;/span&gt;
+&lt;span&gt;Continue with Google&lt;/span&gt;
+&lt;/button&gt;
+&lt;p id="admin-auth-error" class="form-error" role="alert" hidden&gt;&lt;/p&gt;
+&lt;button id="admin-auth-back-btn" class="btn btn-ghost" type="button"&gt;← Back to Home&lt;/button&gt;
+&lt;/div&gt;
+&lt;/section&gt;
+
+&lt;!-- Access Denied Screen --&gt;
+&lt;section id="access-denied-screen" class="auth-screen" hidden&gt;
+&lt;div class="auth-container"&gt;
+&lt;header class="auth-header"&gt;
+&lt;h2 class="auth-title"&gt;Access Denied&lt;/h2&gt;
+&lt;p class="auth-subtitle"&gt;Your account is not approved for administrator access. Sign out has been completed for your safety.&lt;/p&gt;
+&lt;/header&gt;
+&lt;p id="access-denied-message" class="form-error" role="alert"&gt;&lt;/p&gt;
+&lt;button id="access-denied-back-btn" class="btn btn-ghost" type="button"&gt;← Back to Home&lt;/button&gt;
 &lt;/div&gt;
 &lt;/section&gt;
 
@@ -43,10 +118,17 @@
 &lt;span class="panels-text"&gt;Panels&lt;/span&gt;
 &lt;/button&gt;
 &lt;h2 id="sidebar-portal" class="portal-title"&gt;&lt;/h2&gt;
+&lt;div class="header-actions"&gt;
+&lt;span id="user-email" class="user-email"&gt;&lt;/span&gt;
+&lt;button id="signout-btn" class="back-home-btn" type="button"&gt;
+&lt;span class="back-icon"&gt;⎋&lt;/span&gt;
+&lt;span class="back-text"&gt;Sign Out&lt;/span&gt;
+&lt;/button&gt;
 &lt;button id="back-home-btn" class="back-home-btn" type="button"&gt;
 &lt;span class="back-icon"&gt;←&lt;/span&gt;
 &lt;span class="back-text"&gt;Back to Home&lt;/span&gt;
 &lt;/button&gt;
+&lt;/div&gt;
 &lt;/header&gt;
 
 &lt;div class="dashboard-content"&gt;
@@ -62,7 +144,7 @@
 &lt;!-- Navigation items will be populated by app.js --&gt;
 &lt;/nav&gt;
 &lt;div class="sidebar-footer"&gt;
-&lt;p class="sidebar-notice"&gt;Backend integration pending for all panels&lt;/p&gt;
+&lt;p class="sidebar-notice"&gt;My Profile is live. Other panels are not yet implemented.&lt;/p&gt;
 &lt;/div&gt;
 &lt;/aside&gt;
 
@@ -82,7 +164,7 @@
 
 &lt;footer class="dashboard-footer"&gt;
 &lt;p&gt;&amp;copy; &lt;span id="footer-year"&gt;&lt;/span&gt; RSEEN - Rulconder Student Educational Examination Nation&lt;/p&gt;
-&lt;p class="footer-notice"&gt;Front-end portal shell. Backend services not yet connected.&lt;/p&gt;
+&lt;p class="footer-notice"&gt;Student authentication and profile connected to Supabase. Remaining panels are placeholders.&lt;/p&gt;
 &lt;/footer&gt;
 &lt;/section&gt;
 &lt;/div&gt;
