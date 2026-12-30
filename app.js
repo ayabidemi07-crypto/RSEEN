@@ -1107,6 +1107,29 @@ function addPanelGuidance(panel) {
       sessionStorage.removeItem(DEMO_SESSION_KEY);
       showScreen(homeScreen);
     });
+    const logoutButton = document.getElementById('logout-btn');
+    if (logoutButton) logoutButton.onclick = async () => {
+      logoutButton.disabled = true;
+      logoutButton.textContent = 'Signing out…';
+      try {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) throw error;
+        sessionStorage.removeItem(DEMO_SESSION_KEY);
+        currentPortal = null;
+        userData = null;
+        const sidebar = document.getElementById('sidebar');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        if (sidebar) sidebar.classList.remove('is-open');
+        if (backdrop) backdrop.hidden = true;
+        showScreen(homeScreen);
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch (error) {
+        renderMessage(error.message || 'Unable to sign out. Please try again.');
+      } finally {
+        logoutButton.disabled = false;
+        logoutButton.textContent = '↪ Logout';
+      }
+    };
 
     const panelsBtn = document.getElementById('panels-btn');
     if (panelsBtn) {
