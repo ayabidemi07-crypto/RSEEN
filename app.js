@@ -219,11 +219,14 @@
         if (!paid.data || !paid.data.length) { status.textContent = "Payment confirmation is required."; return; }
         button.disabled = true; status.textContent = "Saving…";
         try {
-          const del = await supabaseClient.from("subject_selections").delete().eq("student_id",user.id).eq("session_id",active.id);
-          if (del.error) throw del.error;
-          const rows = ids.map(id => ({student_id:user.id,session_id:active.id,subject_offering_id:id}));
-          const ins = await supabaseClient.from("subject_selections").insert(rows);
-          if (ins.error) throw ins.error;
+          const savedResult = await supabaseClient.rpc("save_rseen_subject_selections", {
+            p_session_id: active.id,
+            p_subject_offering_ids: ids
+          });
+          if (savedResult.error) throw savedResult.error;
+          if (!savedResult.data?.success || savedResult.data?.selected_count !== 9) {
+            throw new Error(savedResult.data?.error || "The server did not confirm all nine subject selections.");
+          }
           status.textContent = "Your 9 subjects have been saved.";
           await renderSubjectSelectionPanel();
         } catch (err) { status.textContent = err.message || "Unable to save subjects."; button.disabled = false; }
@@ -439,12 +442,8 @@
         <form id="profile-form" class="auth-form">
           <div class="form-field"><label for="p-fullname">Full Name</label><input id="p-fullname" name="full_name" value="${safe(profile.full_name || user.user_metadata?.full_name || "")}" required maxlength="120"></div>
           <div class="form-field"><label for="p-phone">Phone Number</label><input id="p-phone" name="phone" type="tel" value="${safe(profile.phone || "")}" maxlength="30"></div>
-          <div class="form-field"><label for="p-class">Class Level</label><select id="p-class" name="class_level" required>
-            ${["JSS 1","JSS 2","JSS 3","SSS 1","SSS 2","SSS 3"].map(c => `<option value="${c}" ${student.class_level === c ? "selected" : ""}>${c}</option>`).join("")}
-          </select></div>
-          <div class="form-field"><label for="p-dept">Department</label><select id="p-dept" name="department">
-            ${["Not applicable","Arts","Commercial","Science"].map(d => `<option value="${d}" ${(student.department || "Not applicable") === d ? "selected" : ""}>${d}</option>`).join("")}
-          </select></div>
+          <div class="form-field"><label>Class Level</label><input value="${safe(student.class_level || "Not assigned")}" readonly></div>
+          <div class="form-field"><label>Department</label><input value="${safe(student.department || "Not applicable")}" readonly></div>
           <div class="form-field"><label for="p-school">School Name</label><input id="p-school" name="school_name" value="${safe(student.school_name || "")}" maxlength="160"></div>
           <button type="submit" class="btn btn-primary">Save Profile</button>
           <p id="profile-status" role="status" aria-live="polite" hidden></p>
@@ -463,12 +462,9 @@
             phone: values.phone.trim() || null
           }).eq("id", user.id);
           if (profileError) throw profileError;
-          const { error: studentError } = await supabaseClient.from("student_profiles").upsert({
-            user_id: user.id,
-            class_level: values.class_level,
-            department: values.department === "Not applicable" ? null : values.department,
+          const { error: studentError } = await supabaseClient.from("student_profiles").update({
             school_name: values.school_name.trim() || null
-          }, { onConflict: "user_id" });
+          }).eq("user_id", user.id);
           if (studentError) throw studentError;
           status.textContent = "Your profile has been saved.";
           status.style.color = "green";
