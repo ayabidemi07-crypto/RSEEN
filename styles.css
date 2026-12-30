@@ -1569,3 +1569,101 @@ body{overflow-x:hidden}
  .leadership-public-section,.welcome-journey,.exam-section{margin:0!important;border-radius:0!important}
  .welcome-bottom{padding:12px 10px!important}
 }
+
+
+/* RSEEN unified WHITE + GREEN brand theme across every public and signed-in screen */
+:root{
+ --rseen-navy:#075b39!important;
+ --rseen-gold:#16834b!important;
+ --rseen-paper:#f5faf6!important;
+ --rseen-ink:#173b2b!important;
+ --rseen-card:#ffffff!important;
+ --rseen-line:#dcebe0!important;
+ --rseen-muted:#607568!important;
+ --rseen-soft:#edf6ef!important;
+ --rseen-gold-soft:#e7f3e9!important;
+ --ng-green:#087a45;
+ --ng-green-dark:#075b39;
+ --ng-navy:#075b39;
+}
+html,body{background:#f5faf6!important;color:#173b2b}
+body{accent-color:#087a45}
+.home-screen,.welcome-wrap,.leadership-dashboard-screen,.dashboard-shell,
+.dashboard-content,.main-content,.panel-content{background:#f5faf6!important;color:#173b2b}
+.dashboard-header,.welcome-nav,.leadership-dashboard-header,.sidebar,
+.sidebar-header,.dashboard-footer,.welcome-bottom,.profile-summary,
+.admin-record-card,.panel-guidance,.panel-guidance-tip,.exam-card,
+.journey-step,.floating-note,.portal-btn,.auth-container,.auth-card{
+ background:#fff!important;color:#173b2b!important;border-color:#dcebe0!important;
+}
+.sidebar{border-right:1px solid #dcebe0!important}
+.sidebar-footer,.sidebar-backdrop{background:#edf6ef!important}
+.sidebar-title,.brand-lockup small,.user-email,.sidebar-notice,.footer-notice,
+.install-help,.panel-guidance>p,.panel-guidance-tip span,.content-header p{
+ color:#607568!important;
+}
+.dashboard-brand,.portal-title,.panel-title,.content-header h1,.content-header h2,
+.welcome-copy h1,.welcome-lead,.leadership-public-heading h2,
+.journey-heading h2,.exam-card h3,.welcome-bottom strong{
+ color:#075b39!important;
+}
+.welcome-links a,.nav-item,.panels-btn,.btn-secondary,.btn-ghost,
+.back-home-btn,.leadership-back-btn{
+ color:#075b39!important;
+}
+.nav-item:hover,.nav-item.is-active,.welcome-links a:hover,
+.welcome-links a.is-current,.panels-btn:hover,.btn-secondary:hover{
+ background:#e7f3e9!important;color:#075b39!important;border-color:#b9d9c2!important;
+}
+button,.btn-primary,.install-app-btn,.logout-btn,.leadership-launch-btn,
+.leadership-public-section button,.exam-card button,.welcome-register,
+.welcome-login,.portal-btn.student-btn,.portal-btn.workspace-btn,
+.portal-btn.admin-btn,.portal-btn.leaders-btn{
+ background:#087a45!important;border-color:#087a45!important;color:#fff!important;
+}
+button:hover,.btn-primary:hover,.install-app-btn:hover,.logout-btn:hover,
+.leadership-launch-btn:hover,.exam-card button:hover{
+ background:#075b39!important;border-color:#075b39!important;
+}
+input,select,textarea,.form-field input,.form-field select,.form-field textarea{
+ background:#fff!important;color:#173b2b!important;border-color:#cfe2d4!important;
+}
+input:focus,select:focus,textarea:focus,.form-field input:focus,
+.form-field select:focus,.form-field textarea:focus{
+ border-color:#16834b!important;box-shadow:0 0 0 3px rgba(22,131,75,.12)!important;outline:none!important;
+}
+.panel-content table,.panel-content th,.panel-content td{
+ border-color:#dcebe0!important;
+}
+.panel-content th{background:#edf6ef!important;color:#075b39!important}
+.panel-content tr:nth-child(even){background:#f7fbf8!important}
+.panel-guidance{background:linear-gradient(120deg,#fff 0%,#f1f8f2 100%)!important;border-color:#dcebe0!important}
+.panel-guidance-kicker,.panel-guidance-tip strong{color:#087a45!important}
+.panel-guidance-tip{border-left-color:#16834b!important;background:#f3f9f4!important}
+.step-number,.step-symbol,.welcome-stat strong,.note-icon{
+ background:#e7f3e9!important;color:#087a45!important;
+}
+.welcome-benefits{background:#075b39!important;color:#fff!important;border-color:#075b39!important}
+.welcome-benefits strong{background:#fff!important;color:#075b39!important}
+.welcome-bottom,.home-notice,.sidebar-footer,.dashboard-footer{
+ background:#fff!important;border-color:#dcebe0!important;
+}
+.exam-section-heading{background:#075b39!important;color:#fff!important}
+.exam-section-heading h2,.exam-section-heading a{color:#fff!important}
+.exam-section-heading a{background:#16834b!important}
+.exam-seal{background:#edf6ef!important;color:#075b39!important}
+.welcome-actions .welcome-register,.welcome-actions .welcome-login{
+ background:#087a45!important;color:#fff!important;border-color:#087a45!important;
+}
+.hero-start-btn{background:#087a45!important;color:#fff!important;border-color:#087a45!important;box-shadow:0 4px 0 #075b39!important}
+.hero-watch-btn{background:#fff!important;color:#075b39!important;border-color:#fff!important}
+.welcome-admin-access .admin-login-btn{background:#fff!important;color:#075b39!important;border-color:#cfe2d4!important}
+.welcome-admin-access .admin-login-btn:hover,
+.welcome-admin-access .admin-login-btn:focus-visible{background:#e7f3e9!important;color:#075b39!important}
+.welcome-bottom>div:first-child strong,.welcome-stat strong{color:#087a45!important}
+a{color:#087a45}
+a:hover{color:#075b39}
+@media(max-width:760px){
+ .main-content{background:#f5faf6!important}
+ .dashboard-header,.sidebar{background:#fff!important}
+}
