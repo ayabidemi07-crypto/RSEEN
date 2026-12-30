@@ -839,6 +839,101 @@ function addPanelGuidance(panel) {
   }
 
 
+  async function renderManualQuestionBankPanel() {
+    panelContent.innerHTML="";
+    const intro=document.createElement("p");
+    intro.textContent="Create questions manually without using AI. Manual questions are stored separately from AI-generated assignments, tests and examinations. New questions remain unapproved until an administrator reviews them.";
+    const form=document.createElement("form");form.className="auth-form admin-record-card";
+    const status=document.createElement("p");status.setAttribute("role","status");
+    const field=(labelText,type="text",required=true)=>{
+      const wrap=document.createElement("div");wrap.className="form-field";
+      const label=document.createElement("label");label.textContent=labelText;
+      const input=document.createElement(type==="textarea"?"textarea":"input");
+      if(type!=="textarea")input.type=type;
+      input.required=required;input.style.width="100%";wrap.append(label,input);form.append(wrap);return input;
+    };
+    const selectField=(labelText,options)=>{
+      const wrap=document.createElement("div");wrap.className="form-field";
+      const label=document.createElement("label");label.textContent=labelText;
+      const select=document.createElement("select");select.required=true;select.style.width="100%";
+      options.forEach(([value,labelText])=>{const option=document.createElement("option");option.value=value;option.textContent=labelText;select.append(option);});
+      wrap.append(label,select);form.append(wrap);return select;
+    };
+    const sessionSelect=selectField("Monthly session",[]);
+    const offeringSelect=selectField("Class and subject",[]);
+    const activity=selectField("Assessment category",[["assignment","Assignment"],["test","Test"],["examination","Examination"]]);
+    const questionType=selectField("Question format",[["multiple_choice","Multiple choice"],["short_answer","Short answer"],["essay","Essay"]]);
+    const question=field("Question text","textarea");
+    const optionFields=["Option A","Option B","Option C","Option D"].map(label=>field(label,"text",false));
+    const answer=field("Correct answer / marking guide","textarea");
+    const explanation=field("Explanation (optional)","textarea",false);
+    const difficulty=selectField("Difficulty",[["easy","Easy"],["medium","Medium"],["hard","Hard"]]);
+    const marks=field("Marks","number");marks.min="1";marks.value="1";
+    const submit=document.createElement("button");submit.type="submit";submit.className="btn btn-primary";submit.textContent="Save Manual Question";
+    form.append(submit,status);
+    const optionWraps=optionFields.map(x=>x.parentElement);
+    const updateOptions=()=>{optionWraps.forEach(w=>w.hidden=questionType.value!=="multiple_choice");};
+    questionType.addEventListener("change",updateOptions);updateOptions();
+    panelContent.append(intro,form);
+    const [sessions,offerings]=await Promise.all([
+      supabaseClient.from("monthly_sessions").select("id,title,status").order("starts_on",{ascending:false}).limit(30),
+      supabaseClient.from("subject_offerings").select("id,class_level,department,session_id,subjects(name)").eq("is_active",true).limit(500)
+    ]);
+    if(sessions.error||offerings.error){status.textContent="Could not load sessions or subjects: "+(sessions.error||offerings.error).message;return;}
+    (sessions.data||[]).forEach(row=>{const o=document.createElement("option");o.value=row.id;o.textContent=row.title+(row.status==="active"?" (Active)":"");sessionSelect.append(o);});
+    const refreshOfferings=()=>{
+      offeringSelect.innerHTML="";
+      const rows=(offerings.data||[]).filter(row=>row.session_id===sessionSelect.value);
+      rows.forEach(row=>{const o=document.createElement("option");o.value=row.id;o.textContent=row.class_level+(row.department?" • "+row.department:"")+" • "+(row.subjects?.name||"Subject");offeringSelect.append(o);});
+      if(!rows.length){const o=document.createElement("option");o.value="";o.textContent="No active subject offerings in this session";offeringSelect.append(o);}
+    };
+    sessionSelect.addEventListener("change",refreshOfferings);refreshOfferings();
+    submit.disabled=!sessionSelect.value||!offeringSelect.value;
+    sessionSelect.addEventListener("change",()=>{submit.disabled=!sessionSelect.value||!offeringSelect.value;});
+    offeringSelect.addEventListener("change",()=>{submit.disabled=!sessionSelect.value||!offeringSelect.value;});
+    form.addEventListener("submit",async event=>{
+      event.preventDefault();submit.disabled=true;status.textContent="Saving manual question…";
+      const choices=questionType.value==="multiple_choice"?optionFields.map(x=>x.value.trim()):[];
+      if(questionType.value==="multiple_choice"&&choices.some(x=>!x)){status.textContent="Enter all four multiple-choice options.";submit.disabled=false;return;}
+      const {data:{session}}=await supabaseClient.auth.getSession();
+      const saved=await supabaseClient.from("question_bank_items").insert({
+        session_id:sessionSelect.value,subject_offering_id:offeringSelect.value,activity_type:activity.value,
+        question_text:question.value.trim(),question_type:questionType.value,options:choices,
+        answer_key:{answer:answer.value.trim()},explanation:explanation.value.trim()||null,
+        difficulty:difficulty.value,marks:Number(marks.value),is_approved:false,is_active:true,
+        created_by:session?.user?.id||null
+      });
+      if(saved.error){status.textContent="Question not saved: "+saved.error.message;submit.disabled=false;return;}
+      status.textContent="Manual question saved as Pending Approval. It has not been mixed with AI content.";
+      question.value="";optionFields.forEach(x=>x.value="");answer.value="";explanation.value="";
+      submit.disabled=false;await loadManualQuestionQueue();
+    });
+    const queueTitle=document.createElement("h3");queueTitle.textContent="Manual questions — review and approval";panelContent.append(queueTitle);
+    await loadManualQuestionQueue();
+  }
+
+  async function loadManualQuestionQueue(){
+    const old=panelContent.querySelector("#manual-question-queue");if(old)old.remove();
+    const queue=document.createElement("div");queue.id="manual-question-queue";
+    const result=await supabaseClient.from("question_bank_items")
+      .select("id,question_text,activity_type,question_type,difficulty,marks,is_approved,is_active,created_at")
+      .order("created_at",{ascending:false}).limit(100);
+    if(result.error){const p=document.createElement("p");p.textContent="Could not load manual questions: "+result.error.message;queue.append(p);panelContent.append(queue);return;}
+    if(!result.data?.length){const p=document.createElement("p");p.textContent="No manually added questions yet.";queue.append(p);}
+    (result.data||[]).forEach(item=>{
+      const card=document.createElement("section");card.className="admin-record-card";
+      const q=document.createElement("p");q.textContent=item.question_text;card.append(q);
+      const meta=document.createElement("p");meta.textContent=item.activity_type.toUpperCase()+" • "+item.question_type.replace("_"," ")+" • "+item.difficulty+" • "+item.marks+" mark(s) • "+(item.is_approved?"Approved":"Pending approval");card.append(meta);
+      const actions=document.createElement("div");actions.className="admin-action-row";
+      const approve=document.createElement("button");approve.type="button";approve.className="btn btn-secondary";approve.textContent=item.is_approved?"Revoke approval":"Approve";
+      approve.onclick=async()=>{approve.disabled=true;const {data:{session}}=await supabaseClient.auth.getSession();const update=await supabaseClient.from("question_bank_items").update({is_approved:!item.is_approved,reviewed_by:session?.user?.id||null,reviewed_at:new Date().toISOString()}).eq("id",item.id);if(update.error){meta.textContent="Approval update failed: "+update.error.message;approve.disabled=false;}else await loadManualQuestionQueue();};
+      const active=document.createElement("button");active.type="button";active.className="btn btn-secondary";active.textContent=item.is_active?"Deactivate":"Reactivate";
+      active.onclick=async()=>{active.disabled=true;const update=await supabaseClient.from("question_bank_items").update({is_active:!item.is_active}).eq("id",item.id);if(update.error){meta.textContent="Status update failed: "+update.error.message;active.disabled=false;}else await loadManualQuestionQueue();};
+      actions.append(approve,active);card.append(actions);queue.append(card);
+    });
+    panelContent.append(queue);
+  }
+
   async function renderAiSettingsPanel() {
     panelContent.innerHTML="";
     const intro=document.createElement("p");
@@ -1093,6 +1188,8 @@ function addPanelGuidance(panel) {
         });
       } else if (panel.id === "ai-settings") {
         await renderAiSettingsPanel();
+      } else if (panel.id === "question-bank") {
+        await renderManualQuestionBankPanel();
       } else if (["assignments","tests","examinations"].includes(panel.id)) {
         const typeByPanel={assignments:"assignment",tests:"test",examinations:"exam"};
         await renderAiGenerationPanel(typeByPanel[panel.id]);
