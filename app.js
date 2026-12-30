@@ -1093,21 +1093,21 @@ function addPanelGuidance(panel) {
     copy.className = "overview-hero-copy";
     const eyebrow = document.createElement("span");
     eyebrow.className = "overview-eyebrow";
-    eyebrow.textContent = isAdmin ? "RSEEN • ADMINISTRATOR COMMAND CENTRE" : "YOUR LEARNING SPACE";
+    eyebrow.textContent = isAdmin ? "RSEEN • ADMINISTRATOR WORKSPACE" : "YOUR LEARNING SPACE";
     const heading = document.createElement("h2");
-    heading.textContent = isAdmin ? "Lead with clarity. Build with purpose." : "Welcome to your learning journey.";
+    heading.textContent = isAdmin ? "Welcome to your command centre." : "Welcome to your learning journey.";
     const description = document.createElement("p");
     description.textContent = isAdmin
-      ? "Welcome to your RSEEN control room. Keep students supported, learning on track and every important decision moving forward."
+      ? "A clear view of your students, payments, academic sessions and daily operations — everything you need to guide RSEEN with confidence."
       : "Your learning progress, monthly activity and academic information in one clear place. Take your next step with confidence.";
     const status = document.createElement("span");
     status.className = "overview-live-status";
-    status.textContent = isAdmin ? "● Protected administrator session" : "● Secure account connected";
+    status.textContent = isAdmin ? "SECURE ADMINISTRATOR SESSION" : "● Secure account connected";
     copy.append(eyebrow, heading, description, status);
     const mark = document.createElement("div");
     mark.className = "overview-hero-mark";
     mark.setAttribute("aria-hidden", "true");
-    mark.textContent = isAdmin ? "✦" : "✧";
+    mark.textContent = isAdmin ? "R" : "✧";
     hero.append(copy, mark);
     root.appendChild(hero);
 
@@ -1218,10 +1218,10 @@ function addPanelGuidance(panel) {
     focusKicker.className = "overview-section-kicker";
     focusKicker.textContent = isAdmin ? "ADMINISTRATOR PRIORITIES" : "YOUR NEXT STEPS";
     const focusTitle = document.createElement("h3");
-    focusTitle.textContent = isAdmin ? "Keep the platform moving" : "Make progress this month";
+    focusTitle.textContent = isAdmin ? "Your next important steps" : "Make progress this month";
     const focusText = document.createElement("p");
     focusText.textContent = isAdmin
-      ? "Review pending payments, manage the monthly session, and keep learning activities and student services up to date."
+      ? "Take action on the items that need attention, then move quickly to the RSEEN tools you use most."
       : "Confirm your monthly payment, select your eight subjects when enrolment opens, and complete your assignments, tests and examinations before the monthly deadline.";
     const actionRow = document.createElement("div");
     actionRow.className = "overview-action-row";
@@ -1247,7 +1247,7 @@ function addPanelGuidance(panel) {
     sideKicker.className = "overview-section-kicker";
     sideKicker.textContent = isAdmin ? "PLATFORM SNAPSHOT" : "MONTHLY CHECK-IN";
     const sideTitle = document.createElement("h3");
-    sideTitle.textContent = isAdmin ? "Your operating checklist" : "Stay on track";
+    sideTitle.textContent = isAdmin ? "Platform health at a glance" : "Stay on track";
     const checklist = document.createElement("ul");
     checklist.className = "overview-checklist";
     const items = isAdmin
@@ -1294,7 +1294,7 @@ function addPanelGuidance(panel) {
     section.className="admin-overview-operations";
     const header=document.createElement("div");
     header.className="admin-overview-operations-head";
-    const title=document.createElement("h3");title.textContent="Operations & attention centre";
+    const title=document.createElement("h3");title.textContent="Administrator action centre";
     const refresh=document.createElement("button");refresh.type="button";refresh.className="btn btn-secondary";refresh.textContent="Refresh";
     header.append(title,refresh);
     const grid=document.createElement("div");grid.className="admin-operations-grid";
