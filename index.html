@@ -44,52 +44,6 @@
 </div>
 </section>
 
-<!-- Student Authentication Screen -->
-<section id="student-auth-screen" class="auth-screen" hidden>
-<div class="auth-container">
-<header class="auth-header">
-<h2 class="auth-title">Student Portal Sign In</h2>
-<p class="auth-subtitle">Sign in or create your student account securely with Google.</p>
-</header>
-<div id="auth-status" class="auth-status" role="status" aria-live="polite" hidden></div>
-<button id="student-google-btn" class="btn btn-google" type="button">
-<span class="google-icon" aria-hidden="true">G</span>
-<span>Continue with Google</span>
-</button>
-<p id="student-google-error" class="form-error" role="alert" hidden></p>
-<button id="student-auth-back-btn" class="btn btn-ghost" type="button">← Back to Home</button>
-</div>
-</section>
-
-<!-- Admin Authentication Screen -->
-<section id="admin-auth-screen" class="auth-screen" hidden>
-<div class="auth-container">
-<header class="auth-header">
-<h2 class="auth-title">Administrator Portal</h2>
-<p class="auth-subtitle">Administrators sign in with their approved Google account. Only authorised administrators can enter the admin dashboard.</p>
-</header>
-<div id="admin-auth-status" class="auth-status" role="status" aria-live="polite" hidden></div>
-<button id="admin-google-btn" class="btn btn-google" type="button">
-<span class="google-icon" aria-hidden="true">G</span>
-<span>Continue with Google</span>
-</button>
-<p id="admin-auth-error" class="form-error" role="alert" hidden></p>
-<button id="admin-auth-back-btn" class="btn btn-ghost" type="button">← Back to Home</button>
-</div>
-</section>
-
-<!-- Access Denied Screen -->
-<section id="access-denied-screen" class="auth-screen" hidden>
-<div class="auth-container">
-<header class="auth-header">
-<h2 class="auth-title">Access Denied</h2>
-<p class="auth-subtitle">Your account is not approved for administrator access. Sign out has been completed for your safety.</p>
-</header>
-<p id="access-denied-message" class="form-error" role="alert"></p>
-<button id="access-denied-back-btn" class="btn btn-ghost" type="button">← Back to Home</button>
-</div>
-</section>
-
 <!-- Dashboard Shell -->
 <section id="dashboard-shell" class="dashboard-shell" hidden>
 <header class="dashboard-header">
@@ -99,11 +53,6 @@
 </button>
 <div class="dashboard-brand"><img src="assets/rseen-logo.svg" alt="RSEEN"><h2 id="sidebar-portal" class="portal-title"></h2></div>
 <div class="header-actions">
-<span id="user-email" class="user-email"></span>
-<button id="signout-btn" class="back-home-btn" type="button">
-<span class="back-icon">⎋</span>
-<span class="back-text">Sign Out</span>
-</button>
 <button id="back-home-btn" class="back-home-btn" type="button">
 <span class="back-icon">←</span>
 <span class="back-text">Back to Home</span>
@@ -124,7 +73,7 @@
 <!-- Navigation items will be populated by app.js -->
 </nav>
 <div class="sidebar-footer">
-<p class="sidebar-notice">Public student preview. Personal profile access requires student sign-in.</p>
+<p class="sidebar-notice">Public preview. Personal records are not available yet.</p>
 </div>
 </aside>
 
@@ -144,7 +93,7 @@
 
 <footer class="dashboard-footer">
 <p>&amp;copy; <span id="footer-year"></span> RSEEN - Rulconder Student Educational Examination Nation</p>
-<p class="footer-notice">Public student preview. Personal profile access requires student sign-in; other panels are under development.</p>
+<p class="footer-notice">Public preview. Personal records and management actions are still under development.</p>
 </footer>
 </section>
 </div>
