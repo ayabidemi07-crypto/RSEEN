@@ -1542,3 +1542,30 @@ tr:hover td{background:#fbfcff}
 .welcome-benefits{background:#092653!important;color:#fff!important}
 .welcome-benefits strong{background:#e7b844!important;color:#173323!important}
 @media(max-width:760px){.welcome-wrap{padding-top:0!important}.welcome-nav{margin-top:0!important;margin-bottom:0!important}.graduation-hero{margin-top:0!important}}
+
+
+/* RSEEN final welcome-page fit: true edge-to-edge layout, no top gap, green footer palette */
+html,body,#app{width:100%;min-height:100%;margin:0}
+body{overflow-x:hidden}
+.home-screen{display:block;width:100%;min-height:100vh;min-height:100svh;padding:0!important;margin:0!important;background:#f3f7f4!important}
+.welcome-wrap{width:100%!important;max-width:none!important;margin:0!important;padding:0 0 18px!important;background:#f3f7f4!important}
+.welcome-nav{width:100%;margin:0!important;border-left:0!important;border-right:0!important;border-top:0!important;border-radius:0!important;padding:10px clamp(14px,2.2vw,34px)!important}
+.graduation-hero{width:100%;margin:0!important;border-radius:0!important}
+.leadership-public-section,.welcome-journey,.exam-section{width:100%;margin-left:0!important;margin-right:0!important;border-radius:0!important}
+.welcome-benefits{width:100%;margin:0!important;border:0!important;border-radius:0!important;background:#075b39!important;color:#fff!important}
+.welcome-benefits strong{background:#e7b844!important;color:#173323!important}
+.welcome-bottom{width:100%;margin:0!important;padding:16px clamp(14px,2.2vw,34px)!important;background:#edf4ef!important;border-top:1px solid #d9e6dc!important;color:#456353!important}
+.home-notice{margin:0!important;padding:12px 16px!important;background:#edf4ef!important;color:#60766a!important;border:0!important;border-radius:0!important}
+.welcome-admin-access{position:absolute!important;top:5px!important;right:8px!important;z-index:60!important;display:block!important;width:auto!important;opacity:1!important;pointer-events:auto!important}
+.welcome-admin-access .admin-login-btn{display:grid!important;place-items:center!important;width:28px!important;min-width:28px!important;height:28px!important;min-height:28px!important;padding:0!important;border:1px solid rgba(9,38,83,.14)!important;border-radius:50%!important;background:rgba(255,255,255,.82)!important;color:#092653!important;font-size:14px!important;opacity:.14!important;box-shadow:none!important}
+.welcome-admin-access .admin-login-btn:hover,.welcome-admin-access .admin-login-btn:focus-visible{opacity:1!important;background:#e8f3ec!important;outline:2px solid #087447!important;outline-offset:2px!important}
+.welcome-nav{padding-right:48px!important}
+@media(max-width:600px){
+ .welcome-wrap{padding:0 0 12px!important}
+ .welcome-nav{margin:0!important;padding:8px 42px 8px 10px!important;border-radius:0!important}
+ .welcome-admin-access{top:5px!important;right:6px!important}
+ .welcome-admin-access .admin-login-btn{width:25px!important;min-width:25px!important;height:25px!important;min-height:25px!important}
+ .graduation-hero{margin:0!important;border-radius:0!important}
+ .leadership-public-section,.welcome-journey,.exam-section{margin:0!important;border-radius:0!important}
+ .welcome-bottom{padding:12px 10px!important}
+}
