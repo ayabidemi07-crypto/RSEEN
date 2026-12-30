@@ -298,8 +298,14 @@
     }
     if(!admin && table==="profiles") query=query.eq("id",user.id);
     if(!admin && table==="notifications") query=query.or("recipient_id.is.null,recipient_id.eq."+user.id);
-    if(!admin && table==="academic_activities") query=query.eq("is_published",true);
-    if(!admin && table==="learning_resources") query=query.eq("is_published",true);
+    if(table==="academic_activities") {
+      const activityType = panel.id==="assignments" ? "assignment" :
+        panel.id==="tests" ? "test" :
+        panel.id==="examinations" ? "examination" : null;
+      if(activityType) query=query.eq("activity_type",activityType);
+      if(!admin) query=query.eq("is_published",true);
+    }
+    if(table==="learning_resources" && !admin) query=query.eq("is_published",true);
     if(!admin && table==="question_bank_items") return renderMessage("Question-bank answer keys are protected. Use the published assessment panels to attempt questions.");
     const {data,error}=await query;
     if(error) return renderMessage("Could not load this panel: "+error.message);
