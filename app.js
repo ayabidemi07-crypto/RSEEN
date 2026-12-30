@@ -2047,7 +2047,7 @@ function addPanelGuidance(panel) {
           <p id="admin-password-status" role="status" aria-live="polite"></p>
         </form>
         <div class="admin-profile-security-actions">
-          <button type="button" class="btn btn-secondary" id="admin-mfa-check">Check Two-Step Verification</button>
+          <button type="button" class="btn btn-secondary" id="admin-mfa-check">Check Two-Step Verification</button><button type="button" class="btn btn-primary" id="admin-mfa-enable">Set Up Two-Step Verification</button><div id="admin-mfa-setup" hidden></div>
           <button type="button" class="btn btn-secondary" id="admin-global-signout">Sign Out All Devices</button>
         </div>
         <p id="admin-security-status" role="status" aria-live="polite">Two-step verification can be enabled if it is available for this RSEEN sign-in provider.</p>
@@ -2100,8 +2100,32 @@ function addPanelGuidance(panel) {
       try {
         if(!supabaseClient.auth.mfa?.listFactors) throw new Error("Two-step verification management is not available in this sign-in configuration.");
         const result=await supabaseClient.auth.mfa.listFactors(); if(result.error) throw result.error;
-        const factors=result.data?.totp||[]; status.textContent=factors.some(f=>f.status==="verified") ? "Two-step verification is enabled on this account." : "Two-step verification is not currently enabled. Ask the RSEEN technical administrator to enable and verify MFA for this project before relying on it.";
+        const factors=result.data?.totp||[]; status.textContent=factors.some(f=>f.status==="verified") ? "Two-step verification is enabled on this account." : "Two-step verification is not currently enabled.";
       } catch(error){status.textContent=error.message || "Could not check two-step verification.";}
+    };
+    document.getElementById("admin-mfa-enable").onclick = async () => {
+      const status=document.getElementById("admin-security-status"), setup=document.getElementById("admin-mfa-setup"), button=document.getElementById("admin-mfa-enable");
+      button.disabled=true; status.textContent="Preparing secure two-step verification…";
+      try {
+        if(!supabaseClient.auth.mfa?.enroll || !supabaseClient.auth.mfa?.challengeAndVerify) throw new Error("Two-step verification is not available in this sign-in configuration.");
+        const existing=await supabaseClient.auth.mfa.listFactors(); if(existing.error) throw existing.error;
+        if((existing.data?.totp||[]).some(f=>f.status==="verified")){status.textContent="Two-step verification is already enabled.";return;}
+        const enrolled=await supabaseClient.auth.mfa.enroll({factorType:"totp",friendlyName:"RSEEN Administrator"});
+        if(enrolled.error) throw enrolled.error;
+        const factorId=enrolled.data.id, qr=enrolled.data.totp?.qr_code, secret=enrolled.data.totp?.secret;
+        setup.hidden=false; setup.innerHTML="";
+        const instructions=document.createElement("p"); instructions.textContent="Scan this QR code with an authenticator app, then enter the 6-digit code shown by the app.";
+        const image=document.createElement("img"); image.alt="Authenticator setup QR code"; image.style.maxWidth="220px"; image.style.display="block"; image.style.margin="12px auto"; image.src=qr;
+        const secretText=document.createElement("p"); secretText.textContent="Manual setup key: "+secret;
+        const code=document.createElement("input"); code.inputMode="numeric"; code.autocomplete="one-time-code"; code.maxLength=6; code.placeholder="6-digit verification code"; code.setAttribute("aria-label","Authenticator verification code");
+        const verify=document.createElement("button"); verify.type="button"; verify.className="btn btn-primary"; verify.textContent="Verify and Enable";
+        const cancel=document.createElement("button"); cancel.type="button"; cancel.className="btn btn-secondary"; cancel.textContent="Cancel setup";
+        setup.append(instructions,image,secretText,code,verify,cancel);
+        status.textContent="Scan the QR code to continue.";
+        verify.onclick=async()=>{const token=code.value.trim();if(!/^\d{6}$/.test(token)){status.textContent="Enter the 6-digit code from your authenticator app.";return;}verify.disabled=true;const checked=await supabaseClient.auth.mfa.challengeAndVerify({factorId,code:token});verify.disabled=false;if(checked.error){status.textContent="Verification failed: "+checked.error.message;return;}setup.hidden=true;status.textContent="Two-step verification is now enabled for this account.";};
+        cancel.onclick=async()=>{await supabaseClient.auth.mfa.unenroll({factorId});setup.hidden=true;status.textContent="Two-step verification setup cancelled.";};
+      } catch(error){status.textContent=error.message || "Could not set up two-step verification.";}
+      finally{button.disabled=false;}
     };
     document.getElementById("admin-global-signout").onclick = async () => {
       if(!confirm("Sign out this RSEEN account from all devices? You will need to sign in again.")) return;
