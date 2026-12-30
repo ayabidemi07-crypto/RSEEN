@@ -393,6 +393,80 @@
     });
   }
 
+  const PANEL_GUIDANCE = {
+student:{
+overview:["Your academic command centre","Check monthly progress, subjects, payment status and deadlines. Start with any task marked pending."],
+profile:["Your student identity","Keep your name and school details accurate. Your class, department and student code are protected identity details."],
+"subject-selection":["Choose your nine monthly subjects","Select exactly nine subjects for your class and department. An active session and confirmed payment are required to save."],
+"my-subjects":["Your personal subject library","Use each subject as your learning home. Review objectives, materials, activities and progress."],
+assignments:["Practice and demonstrate understanding","Read instructions and deadlines before submitting. Save your work and confirm its submission status."],
+tests:["Check what you have learned","Attempt tests in a quiet place with a stable connection. Use released feedback to improve."],
+examinations:["Your formal monthly assessment","Read the instructions and time limit before starting. Submit your own work and avoid refreshing during an exam."],
+"learning-centre":["Learn at your own pace","Search resources by class and subject. Study the materials before attempting assessments."],
+"external-exam-preparation":["Prepare for external examinations","Choose an examination, practise by subject and topic, then target areas where your scores are weakest."],
+results:["Understand your academic performance","Track assignments 15%, tests 20%, examinations 60% and courses 5%. Use feedback to plan your next study session."],
+rewards:["Celebrate your academic progress","Check ranking and eligibility. Share bank details only through the secure platform when requested."],
+scholarships:["Explore scholarship opportunities","Read eligibility rules and deadlines before applying. Submit accurate information and keep your application reference."],
+certificates:["Your verified achievements","Check your name, class and session. Use the certificate verification details when sharing an issued certificate."],
+announcements:["Important RSEEN updates","Check notices for deadlines, payment updates, results, rewards and messages."],
+subscription:["Your monthly access and payment","Review the active session and ₦500 fee. Submit proof through the official process and wait for confirmation."],
+help:["Get assistance from RSEEN","Describe the issue clearly, choose the correct category and include relevant evidence. Keep your ticket reference."],
+settings:["Protect your account","Use a strong private login code. Never share it and always sign out on shared devices."]
+},
+admin:{
+overview:["Your platform command centre","Review student activity, payment queues, active sessions and subject configuration. Resolve urgent setup issues first."],
+students:["Manage student records responsibly","Verify identity and class placement before action. Keep private student information confidential."],
+levels:["Maintain the academic structure","Keep JSS1–JSS3 and SSS1–SSS3 consistent. Confirm level settings before publishing offerings."],
+subjects:["Configure subjects and class offerings","Check class, SSS department and session for each offering. Confirm the correct subject choices before publishing."],
+assignments:["Plan and review assignments","Set clear instructions, marks and due dates. Check class and subject targeting before publishing."],
+assessments:["Control assessment schedules","Set assessment type, duration, availability and grading rules. Test the student experience before release."],
+"question-bank":["Maintain a reliable question bank","Tag questions by class, subject, topic, difficulty and session. Review accuracy and answer keys before approval."],
+courses:["Organise learning materials","Use clear titles, objectives and class/subject tags. Check links and files before publishing."],
+results:["Review results before release","Check missing submissions, marking consistency and the approved 15/20/60/5 weighting."],
+rankings:["Recognise achievement fairly","Use verified results and published eligibility rules. Review ties and anomalies before confirming champions."],
+rewards:["Manage awards and payouts transparently","Confirm eligibility and payout details securely. Record each approval and payment outcome."],
+scholarships:["Oversee scholarship applications","Publish transparent criteria and deadlines. Review applications consistently and document decisions."],
+certificates:["Issue trustworthy certificates","Verify student identity, approved results and eligibility before issuing a unique certificate."],
+subscription:["Review monthly payments","Match proof and reference details before confirming or rejecting a payment. Do not rely on screenshots alone."],
+sessions:["Control the monthly academic cycle","Set the 1st–20th dates and ₦500 fee. Activate only after subjects and activities are ready."],
+"external-exam-preparation":["Manage external exam preparation","Organise lawful resources by exam, class, subject and topic. Check quality and permissions before publishing."],
+announcements:["Communicate clearly with students","Use a specific title, audience and deadline. Preview messages before sending."],
+complaints:["Resolve student support cases","Prioritise urgent access, payment and exam issues. Keep responses respectful and documented."],
+schools:["Coordinate schools and CBT centres","Verify centre contacts, location, capacity and availability before listing a venue."],
+staff:["Control staff permissions","Give each staff member only the access needed for their role. Review access regularly."],
+logs:["Maintain accountability","Use audit records to investigate important actions. Keep private student information out of shared reports."],
+security:["Protect assessment integrity","Investigate suspicious events consistently before taking action. Restrict evidence to authorised staff."],
+reports:["Turn platform data into useful decisions","Choose a clear date range and class scope. Check totals and privacy before exporting."],
+content:["Keep public information accurate","Review wording, dates, links and images before publishing."],
+settings:["Configure platform-wide rules carefully","Change one setting at a time, document why and test its effect before wider use."]
+}
+};
+function addPanelGuidance(panel) {
+  const portal = currentPortal === PORTALS.admin ? "admin" : "student";
+  const guidance = PANEL_GUIDANCE[portal]?.[panel.id];
+  if (!guidance || !panelContent) return;
+  const hero = document.createElement("section");
+  hero.className = "panel-guidance";
+  const kicker = document.createElement("span");
+  kicker.className = "panel-guidance-kicker";
+  kicker.textContent = portal === "admin" ? "RSEEN ADMINISTRATION" : "YOUR LEARNING SPACE";
+  const title = document.createElement("h3");
+  title.textContent = guidance[0];
+  const copy = document.createElement("p");
+  copy.textContent = guidance[1];
+  const tip = document.createElement("div");
+  tip.className = "panel-guidance-tip";
+  const label = document.createElement("strong");
+  label.textContent = "RECOMMENDED NEXT STEP";
+  const text = document.createElement("span");
+  text.textContent = portal === "student"
+    ? "Complete the task on this page, then check your progress and notifications."
+    : "Verify records and settings on this page before publishing or approving changes.";
+  tip.append(label,text);
+  hero.append(kicker,title,copy,tip);
+  panelContent.insertBefore(hero,panelContent.firstChild);
+}
+
   async function selectPanel(panel) {
     if (panelTitle) panelTitle.textContent = panel.title;
     if (!panelContent) return;
@@ -512,6 +586,7 @@
     } else {
       renderAuthPanel(portalKey);
     }
+    addPanelGuidance(panel);
     if (sidebarNav) {
       Array.from(sidebarNav.children).forEach(btn => {
         btn.classList.toggle('is-active', btn.textContent === panel.label);
