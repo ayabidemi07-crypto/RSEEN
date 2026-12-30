@@ -695,6 +695,19 @@
           }
           card.append(actions);
         }
+        if(config.table==="scholarship_applications" && rowKey){
+          const actions=document.createElement("div");actions.className="admin-action-row";
+          const currentStatus=String(row.status||"pending");
+          const review=document.createElement("button");review.type="button";review.className="btn btn-secondary";review.textContent=currentStatus==="pending"?"Start review":"Mark under review";review.disabled=currentStatus!=="pending";
+          review.onclick=async()=>{review.disabled=true;const user=(await supabaseClient.auth.getSession()).data.session?.user;const update=await supabaseClient.from(config.table).update({status:"under_review",reviewed_by:user?.id||null,reviewed_at:new Date().toISOString()}).eq("id",rowKey).eq("status","pending");if(update.error){status.textContent="Could not update application: "+update.error.message;review.disabled=false;}else await renderAdminTableSectionRefresh();};
+          actions.append(review);
+          ["approved","rejected"].forEach(decision=>{
+            const button=document.createElement("button");button.type="button";button.className="btn btn-secondary";button.textContent=decision==="approved"?"Approve":"Reject";button.disabled=!["pending","under_review"].includes(currentStatus);
+            button.onclick=async()=>{if(!window.confirm("Confirm "+decision+" this scholarship application?"))return;button.disabled=true;const user=(await supabaseClient.auth.getSession()).data.session?.user;const update=await supabaseClient.from(config.table).update({status:decision,reviewed_by:user?.id||null,reviewed_at:new Date().toISOString()}).eq("id",rowKey).in("status",["pending","under_review"]);if(update.error){status.textContent="Could not "+decision+" application: "+update.error.message;button.disabled=false;}else await renderAdminTableSectionRefresh();};
+            actions.append(button);
+          });
+          const state=document.createElement("small");state.textContent="Application decision: "+currentStatus.replaceAll("_"," ");card.append(state,actions);
+        }
         list.append(card);
       });
     }
