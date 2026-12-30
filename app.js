@@ -33,7 +33,6 @@
       label: "Administrator Portal",
       panels: [
         { id: "overview", label: "Admin Overview", title: "Admin Overview", content: "Your main view of student activity, payments, sessions and platform status." },
-        { id: "chatgpt", label: "Open Official ChatGPT", title: "Open Official ChatGPT", content: "Access the official ChatGPT website directly. RSEEN does not run a separate AI generator or use an API for this link." },
         { id: "profile", label: "Admin Profile", title: "Admin Profile", content: "Manage your administrator details and profile picture." },
         { id: "students", label: "Student Management", title: "Student Management", content: "Manage student accounts, profiles, class placement and account status." },
         { id: "levels", label: "Academic Setup (Levels & Subjects)", title: "Academic Setup (Levels & Subjects)", content: "Configure JSS and SSS levels, departments, subjects and subject offerings in one place." },
