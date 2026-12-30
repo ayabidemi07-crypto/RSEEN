@@ -38,6 +38,7 @@
         { id: "levels", label: "Academic Setup (Levels & Subjects)", title: "Academic Setup (Levels & Subjects)", content: "Configure JSS and SSS levels, departments, subjects and subject offerings in one place." },
         { id: "assignments", label: "Assignments & Assessments", title: "Assignments & Assessments", content: "Create and manage assignments, tests and examinations, including schedules and grading rules." },
         { id: "question-bank", label: "Question Bank", title: "Question Bank", content: "Create, review, organise and approve questions for assessments." },
+        { id: "ai-generator", label: "AI Assessment Generator", title: "AI Assessment Generator", content: "Generate examinations, tests and assignments with AI, then review and approve them before students can access them." },
         { id: "courses", label: "Courses & Learning Resources", title: "Courses & Learning Resources", content: "Manage course content, study materials and learning resources." },
         { id: "results", label: "Results & Rankings", title: "Results & Rankings", content: "Review scores, approve results, calculate rankings and recognise champions." },
         { id: "rewards", label: "Rewards & Payouts", title: "Rewards & Payouts", content: "Manage student awards, reward eligibility and payout records." },
@@ -834,6 +835,161 @@ function addPanelGuidance(panel) {
     panelContent.appendChild(root);
   }
 
+
+  async function renderAiGenerationPanel() {
+    panelContent.innerHTML = "";
+    const intro = document.createElement("p");
+    intro.textContent = "Create an examination, test or assignment for a class and subject. Every AI-generated item is saved as Pending Review and remains hidden from students until you approve it.";
+    panelContent.append(intro);
+    const form = document.createElement("form");
+    form.className = "auth-form admin-record-card";
+    const status = document.createElement("p");
+    status.setAttribute("role","status");
+    const addField = (labelText, name, type, options = [], required = true) => {
+      const wrap = document.createElement("div"); wrap.className = "form-field";
+      const label = document.createElement("label"); label.textContent = labelText;
+      let input;
+      if (type === "select") {
+        input = document.createElement("select");
+        options.forEach(value => { const option=document.createElement("option"); option.value=value; option.textContent=value; input.append(option); });
+      } else {
+        input = document.createElement("input"); input.type=type;
+      }
+      input.name=name; input.required=required; input.style.width="100%";
+      wrap.append(label,input); form.append(wrap); return input;
+    };
+    const type = addField("Generator", "generation_type", "select", ["exam","test","assignment"]);
+    const level = addField("Academic level", "class_level", "select", ["JSS 1","JSS 2","JSS 3","SSS 1","SSS 2","SSS 3"]);
+    const dept = addField("SSS department (JSS leave as General)", "department", "select", ["General","Science","Arts","Commercial"], false);
+    const subject = addField("Subject", "subject_name", "text");
+    const topic = addField("Topic (optional)", "topic", "text", [], false);
+    const difficulty = addField("Difficulty", "difficulty", "select", ["standard","easy","challenging"]);
+    const count = addField("Number of questions/tasks", "question_count", "number");
+    count.min="1"; count.max="100"; count.value="40";
+    const duration = addField("Time limit in minutes (0 for assignment)", "duration_minutes", "number");
+    duration.min="0"; duration.max="240"; duration.value="60";
+    const updateDefaults = () => {
+      count.value = type.value === "exam" ? "40" : type.value === "test" ? "20" : "9";
+      duration.value = type.value === "exam" ? "60" : type.value === "test" ? "20" : "0";
+      dept.disabled = level.value.startsWith("JSS");
+      if (dept.disabled) dept.value = "General";
+    };
+    type.addEventListener("change",updateDefaults);
+    level.addEventListener("change",updateDefaults);
+    updateDefaults();
+    const submit = document.createElement("button"); submit.type="submit"; submit.className="btn btn-primary"; submit.textContent="Generate with AI";
+    form.append(submit,status);
+    form.addEventListener("submit", async event => {
+      event.preventDefault(); submit.disabled=true; status.textContent="Generating content and saving it for review…";
+      try {
+        const payload = {
+          generation_type:type.value, class_level:level.value,
+          department:level.value.startsWith("SSS") ? dept.value : null,
+          subject_name:subject.value.trim(), topic:topic.value.trim(),
+          difficulty:difficulty.value, question_count:Number(count.value),
+          duration_minutes:Number(duration.value)
+        };
+        const { data, error } = await supabaseClient.functions.invoke("rseen-ai-generator",{body:payload});
+        if (error) {
+          let message = error.message || "AI generation failed.";
+          try { const context=error.context; if(context?.json){const body=await context.json();message=body.error||message;} } catch {}
+          throw new Error(message);
+        }
+        if (data?.error) throw new Error(data.error);
+        status.textContent = "Generated successfully and saved as Pending Review. Students cannot see it yet.";
+        status.style.color="green";
+        await loadAiReviewQueue();
+      } catch(error) {
+        status.textContent = error.message || "AI generation failed. Please try again.";
+        status.style.color="#b42318";
+      } finally { submit.disabled=false; }
+    });
+    panelContent.append(form);
+    const queueTitle=document.createElement("h3"); queueTitle.textContent="AI content review queue"; panelContent.append(queueTitle);
+    await loadAiReviewQueue();
+  }
+
+  async function loadAiReviewQueue() {
+    const oldQueue=panelContent.querySelector("#ai-review-queue"); if(oldQueue) oldQueue.remove();
+    const queue=document.createElement("div"); queue.id="ai-review-queue";
+    const response=await supabaseClient.from("ai_generated_content")
+      .select("id,generation_type,title,class_level,department,subject_name,topic,content,status,created_at")
+      .order("created_at",{ascending:false}).limit(50);
+    if(response.error){const error=document.createElement("p");error.textContent="Could not load review queue: "+response.error.message;queue.append(error);panelContent.append(queue);return;}
+    if(!response.data.length){const empty=document.createElement("p");empty.textContent="No AI-generated content yet.";queue.append(empty);}
+    for(const item of response.data){
+      const card=document.createElement("section");card.className="admin-record-card";
+      const title=document.createElement("h3");title.textContent=item.title;card.append(title);
+      const meta=document.createElement("p");meta.textContent=item.generation_type.toUpperCase()+" • "+item.class_level+(item.department?" • "+item.department:"")+" • "+item.subject_name+" • "+item.status.replace("_"," ");card.append(meta);
+      const preview=document.createElement("pre");preview.style.whiteSpace="pre-wrap";preview.style.overflowWrap="anywhere";
+      preview.textContent=JSON.stringify(item.content,null,2);card.append(preview);
+      const keyResult=await supabaseClient.from("ai_generated_answer_keys").select("answer_key").eq("content_id",item.id).maybeSingle();
+      if(!keyResult.error && keyResult.data){
+        const details=document.createElement("details");
+        const summary=document.createElement("summary");summary.textContent="View confidential answer key / marking guide";
+        const key=document.createElement("pre");key.style.whiteSpace="pre-wrap";key.style.overflowWrap="anywhere";key.textContent=JSON.stringify(keyResult.data.answer_key,null,2);
+        details.append(summary,key);card.append(details);
+      }
+      if(item.status==="pending_review"){
+        const actions=document.createElement("div");actions.className="admin-action-row";
+        [["approved","Approve & publish to students"],["rejected","Reject"]].forEach(([decision,label])=>{
+          const button=document.createElement("button");button.type="button";button.className="btn "+(decision==="approved"?"btn-primary":"btn-secondary");button.textContent=label;
+          button.addEventListener("click",async()=>{
+            actions.querySelectorAll("button").forEach(b=>b.disabled=true);
+            const {data:{session}}=await supabaseClient.auth.getSession();
+            const update=await supabaseClient.from("ai_generated_content").update({
+              status:decision, reviewed_by:session.user.id, reviewed_at:new Date().toISOString(), updated_at:new Date().toISOString()
+            }).eq("id",item.id);
+            if(update.error){meta.textContent="Could not save review: "+update.error.message;actions.querySelectorAll("button").forEach(b=>b.disabled=false);}
+            else{meta.textContent=item.generation_type.toUpperCase()+" • "+item.class_level+" • "+item.subject_name+" • "+decision;actions.remove();}
+          });
+          actions.append(button);
+        });
+        card.append(actions);
+      }
+      queue.append(card);
+    }
+    panelContent.append(queue);
+  }
+
+  async function renderStudentAiContentPanel(panelId) {
+    panelContent.innerHTML="";
+    const {data:{session}}=await supabaseClient.auth.getSession();
+    if(!session?.user){renderMessage("Please sign in to view your learning materials.");return;}
+    const profile=await supabaseClient.from("student_profiles").select("class_level,department").eq("user_id",session.user.id).maybeSingle();
+    if(profile.error || !profile.data){renderMessage("Your student class information could not be loaded.");return;}
+    const typeMap={assignments:"assignment",tests:"test",examinations:"exam"};
+    const kind=typeMap[panelId];
+    const heading=document.createElement("p");
+    heading.textContent="Approved AI-generated "+(kind==="exam"?"examinations":kind==="test"?"tests":"assignments")+" for "+profile.data.class_level+".";
+    panelContent.append(heading);
+    let query=supabaseClient.from("ai_generated_content").select("id,title,subject_name,topic,content,created_at")
+      .eq("generation_type",kind).eq("class_level",profile.data.class_level).eq("status","approved")
+      .order("created_at",{ascending:false}).limit(50);
+    if(profile.data.department) query=query.or("department.is.null,department.eq."+profile.data.department);
+    const result=await query;
+    if(result.error){renderMessage("Could not load approved learning content: "+result.error.message);return;}
+    if(!result.data.length){const empty=document.createElement("p");empty.textContent="No approved AI-generated content has been published for your class yet.";panelContent.append(empty);return;}
+    result.data.forEach(item=>{
+      const card=document.createElement("section");card.className="admin-record-card";
+      const title=document.createElement("h3");title.textContent=item.title;card.append(title);
+      const meta=document.createElement("p");meta.textContent=item.subject_name+(item.topic?" • "+item.topic:"");card.append(meta);
+      const instructions=document.createElement("p");instructions.textContent=item.content.instructions||"";card.append(instructions);
+      const list=document.createElement("ol");
+      (item.content.questions||item.content.tasks||[]).forEach(question=>{
+        const li=document.createElement("li");
+        li.textContent=(question.question||question.task||"")+(question.marks?" ("+question.marks+" marks)":"");
+        if(Array.isArray(question.options)&&question.options.length){
+          const opts=document.createElement("ul");
+          question.options.forEach(option=>{const opt=document.createElement("li");opt.textContent=option;opts.append(opt);});
+          li.append(opts);
+        }
+        list.append(li);
+      });
+      card.append(list);panelContent.append(card);
+    });
+  }
+
   async function selectPanel(panel) {
     if (panelTitle) panelTitle.textContent = panel.title;
     if (!panelContent) return;
@@ -880,6 +1036,8 @@ function addPanelGuidance(panel) {
           });
           card.append(actions,status);panelContent.append(card);
         });
+      } else if (panel.id === "ai-generator") {
+        await renderAiGenerationPanel();
       } else if (panel.id === "students") {
         await renderAdminStudents();
       } else {
@@ -897,6 +1055,7 @@ function addPanelGuidance(panel) {
       } else if (panel.id === "profile") await renderProfilePanel(false);
       else if (panel.id === "subject-selection") await renderSubjectSelectionPanel();
       else if (panel.id === "my-subjects") await renderMySubjectsPanel();
+      else if (["assignments","tests","examinations"].includes(panel.id)) await renderStudentAiContentPanel(panel.id);
       else await renderDataPanel(panel);
     } else if (sessionStorage.getItem(DEMO_SESSION_KEY) === portalKey) {
       const section = document.createElement("section");
