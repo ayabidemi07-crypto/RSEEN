@@ -1338,7 +1338,8 @@ function addPanelGuidance(panel) {
           });
           card.append(actions,status);panelContent.append(card);
         });
-      } else if (panel.id === "results") {\n        await renderAdminResultsPanel();\n      } else if (panel.id === "add-leader") {
+      } else if (panel.id === "results") {
+        await renderAdminResultsPanel();\n      } else if (panel.id === "add-leader") {
         await renderLeadershipAdmin("add");
       } else if (panel.id === "edit-leader") {
         await renderLeadershipAdmin("edit");
@@ -1361,7 +1362,8 @@ function addPanelGuidance(panel) {
           const data=result.data||{};
           renderDashboardOverview("student", data);
         }
-      } else if (panel.id === "results") await renderStudentResultsPanel();\n      else if (panel.id === "profile") await renderProfilePanel(false);
+      } else if (panel.id === "results") await renderStudentResultsPanel();
+      else if (panel.id === "profile") await renderProfilePanel(false);
       else if (panel.id === "subject-selection") await renderSubjectSelectionPanel();
       else if (panel.id === "my-subjects") await renderMySubjectsPanel();
       else if (["assignments","tests","examinations","learning-centre"].includes(panel.id)) await renderStudentAiContentPanel(panel.id);
@@ -1378,7 +1380,9 @@ function addPanelGuidance(panel) {
     } else {
       renderAuthPanel(portalKey);
     }
-    if (portalKey === "admin" && ["results","sessions"].includes(panel.id)) renderMonthlyMarkingGuide("admin");\n    if (portalKey === "student" && panel.id === "results") renderMonthlyMarkingGuide("student");\n    addPanelGuidance(panel);
+    if (portalKey === "admin" && ["results","sessions"].includes(panel.id)) renderMonthlyMarkingGuide("admin");
+    if (portalKey === "student" && panel.id === "results") renderMonthlyMarkingGuide("student");
+    addPanelGuidance(panel);
     if (sidebarNav) {
       Array.from(sidebarNav.children).forEach(btn => {
         btn.classList.toggle('is-active', btn.textContent === panel.label);
