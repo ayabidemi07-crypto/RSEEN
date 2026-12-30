@@ -36,7 +36,6 @@
         { id: "overview", label: "Admin Overview", title: "Admin Overview", content: "Your main view of student activity, payments, sessions and platform status." },
         { id: "profile", label: "Admin Profile", title: "Admin Profile", content: "Manage your administrator details and profile picture." },
         { id: "students", label: "Student Management", title: "Student Management", content: "Manage student accounts, profiles, class placement and account status." },
-        { id: "levels", label: "Academic Setup (Levels & Subjects)", title: "Academic Setup (Levels & Subjects)", content: "Configure JSS and SSS levels, departments, subjects and subject offerings in one place." },
         { id: "assignments", label: "Assignments", title: "Assignments", content: "Generate, review and publish assignments for students." },
         { id: "tests", label: "Tests", title: "Tests", content: "Generate, review and publish class tests for students." },
         { id: "examinations", label: "Examinations", title: "Examinations", content: "Generate, review and publish examinations for students." },
@@ -55,9 +54,6 @@
         { id: "external-exam-preparation", label: "External Exam Preparation", title: "External Exam Preparation", content: "Manage preparation resources for WAEC, NECO, JAMB, BECE and other examinations." },
         { id: "announcements", label: "Announcements", title: "Announcements", content: "Create and distribute important student and staff announcements." },
         { id: "complaints", label: "Complaints & Support", title: "Complaints & Support", content: "Review and resolve student support requests and complaints." },
-        { id: "schools", label: "Schools & CBT Centres", title: "Schools & CBT Centres", content: "Manage verified schools, CBT centres and examination venues." },
-        { id: "staff", label: "Staff & Permissions", title: "Staff & Permissions", content: "Manage authorised staff accounts and role-based access." },
-        { id: "security", label: "Security & Audit", title: "Security & Audit", content: "Review security events and important administrator activity records." },
         { id: "settings", label: "System Settings", title: "System Settings", content: "Manage platform-wide configuration and operational settings." }
       ]
     }
@@ -1125,12 +1121,12 @@ function addPanelGuidance(panel) {
     focusTitle.textContent = isAdmin ? "Keep the platform moving" : "Make progress this month";
     const focusText = document.createElement("p");
     focusText.textContent = isAdmin
-      ? "Review pending payments, keep the monthly session configured, and make sure the correct subjects and learning activities are published."
+      ? "Review pending payments, manage the monthly session, and keep learning activities and student services up to date."
       : "Confirm your monthly payment, select your eight subjects when enrolment opens, and complete your assignments, tests and examinations before the monthly deadline.";
     const actionRow = document.createElement("div");
     actionRow.className = "overview-action-row";
     const actions = isAdmin
-      ? [["students","Student records"],["subscription","Review payments"],["sessions","Monthly sessions"],["levels","Academic setup"]]
+      ? [["students","Student records"],["subscription","Review payments"],["sessions","Monthly sessions"],["courses","Learning resources"]]
       : [["subject-selection","Choose subjects"],["assignments","Assignments"],["tests","Tests"],["results","My results"]];
     actions.forEach(([id, label]) => {
       const button = document.createElement("button");
