@@ -1083,6 +1083,10 @@ function addPanelGuidance(panel) {
               if(attempt.expired){timer.textContent="Time is up. This activity is closed.";return;}
               const expiresAt=attempt.expiresAt;
               startButton.remove();form.hidden=false;card.append(timer);
+              const logHidden=()=>{if(document.hidden)supabaseClient.rpc("record_rseen_assessment_event",{p_activity_id:activity.id,p_event_type:"assessment_tab_hidden"});};
+              const logBlur=()=>supabaseClient.rpc("record_rseen_assessment_event",{p_activity_id:activity.id,p_event_type:"assessment_window_blur"});
+              document.addEventListener("visibilitychange",logHidden);window.addEventListener("blur",logBlur);
+              const stopFocusTracking=()=>{document.removeEventListener("visibilitychange",logHidden);window.removeEventListener("blur",logBlur);};
               autosaveHandle=setInterval(saveDraft,5000);
               let timerHandle=null;
               const tick=()=>{
@@ -1090,7 +1094,7 @@ function addPanelGuidance(panel) {
                 const mm=Math.floor(remaining/60),ss=remaining%60;
                 timer.textContent="Time remaining: "+String(mm).padStart(2,"0")+":"+String(ss).padStart(2,"0");
                 if(remaining<=0){
-                  clearInterval(timerHandle);if(autosaveHandle)clearInterval(autosaveHandle);
+                  clearInterval(timerHandle);if(autosaveHandle)clearInterval(autosaveHandle);stopFocusTracking();
                   form.querySelectorAll("input,textarea,button").forEach(el=>el.disabled=true);
                   timer.textContent="Time is up. Submitting your saved answers…";
                   supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:""}).then(async result=>{
