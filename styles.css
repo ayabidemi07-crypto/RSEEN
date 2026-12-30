@@ -364,3 +364,36 @@ body{background:var(--rseen-paper);color:var(--rseen-ink)}
 .install-help{font-size:.82rem;color:#596579;margin-top:8px}
 @media(max-width:850px){.welcome-hero{grid-template-columns:1fr}.welcome-art{max-width:100%}.welcome-copy h1{font-size:2.8rem}}
 @media(max-width:520px){.welcome-nav{padding:9px 10px}.brand-lockup img{width:48px;height:48px}.nav-tag{max-width:145px;text-align:center}.welcome-copy h1{font-size:2.35rem}.classroom-image{aspect-ratio:4/3}}
+
+
+/* Discreet authorised access control on the public welcome screen */
+.welcome-nav{position:relative}
+.quiet-access-btn{
+  flex:0 0 24px;
+  width:24px;
+  height:24px;
+  padding:0;
+  margin-left:8px;
+  border:1px solid #e7eaf0;
+  border-radius:50%;
+  background:rgba(255,255,255,.7);
+  color:#8791a1;
+  font-size:17px;
+  line-height:20px;
+  cursor:pointer;
+  opacity:.48;
+  transition:opacity .2s,background .2s,border-color .2s;
+}
+.quiet-access-btn:hover,.quiet-access-btn:focus-visible{
+  opacity:1;
+  background:#f1f3f7;
+  border-color:#cbd3df;
+  outline:2px solid transparent;
+}
+@media(max-width:850px){
+  .quiet-access-btn{position:absolute;right:0;top:0;margin:0;width:22px;height:22px;font-size:15px}
+  .welcome-nav{padding-right:30px}
+}
+@media(max-width:520px){
+  .quiet-access-btn{right:0;top:0}
+}
