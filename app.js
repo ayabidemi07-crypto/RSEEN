@@ -282,7 +282,7 @@
       setBusy(true);
       try {
         const { error } = await supabaseClient.auth.resetPasswordForEmail(email.value.trim(), {
-          redirectTo: window.location.origin
+          redirectTo: window.location.origin + "/?rseen-recovery=1"
         });
         if (error) throw error;
         status.textContent = "If the account exists, a secure password-reset email has been sent.";
@@ -298,6 +298,56 @@
     wrap.append(heading, intro, form, status);
     panelContent.append(wrap);
   }
+
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (event !== "PASSWORD_RECOVERY" || !session?.user) return;
+    showScreen(dashboardShell);
+    panelContent.innerHTML = "";
+    const section = document.createElement("section");
+    section.className = "auth-form";
+    const heading = document.createElement("h3");
+    heading.textContent = "Set a New RSEEN Password";
+    const note = document.createElement("p");
+    note.textContent = "Choose a new password of at least 8 characters. Save it here before returning to sign in.";
+    const form = document.createElement("form");
+    form.className = "auth-form";
+    form.innerHTML = '<div class="form-field"><label for="rseen-new-password">New password</label><input id="rseen-new-password" type="password" minlength="8" autocomplete="new-password" required></div><div class="form-field"><label for="rseen-confirm-password">Confirm new password</label><input id="rseen-confirm-password" type="password" minlength="8" autocomplete="new-password" required></div><button class="btn btn-primary" type="submit">Save New Password</button>';
+    const status = document.createElement("p");
+    status.setAttribute("role","status");
+    status.setAttribute("aria-live","polite");
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const first = form.querySelector("#rseen-new-password").value;
+      const second = form.querySelector("#rseen-confirm-password").value;
+      if (first.length < 8 || first !== second) {
+        status.textContent = first !== second ? "The passwords do not match." : "Use at least 8 characters.";
+        status.style.color = "#b42318";
+        return;
+      }
+      const button = form.querySelector('button[type="submit"]');
+      button.disabled = true;
+      status.textContent = "Saving your new password…";
+      const { error } = await supabaseClient.auth.updateUser({ password: first });
+      if (error) {
+        status.textContent = error.message || "Password could not be updated. Request a fresh reset email.";
+        status.style.color = "#b42318";
+        button.disabled = false;
+        return;
+      }
+      await supabaseClient.auth.signOut();
+      status.textContent = "Password saved successfully. Return to the login page and sign in with your new password.";
+      status.style.color = "green";
+      form.reset();
+      const back = document.createElement("button");
+      back.type = "button";
+      back.className = "btn btn-secondary";
+      back.textContent = "Return to RSEEN Login";
+      back.onclick = () => { window.history.replaceState({}, "", window.location.pathname); showScreen(homeScreen); renderAuthPanel("admin"); };
+      section.appendChild(back);
+    };
+    section.append(heading, note, form, status);
+    panelContent.appendChild(section);
+  });
 
   function renderMessage(message) {
     panelContent.innerHTML = "";
