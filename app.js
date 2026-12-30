@@ -451,13 +451,14 @@
           else if(type==="boolean")value=Boolean(value);
           else if(type==="datetime-local" && value)value=new Date(value).toISOString();
           else if(value==="")value=null;
-          else if(type==="textarea" && ["options","answer_key","eligibility","setting_value"].includes(name)){try{value=JSON.parse(value);}catch{throw new Error(name+" must contain valid JSON.");}}
+          else if(type==="textarea" && ["options","answer_key","eligibility","setting_value"].includes(name)){if(value===null && name==="options")value=[];else if(value===null && name==="eligibility")value={};else if(value!==null){try{value=JSON.parse(value);}catch{throw new Error(name+" must contain valid JSON.");}}}
           if(field[3] && (value===null||value===""))throw new Error(field[1]+" is required.");
           payload[name]=value;
         }
         const user=(await supabaseClient.auth.getSession()).data.session.user;
         if(!editingId && ["academic_activities","question_bank_items","learning_resources","scholarships"].includes(config.table))payload.created_by=user.id;
-        if(config.table==="system_settings")payload.updated_by=user.id;
+        if(config.table==="system_settings" || config.table==="website_content")payload.updated_by=user.id;
+        if(config.table==="support_tickets")payload.updated_at=new Date().toISOString();
         if(config.table==="student_results" && ["assignment_percent","test_percent","examination_percent","course_percent"].every(k=>Number.isFinite(Number(payload[k])))){
           payload.overall_percent=Number((Number(payload.assignment_percent)*0.15+Number(payload.test_percent)*0.20+Number(payload.examination_percent)*0.60+Number(payload.course_percent)*0.05).toFixed(2));
         }
