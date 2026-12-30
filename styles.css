@@ -1781,3 +1781,26 @@ input::placeholder, textarea::placeholder { color: #718579 !important; }
   color: var(--rseen-text) !important;
 }
 .panel-content th { background: #edf6ef !important; }
+
+
+/* RSEEN Administrator Profile upgrade */
+.admin-profile-upgrade{display:grid;gap:18px;margin-top:22px}
+.admin-profile-card{background:#fff;border:1px solid var(--rseen-line);border-left:4px solid #087b43;border-radius:14px;padding:20px;box-shadow:var(--rseen-shadow);color:#173b29}
+.admin-profile-card h3{margin:0 0 14px;color:#087b43}
+.admin-profile-card label{display:block;font-weight:650;margin:12px 0 6px}
+.admin-profile-card input:not([type=checkbox]),.admin-profile-card textarea,.admin-profile-card select{width:100%;max-width:100%;box-sizing:border-box;border:1px solid #b9cbbf;border-radius:9px;padding:11px;background:#fff;color:#173b29;font:inherit}
+.admin-profile-card textarea{resize:vertical;min-height:92px}
+.admin-profile-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.admin-profile-facts p{display:flex;flex-direction:column;gap:5px;background:#f2f8f4;border:1px solid #d9e9df;border-radius:10px;padding:12px;margin:0}
+.admin-profile-facts span,.admin-profile-help{font-size:.88rem;color:#557363}
+.admin-profile-toggle-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
+.admin-profile-toggle-list label{display:flex;align-items:center;gap:9px;background:#f5faf6;border:1px solid #dcebe1;border-radius:9px;padding:10px;margin:0;font-weight:500}
+.admin-profile-toggle-list input{accent-color:#087b43;width:17px;height:17px}
+.admin-profile-security-form{display:grid;gap:7px}
+.admin-profile-security-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.admin-profile-activity{list-style:none;padding:0;margin:0;display:grid;gap:9px}
+.admin-profile-activity li{display:flex;flex-direction:column;gap:4px;padding:11px;border:1px solid #e0ebe4;border-radius:9px;background:#f7faf8}
+.admin-profile-activity li span{font-size:.84rem;color:#607568}
+.admin-profile-empty{color:#607568}
+.admin-profile-section-label{margin-top:18px!important}
+@media(max-width:560px){.admin-profile-card{padding:15px}.admin-profile-security-actions .btn{width:100%}.admin-profile-facts{grid-template-columns:1fr}}
