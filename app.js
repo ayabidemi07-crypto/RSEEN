@@ -36,7 +36,9 @@
         { id: "profile", label: "Admin Profile", title: "Admin Profile", content: "Manage your administrator details and profile picture." },
         { id: "students", label: "Student Management", title: "Student Management", content: "Manage student accounts, profiles, class placement and account status." },
         { id: "levels", label: "Academic Setup (Levels & Subjects)", title: "Academic Setup (Levels & Subjects)", content: "Configure JSS and SSS levels, departments, subjects and subject offerings in one place." },
-        { id: "assignments", label: "Assignments & Assessments", title: "Assignments & Assessments", content: "Create and manage assignments, tests and examinations, including schedules and grading rules." },
+        { id: "assignments", label: "Assignments", title: "Assignments", content: "Generate, review and publish assignments for students." },
+        { id: "tests", label: "Tests", title: "Tests", content: "Generate, review and publish class tests for students." },
+        { id: "examinations", label: "Examinations", title: "Examinations", content: "Generate, review and publish examinations for students." },
         { id: "question-bank", label: "Question Bank", title: "Question Bank", content: "Create, review, organise and approve questions for assessments." },
 
         { id: "courses", label: "Courses & Learning Resources", title: "Courses & Learning Resources", content: "Manage course content, study materials and learning resources." },
@@ -885,12 +887,16 @@ function addPanelGuidance(panel) {
     form.addEventListener("submit", async event => {
       event.preventDefault(); submit.disabled=true; status.textContent="Generating content and saving it for review…";
       try {
+        const activeSession = await supabaseClient.from("monthly_sessions")
+          .select("id").eq("status","active").maybeSingle();
+        if(activeSession.error) throw activeSession.error;
+        if(!activeSession.data?.id) throw new Error("Create or activate the current monthly session before generating this assessment.");
         const payload = {
           generation_type:activeType, class_level:level.value,
           department:level.value.startsWith("SSS") && dept.value ? dept.value : null,
           subject_name:subject.value.trim(), topic:topic.value.trim(),
           difficulty:difficulty.value, question_count:Number(count.value),
-          duration_minutes:Number(duration.value)
+          duration_minutes:Number(duration.value), session_id:activeSession.data.id
         };
         const { data, error } = await supabaseClient.functions.invoke("rseen-ai-generator",{body:payload});
         if (error) {
@@ -963,11 +969,20 @@ function addPanelGuidance(panel) {
     if(profile.error || !profile.data){renderMessage("Your student class information could not be loaded.");return;}
     const typeMap={assignments:"assignment",tests:"test",examinations:"exam"};
     const kind=typeMap[panelId];
+    const activeSession=await supabaseClient.from("monthly_sessions").select("id,title").eq("status","active").maybeSingle();
+    if(activeSession.error || !activeSession.data){renderMessage("There is no active monthly session yet.");return;}
+    const selections=await supabaseClient.from("subject_selections")
+      .select("subject_offerings!inner(subjects!inner(name))")
+      .eq("student_id",session.user.id).eq("session_id",activeSession.data.id);
+    if(selections.error){renderMessage("Your selected subjects could not be loaded.");return;}
+    const allowedSubjects=[...new Set((selections.data||[]).map(row=>row.subject_offerings?.subjects?.name).filter(Boolean))];
     const heading=document.createElement("p");
-    heading.textContent="Approved AI-generated "+(kind==="exam"?"examinations":kind==="test"?"tests":"assignments")+" for "+profile.data.class_level+".";
+    heading.textContent="Approved AI-generated "+(kind==="exam"?"examinations":kind==="test"?"tests":"assignments")+" for "+profile.data.class_level+" • "+activeSession.data.title+".";
     panelContent.append(heading);
+    if(!allowedSubjects.length){const empty=document.createElement("p");empty.textContent="Select your nine subjects for this monthly session to access your assessments.";panelContent.append(empty);return;}
     let query=supabaseClient.from("ai_generated_content").select("id,title,subject_name,topic,content,created_at")
       .eq("generation_type",kind).eq("class_level",profile.data.class_level).eq("status","approved")
+      .eq("session_id",activeSession.data.id).in("subject_name",allowedSubjects)
       .order("created_at",{ascending:false}).limit(50);
     if(profile.data.department) query=query.or("department.is.null,department.eq."+profile.data.department);
     const result=await query;
@@ -1039,8 +1054,9 @@ function addPanelGuidance(panel) {
           });
           card.append(actions,status);panelContent.append(card);
         });
-      } else if (panel.id === "assignments") {
-        await renderAiGenerationPanel("assignment");
+      } else if (["assignments","tests","examinations"].includes(panel.id)) {
+        const typeByPanel={assignments:"assignment",tests:"test",examinations:"exam"};
+        await renderAiGenerationPanel(typeByPanel[panel.id]);
       } else if (panel.id === "students") {
         await renderAdminStudents();
       } else {
