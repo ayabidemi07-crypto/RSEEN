@@ -145,8 +145,7 @@
   function renderAuthPanel(portalKey) {
     const isAdmin = portalKey === "admin";
     panelContent.innerHTML = "";
-    if (isAdmin) {
-      const wrap = document.createElement("section");
+    const wrap = document.createElement("section");
       wrap.className = "auth-form";
       const heading = document.createElement("h3");
       heading.textContent = "Administrator Sign In";
@@ -269,7 +268,7 @@
     const p=document.createElement("p"); p.textContent=message; panelContent.appendChild(p);
   }
 
-  // Secure student credentials and Google administrator sign-in are enabled.
+  // Student login and registration, plus administrator email-and-password sign-in, are enabled.
 
   const PANEL_DATA = {
     overview:["monthly_sessions","session_id"], profile:["profiles","id"], "subject-selection":["subject_offerings","session_id"],
