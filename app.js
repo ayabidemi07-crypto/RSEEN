@@ -104,9 +104,11 @@
     if (button) button.disabled = true;
     try {
       window.localStorage.setItem('rseen_login_portal', portalKey);
+      const callbackUrl = new URL(window.location.href);
+      callbackUrl.searchParams.set('rseen_portal', portalKey);
       const { error } = await supabaseClient.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: window.location.origin }
+        options: { redirectTo: callbackUrl.toString() }
       });
       if (error) throw error;
     } catch (err) {
@@ -115,9 +117,9 @@
     }
   }
 
-  async function verifyAndEnterDashboard(portalKey) {
-    const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
-    if (userError || !user) throw userError || new Error('Please sign in with Google again.');
+  async function verifyAndEnterDashboard(portalKey, sessionUser = null) {
+    const user = sessionUser || (await supabaseClient.auth.getUser()).data.user;
+    if (!user) throw new Error('Google sign-in completed, but no active session was found. Please try again.');
     if (portalKey === 'admin') {
       const { data: membership, error } = await supabaseClient
         .from('admin_memberships')
@@ -277,31 +279,50 @@
       };
     }
 
+    // Recover the selected portal from the OAuth return URL as well as localStorage.
+    const returnUrl = new URL(window.location.href);
+    const returnedPortal = returnUrl.searchParams.get('rseen_portal');
+    if (returnedPortal === 'student' || returnedPortal === 'admin') {
+      window.localStorage.setItem('rseen_login_portal', returnedPortal);
+      returnUrl.searchParams.delete('rseen_portal');
+      window.history.replaceState({}, document.title, returnUrl.pathname + returnUrl.search + returnUrl.hash);
+    }
+
+    let dashboardOpening = false;
+    async function finishPortalLogin(session) {
+      const portalKey = window.localStorage.getItem('rseen_login_portal');
+      if (!session || !portalKey || dashboardOpening) return;
+      dashboardOpening = true;
+      try {
+        await verifyAndEnterDashboard(portalKey, session.user);
+      } catch (err) {
+        console.error('RSEEN login error:', err);
+        const target = document.getElementById(portalKey === 'student' ? 'student-google-error' : 'admin-auth-error');
+        if (target) {
+          target.textContent = err.message || 'Unable to open your dashboard. Please try again.';
+          target.hidden = false;
+        }
+        dashboardOpening = false;
+      }
+    }
+
     supabaseClient.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
         window.localStorage.removeItem('rseen_login_portal');
+        dashboardOpening = false;
         if (signoutBtn) showScreen(homeScreen);
         return;
       }
-      if (session && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED')) {
-        const portalKey = window.localStorage.getItem('rseen_login_portal');
-        if (portalKey && dashboardShell.hidden) {
-          setTimeout(() => verifyAndEnterDashboard(portalKey).catch(err => {
-            console.error('RSEEN login error:', err);
-            const target = document.getElementById(portalKey === 'student' ? 'student-google-error' : 'admin-auth-error');
-            if (target) { target.textContent = err.message || 'Unable to open your dashboard.'; target.hidden = false; }
-          }), 0);
-        }
+      if (event === 'SIGNED_IN' && session) {
+        // Defer database work until the auth callback has returned.
+        setTimeout(() => finishPortalLogin(session), 0);
       }
     });
 
     (async () => {
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      const portalKey = window.localStorage.getItem('rseen_login_portal');
-      if (session && portalKey) {
-        try { await verifyAndEnterDashboard(portalKey); }
-        catch (err) { console.error('RSEEN session restore failed:', err); }
-      }
+      const { data: { session }, error } = await supabaseClient.auth.getSession();
+      if (error) console.error('RSEEN session restore failed:', error);
+      if (session) await finishPortalLogin(session);
     })();
 
     const panelsBtn = document.getElementById('panels-btn');
