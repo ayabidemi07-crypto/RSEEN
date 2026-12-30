@@ -46,7 +46,7 @@
 
         { id: "courses", label: "Courses & Learning Resources", title: "Courses & Learning Resources", content: "Manage course content, study materials and learning resources." },
         { id: "results", label: "Results & Rankings", title: "Results & Rankings", content: "Review category marks, approve overall monthly scores, calculate rankings and recognise champions." },
-        { id: "assessment-rules", label: "Assessment Rules & Marking", title: "Assessment Rules & Marking", content: "Review the fixed monthly assessment weights, nine-subject activity requirement, calculation formula and monthly deadline." },
+        { id: "assessment-rules", label: "Assessment Rules & Marking", title: "Assessment Rules & Marking", content: "Review the fixed monthly assessment weights, eight-subject activity requirement, calculation formula and monthly deadline." },
         { id: "rewards", label: "Rewards & Payouts", title: "Rewards & Payouts", content: "Manage student awards, reward eligibility and payout records." },
         { id: "scholarships", label: "Scholarships", title: "Scholarships", content: "Manage scholarship opportunities, applications and award decisions." },
         { id: "certificates", label: "Certificates", title: "Certificates", content: "Review eligibility, issue certificates and manage verification." },
@@ -296,7 +296,7 @@
       if (offers.error) throw offers.error;
       if (saved.error) throw saved.error;
       if (paid.error) throw paid.error;
-      const available = (offers.data || []).filter(x => !x.department || !student.department || x.department === student.department);
+      const available = (offers.data || []).filter(x => !x.department ? !student.class_level.startsWith("SSS") : x.department === student.department);
       const selected = new Set((saved.data || []).map(x => x.subject_offering_id));
       panelContent.innerHTML = "";
       const h = document.createElement("h3"); h.textContent = active.title + " — " + student.class_level;
@@ -312,8 +312,8 @@
         const code = item.subjects && item.subjects.code ? " (" + item.subjects.code + ")" : "";
         label.append(input,document.createTextNode(name + code)); list.appendChild(label);
       });
-      const button = document.createElement("button"); button.type = "submit"; button.className = "btn btn-primary"; button.textContent = "Save exactly 9 subjects";
-      const refreshCount = () => { const n = form.querySelectorAll("input[name=subject]:checked").length; count.textContent = n + " of 9 subjects selected."; form.querySelectorAll("input[name=subject]").forEach(x => { x.disabled = n >= 9 && !x.checked; }); };
+      const button = document.createElement("button"); button.type = "submit"; button.className = "btn btn-primary"; button.textContent = "Save exactly 8 subjects";
+      const refreshCount = () => { const n = form.querySelectorAll("input[name=subject]:checked").length; count.textContent = n + " of 8 subjects selected."; form.querySelectorAll("input[name=subject]").forEach(x => { x.disabled = n >= 8 && !x.checked; }); };
       list.addEventListener("change",refreshCount);
       form.append(count,list,button,status); panelContent.append(h,p,form); refreshCount();
       if (!paid.data || !paid.data.length) { status.textContent = "Your monthly payment must be confirmed by an administrator before saving subjects."; button.disabled = true; }
@@ -321,7 +321,7 @@
       form.onsubmit = async event => {
         event.preventDefault();
         const ids = Array.from(form.querySelectorAll("input[name=subject]:checked")).map(x => x.value);
-        if (ids.length !== 9) { status.textContent = "Select exactly 9 subjects."; return; }
+        if (ids.length !== 8) { status.textContent = "Select exactly 8 subjects."; return; }
         if (!paid.data || !paid.data.length) { status.textContent = "Payment confirmation is required."; return; }
         button.disabled = true; status.textContent = "Saving…";
         try {
@@ -330,10 +330,10 @@
             p_subject_offering_ids: ids
           });
           if (savedResult.error) throw savedResult.error;
-          if (!savedResult.data?.success || savedResult.data?.selected_count !== 9) {
-            throw new Error(savedResult.data?.error || "The server did not confirm all nine subject selections.");
+          if (!savedResult.data?.success || savedResult.data?.selected_count !== 8) {
+            throw new Error(savedResult.data?.error || "The server did not confirm all eight subject selections.");
           }
-          status.textContent = "Your 9 subjects have been saved.";
+          status.textContent = "Your 8 subjects have been saved.";
           await renderSubjectSelectionPanel();
         } catch (err) { status.textContent = err.message || "Unable to save subjects."; button.disabled = false; }
       };
@@ -375,7 +375,7 @@
       fill.style.background = "#b88a35"; progress.append(fill); panelContent.append(progress);
       if (!records.length) {
         const empty = document.createElement("p");
-        empty.textContent = "You have not selected subjects for this session yet. Open Subject Selection to choose exactly nine subjects after your payment is confirmed.";
+        empty.textContent = "You have not selected subjects for this session yet. Open Subject Selection to choose exactly eight subjects after your payment is confirmed.";
         panelContent.append(empty);
       } else {
         const list = document.createElement("div"); list.className = "student-subject-grid";
@@ -628,7 +628,7 @@
 student:{
 overview:["Your academic command centre","Check monthly progress, subjects, payment status and deadlines. Start with any task marked pending."],
 profile:["Your student identity","Keep your name and school details accurate. Your class, department and student code are protected identity details."],
-"subject-selection":["Choose your nine monthly subjects","Select exactly nine subjects for your class and department. An active session and confirmed payment are required to save."],
+"subject-selection":["Choose your nine monthly subjects","Select exactly eight subjects for your class and department. An active session and confirmed payment are required to save."],
 "my-subjects":["Your personal subject library","Use each subject as your learning home. Review objectives, materials, activities and progress."],
 assignments:["Practice and demonstrate understanding","Read instructions and deadlines before submitting. Save your work and confirm its submission status."],
 tests:["Check what you have learned","Attempt tests in a quiet place with a stable connection. Use released feedback to improve."],
@@ -636,7 +636,7 @@ examinations:["Your formal monthly assessment","Read the instructions and time l
 "learning-centre":["Learn at your own pace","Search resources by class and subject. Study the materials before attempting assessments."],
 "external-exam-preparation":["Prepare for external examinations","Choose an examination, practise by subject and topic, then target areas where your scores are weakest."],
 results:["Understand your academic performance","Track the four category marks, your weighted overall monthly percentage and verified ranking. Open Monthly Marking & Ratings for the full formula."],
-"monthly-marking":["Understand the monthly marking system","Nine subjects produce 36 activities. Complete all activities between the 1st and 20th; your final score uses the approved 15/20/60/5 weights."],
+"monthly-marking":["Understand the monthly marking system","Nine subjects produce 28 activities. Complete all activities between the 1st and 20th; your final score uses the approved 15/20/60/5 weights."],
 rewards:["Celebrate your academic progress","Check ranking and eligibility. Share bank details only through the secure platform when requested."],
 scholarships:["Explore scholarship opportunities","Read eligibility rules and deadlines before applying. Submit accurate information and keep your application reference."],
 certificates:["Your verified achievements","Check your name, class and session. Use the certificate verification details when sharing an issued certificate."],
@@ -655,7 +655,7 @@ assignments:["Manage assignments and assessments","Set instructions, marks, sche
 "edit-leader":["Keep the leadership directory accurate","Update appointments, photographs, biographies and videos. Unpublish a profile before removing it when a leader leaves office."],
 courses:["Organise learning materials","Use clear titles, objectives and class/subject tags. Check links and files before publishing."],
 results:["Review results before release","Check missing submissions, marking consistency and the approved 15/20/60/5 weighting. Verify scores before publishing rankings."],
-"assessment-rules":["Protect the approved marking framework","Keep the 15/20/60/5 weighting, nine subjects and 1st–20th monthly period consistent across student activities and result calculations."],
+"assessment-rules":["Protect the approved marking framework","Keep the 15/20/60/5 weighting, eight subjects and 1st–20th monthly period consistent across student activities and result calculations."],
 rewards:["Manage awards and payouts transparently","Confirm eligibility and payout details securely. Record each approval and payment outcome."],
 scholarships:["Oversee scholarship applications","Publish transparent criteria and deadlines. Review applications consistently and document decisions."],
 certificates:["Issue trustworthy certificates","Verify student identity, approved results and eligibility before issuing a unique certificate."],
@@ -779,7 +779,7 @@ function addPanelGuidance(panel) {
     const focusText = document.createElement("p");
     focusText.textContent = isAdmin
       ? "Review pending payments, keep the monthly session configured, and make sure the correct subjects and learning activities are published."
-      : "Confirm your monthly payment, select your nine subjects when enrolment opens, and complete your assignments, tests and examinations before the monthly deadline.";
+      : "Confirm your monthly payment, select your eight subjects when enrolment opens, and complete your assignments, tests and examinations before the monthly deadline.";
     const actionRow = document.createElement("div");
     actionRow.className = "overview-action-row";
     const actions = isAdmin
@@ -966,7 +966,7 @@ function addPanelGuidance(panel) {
     const selections=await supabaseClient.from("subject_selections").select("subject_offering_id").eq("student_id",user.id).eq("session_id",active.data.id);
     if(selections.error){renderMessage("Your selected subjects could not be loaded.");return;}
     const ids=(selections.data||[]).map(x=>x.subject_offering_id);
-    if(ids.length!==9){renderMessage("You must have exactly nine confirmed subject selections before accessing this month's activities.");return;}
+    if(ids.length!==8){renderMessage("You must have exactly eight confirmed subject selections before accessing this month's activities.");return;}
     const activities=await supabaseClient.from("academic_activities").select("id,title,instructions,activity_type,max_score,duration_minutes,available_from,due_at,subject_offering_id,subject_offerings(subjects(name))").eq("session_id",active.data.id).eq("activity_type",kind).eq("is_published",true).in("subject_offering_id",ids).order("created_at");
     if(activities.error){renderMessage("Activities could not be loaded: "+activities.error.message);return;}
     const [submissions,questionResult]=await Promise.all([
@@ -982,7 +982,7 @@ function addPanelGuidance(panel) {
     const heading=document.createElement("h3");heading.textContent=kind.charAt(0).toUpperCase()+kind.slice(1)+" · "+active.data.title;
     const intro=document.createElement("p");intro.textContent="Complete the activity and submit your own response before its deadline. Each activity can be submitted once. Your administrator will review and mark written responses.";
     panelContent.append(heading,intro);
-    if(!activities.data?.length){const empty=document.createElement("p");empty.textContent="No published "+kind+" activities are available for your nine selected subjects yet.";panelContent.append(empty);return;}
+    if(!activities.data?.length){const empty=document.createElement("p");empty.textContent="No published "+kind+" activities are available for your eight selected subjects yet.";panelContent.append(empty);return;}
     activities.data.forEach(activity=>{
       const card=document.createElement("section");card.className="admin-record-card";
       const h=document.createElement("h4");h.textContent=activity.title;
@@ -1166,13 +1166,13 @@ function addPanelGuidance(panel) {
     const heading=document.createElement("h3");
     heading.textContent=portal==="admin"?"Official Monthly Marking Framework":"How Your Monthly Marks Are Calculated";
     const intro=document.createElement("p");
-    intro.textContent="Every student selects exactly 9 eligible subjects. Each subject has one assignment, one test, one examination and one course: 36 activities in total.";
+    intro.textContent="Every student selects exactly 8 eligible subjects. Each subject has one assignment, one test, one examination and one course: 28 activities in total.";
     const weights=document.createElement("div");weights.className="monthly-marking-grid";
     const rows=[
-      ["Assignments","9 activities","15%"],
-      ["Tests","9 activities","20%"],
-      ["Examinations","9 activities","60%"],
-      ["Courses","9 activities","5%"]
+      ["Assignments","5 random activities · 2 theory questions each","15%"],
+      ["Tests","8 activities · 20 questions each","20%"],
+      ["Examinations","8 activities · 40 questions each","60%"],
+      ["Courses","8 activities","5%"]
     ];
     rows.forEach(([name,count,weight])=>{
       const card=document.createElement("article");card.className="overview-stat-card";
@@ -1194,7 +1194,7 @@ function addPanelGuidance(panel) {
     const rating=document.createElement("p");
     rating.textContent="Your result will show each category score, your weighted overall percentage, the approved rating band and your overall and level rankings.";
     const adminNote=document.createElement("p");
-    adminNote.textContent="Administrator controls: publish the correct nine-subject activity set, verify marks and missing submissions, approve results, then release rankings and award decisions. Do not change the approved 15% / 20% / 60% / 5% weights without an authorised policy update.";
+    adminNote.textContent="Administrator controls: publish the correct eight-subject activity set, verify marks and missing submissions, approve results, then release rankings and award decisions. Do not change the approved 15% / 20% / 60% / 5% weights without an authorised policy update.";
     section.append(heading,intro,weights,formula,example,calendar,ranking,rating);
     if(portal==="admin")section.append(adminNote);
     panelContent.append(section);
@@ -1248,7 +1248,7 @@ function addPanelGuidance(panel) {
     if(sessions.error){renderMessage("Unable to load monthly sessions: "+sessions.error.message);return;}
     panelContent.innerHTML="";
     const title=document.createElement("h3");title.textContent="Monthly marking and result approval";panelContent.append(title);
-    const intro=document.createElement("p");intro.textContent="Grade submitted work. Marks are checked against the activity maximum. Results can only be published after the deadline and after each enrolled student has exactly nine subjects and 36 graded activities.";panelContent.append(intro);
+    const intro=document.createElement("p");intro.textContent="Grade submitted work. Marks are checked against the activity maximum. Results can only be published after the deadline and after each enrolled student has exactly eight subjects and 36 graded activities.";panelContent.append(intro);
     const select=document.createElement("select");select.className="form-control";
     sessions.data.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.title+" · "+s.status+" · closes "+s.ends_on;select.append(o);});
     if(!sessions.data.length){panelContent.append(document.createTextNode("No monthly sessions are available."));return;}
