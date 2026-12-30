@@ -2174,15 +2174,13 @@ function addPanelGuidance(panel) {
     panelContent.innerHTML="<p>Loading your monthly progress…</p>";
     try{
       const identity=await getStudentIdentity();
-      const [sessionRes,selectionRes]=await Promise.all([
-        supabaseClient.from("monthly_sessions").select("id,title,starts_on,ends_on,monthly_fee_ngn").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle(),
-        supabaseClient.from("subject_selections").select("subject_offering_id").eq("student_id",identity.user.id)
-      ]);
+      const sessionRes=await supabaseClient.from("monthly_sessions").select("id,title,starts_on,ends_on,monthly_fee_ngn").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle();
       if(sessionRes.error)throw sessionRes.error;
-      if(selectionRes.error)throw selectionRes.error;
       panelContent.innerHTML="";
       const session=sessionRes.data;
       if(!session){const empty=document.createElement("p");empty.textContent="There is no active monthly session. Your tracker will appear when RSEEN opens the next session.";panelContent.append(empty);return;}
+      const selectionRes=await supabaseClient.from("subject_selections").select("subject_offering_id").eq("student_id",identity.user.id).eq("session_id",session.id);
+      if(selectionRes.error)throw selectionRes.error;
       const selected=(selectionRes.data||[]).filter(x=>x.subject_offering_id);
       const activitiesQuery=supabaseClient.from("academic_activities")
         .select("id,activity_type,title,due_at,duration_minutes,subject_offering_id")
