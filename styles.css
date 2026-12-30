@@ -1310,3 +1310,48 @@ tr:hover td{background:#fbfcff}
  .graduation-hero-copy h1{font-size:3.1rem}
  .hero-motto{right:12px;top:auto;bottom:12px;font-size:.75rem}
 }
+
+
+/* Restore the discreet administrator shortcut in the welcome header */
+.welcome-nav{position:relative}
+.welcome-admin-access{
+ position:absolute!important;
+ top:6px!important;
+ right:6px!important;
+ z-index:40!important;
+ display:flex!important;
+ width:auto!important;
+ flex:0 0 auto!important;
+ margin:0!important;
+ padding:0!important;
+ opacity:1!important;
+}
+.welcome-admin-access .admin-login-btn{
+ display:inline-flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ width:28px!important;
+ min-width:28px!important;
+ height:28px!important;
+ min-height:28px!important;
+ padding:0!important;
+ border:1px solid rgba(23,79,88,.12)!important;
+ border-radius:50%!important;
+ background:rgba(255,255,255,.7)!important;
+ color:#174f58!important;
+ font-size:15px!important;
+ line-height:1!important;
+ opacity:.16!important;
+ box-shadow:none!important;
+}
+.welcome-admin-access .admin-login-btn:hover,
+.welcome-admin-access .admin-login-btn:focus-visible{
+ opacity:.9!important;
+ background:#eaf2f4!important;
+ outline:2px solid rgba(45,139,131,.28)!important;
+ outline-offset:2px!important;
+}
+@media(max-width:850px){
+ .welcome-admin-access{position:absolute!important;top:4px!important;right:4px!important;width:auto!important;flex:0 0 auto!important}
+ .welcome-admin-access .admin-login-btn{width:26px!important;min-width:26px!important;height:26px!important;min-height:26px!important;padding:0!important}
+}
