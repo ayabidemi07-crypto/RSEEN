@@ -2080,16 +2080,6 @@ function addPanelGuidance(panel) {
       });
       actions.append(overview);
     }
-    const refresh = document.createElement("button");
-    refresh.type = "button";
-    refresh.className = "btn btn-primary";
-    refresh.textContent = "Refresh panel";
-    refresh.addEventListener("click", async () => {
-      refresh.disabled = true;
-      refresh.textContent = "Refreshing…";
-      await selectPanel(panel);
-    });
-    actions.append(refresh);
     banner.append(copy, actions);
     panelContent.insertBefore(banner, panelContent.firstChild);
   }
