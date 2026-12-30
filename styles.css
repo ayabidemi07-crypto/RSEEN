@@ -676,3 +676,25 @@ button{touch-action:manipulation}
 .home-notice{color:#7b8799}.install-app-btn{border-radius:10px;background:#091f4a;box-shadow:0 6px 16px rgba(9,31,74,.14)}
 @media(max-width:850px){.welcome-wrap{padding:15px 18px 24px}.welcome-hero{grid-template-columns:1fr;gap:24px}.welcome-copy h1{font-size:clamp(2.6rem,8vw,3.7rem)}.welcome-art{max-width:720px}.welcome-bottom{grid-template-columns:1fr 1fr;gap:12px}.welcome-bottom>div:first-child{grid-column:1/-1}.welcome-stat{border-left:0;border-top:1px solid #e8edf4;padding:13px 8px 0}}
 @media(max-width:520px){.welcome-nav{min-height:64px;margin-bottom:22px;padding:8px 11px;border-radius:13px}.brand-lockup img{width:44px;height:44px}.brand-lockup strong{font-size:1.05rem}.brand-lockup small{max-width:165px;font-size:.62rem}.nav-tag{display:none}.welcome-copy h1{font-size:2.55rem}.welcome-lead{font-size:.9rem}.portal-buttons{flex-direction:column}.portal-btn{min-height:76px}.classroom-image{border-radius:16px}.floating-note{padding:8px 10px}.welcome-bottom{padding:15px;border-radius:13px}.welcome-stat{padding-left:4px}}
+
+
+/* Welcome page — expanded 2026 learning journey section */
+.welcome-journey{margin:34px 0 8px;padding:clamp(22px,3.5vw,38px);border:1px solid #e0e7f1;border-radius:22px;background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(248,250,254,.96));box-shadow:0 12px 34px rgba(9,31,74,.045)}
+.journey-heading{max-width:720px;margin:0 auto 24px;text-align:center}
+.journey-kicker{display:inline-block;margin-bottom:10px;color:#9a711a;font-size:.66rem;font-weight:900;letter-spacing:.16em}
+.journey-heading h2{margin:0 0 9px;color:#091f4a;font-size:clamp(1.55rem,3.2vw,2.25rem);font-weight:900;letter-spacing:-.045em;line-height:1.15}
+.journey-heading p{margin:0;color:#66758c;font-size:.9rem;line-height:1.7}
+.journey-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.journey-card{position:relative;min-width:0;min-height:190px;padding:22px 20px;border:1px solid #e3e9f2;border-radius:16px;background:#fff;box-shadow:0 7px 20px rgba(9,31,74,.035)}
+.journey-card-featured{border-color:#e9d8ad;background:linear-gradient(150deg,#fff 0%,#fffbf1 100%)}
+.journey-number{position:absolute;top:17px;right:18px;color:#a5afbf;font-size:.7rem;font-weight:900;letter-spacing:.1em}
+.journey-icon{display:grid;place-items:center;width:42px;height:42px;margin-bottom:17px;border-radius:13px;background:#edf2f9;color:#17396f;font-size:1.2rem;font-weight:900}
+.journey-card-featured .journey-icon{background:#fff0c9;color:#916915}
+.journey-card h3{margin:0 0 8px;color:#102b59;font-size:1.02rem;font-weight:850;letter-spacing:-.02em}
+.journey-card p{margin:0;color:#68778e;font-size:.82rem;line-height:1.65}
+.journey-exams{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:19px;padding:15px 17px;border:1px solid #e7ebf2;border-radius:13px;background:#f8fafd}
+.journey-exams>span{flex:0 0 auto;color:#8793a5;font-size:.64rem;font-weight:900;letter-spacing:.12em}
+.journey-exams>div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.journey-exams b{padding:7px 11px;border:1px solid #e2e8f1;border-radius:99px;background:#fff;color:#344967;font-size:.7rem;font-weight:800}
+@media(max-width:850px){.welcome-journey{margin-top:26px;padding:22px 18px}.journey-grid{grid-template-columns:1fr}.journey-card{min-height:0;padding:19px}.journey-icon{margin-bottom:12px}}
+@media(max-width:520px){.welcome-journey{border-radius:16px}.journey-heading{text-align:left}.journey-exams{align-items:flex-start;flex-direction:column}.journey-exams>div{justify-content:flex-start}}
