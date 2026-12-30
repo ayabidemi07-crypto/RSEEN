@@ -1032,7 +1032,7 @@ function addPanelGuidance(panel) {
         }
         const button=document.createElement("button");button.type="submit";button.className="btn btn-primary";button.textContent="Submit activity";
         const status=document.createElement("p");status.setAttribute("role","status");form.append(button,status);
-        const buildResponse=()=>answerFields.map((field,index)=>"Q"+(index+1)+": "+field.read()).join("\\n\\n");
+        const buildResponse=()=>answerFields.map((field,index)=>({index,value:field.read()})).filter(item=>item.value).map(item=>"Q"+(item.index+1)+": "+item.value).join("\\n\\n");
         let autosaveHandle=null,saveInProgress=false,lastSaved="";
         const saveDraft=async()=>{
           if(saveInProgress)return;
@@ -1055,8 +1055,9 @@ function addPanelGuidance(panel) {
           if(!draft.error&&draft.data?.response_draft){
             const lines=draft.data.response_draft.split(/\\n\\n/);
             lines.forEach((line,index)=>{
-              const match=line.match(/^Q[0-9]+:\s*([\s\S]*)$/);
-              if(match&&answerFields[index])answerFields[index].write(match[1]);
+              const match=line.match(/^Q([0-9]+):\s*([\s\S]*)$/);
+              const fieldIndex=match?Number(match[1])-1:-1;
+              if(match&&answerFields[fieldIndex])answerFields[fieldIndex].write(match[2]);
             });
             lastSaved=draft.data.response_draft;
           }
@@ -1097,7 +1098,8 @@ function addPanelGuidance(panel) {
                   clearInterval(timerHandle);if(autosaveHandle)clearInterval(autosaveHandle);stopFocusTracking();
                   form.querySelectorAll("input,textarea,button").forEach(el=>el.disabled=true);
                   timer.textContent="Time is up. Submitting your saved answers…";
-                  supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:""}).then(async result=>{
+                  const finalDraft=buildResponse();
+                  supabaseClient.rpc("save_rseen_activity_draft",{p_activity_id:activity.id,p_response_text:finalDraft}).then(()=>supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:""})).then(async result=>{
                     if(result.error){timer.textContent="Time is up. Your saved answers could not be submitted: "+result.error.message;}
                     else{timer.textContent="Time is up. Your saved answers were submitted.";await renderStudentAiContentPanel(panelId);}
                   });
