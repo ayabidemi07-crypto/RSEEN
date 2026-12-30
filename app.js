@@ -19,7 +19,8 @@
         { id: "examinations", label: "Examinations", title: "Examinations", content: "Scheduled and completed examinations. Examination scheduling will be connected through Supabase." },
         { id: "learning-centre", label: "Learning Centre", title: "Learning Centre", content: "Course materials, lectures, and study resources accessible after Supabase integration." },
         { id: "external-exam-preparation", label: "External Examination Preparation", title: "External Examination Preparation", content: "Preparation resources and guidance for external examinations. Content will be provided through Supabase." },
-        { id: "results", label: "Results & Performance", title: "Results & Performance", content: "Released examination results and performance trends. Results will be displayed once available from Supabase." },
+        { id: "results", label: "Results & Performance", title: "Results & Performance", content: "View category marks, your weighted monthly score and verified performance." },
+        { id: "monthly-marking", label: "Monthly Marking & Ratings", title: "Monthly Marking & Ratings", content: "Understand the monthly assessment weights, deadline and overall score calculation." },
         { id: "rewards", label: "Rewards & Achievements", title: "Rewards & Achievements", content: "Track your earned rewards, badges, and academic achievements. Rewards system will be managed by the backend." },
         { id: "scholarships", label: "Scholarship Centre", title: "Scholarship Centre", content: "Information about available scholarships and your eligibility. Scholarship data will be provided through Supabase." },
         { id: "certificates", label: "My Certificates", title: "My Certificates", content: "View and download your earned certificates and awards. Certificate issuance will be connected to the backend." },
@@ -44,7 +45,8 @@
         { id: "edit-leader", label: "Edit Leader", title: "Edit RSEEN Leaders", content: "Update, publish, archive or remove leadership profiles and media." },
 
         { id: "courses", label: "Courses & Learning Resources", title: "Courses & Learning Resources", content: "Manage course content, study materials and learning resources." },
-        { id: "results", label: "Results & Rankings", title: "Results & Rankings", content: "Review scores, approve results, calculate rankings and recognise champions." },
+        { id: "results", label: "Results & Rankings", title: "Results & Rankings", content: "Review category marks, approve overall monthly scores, calculate rankings and recognise champions." },
+        { id: "assessment-rules", label: "Assessment Rules & Marking", title: "Assessment Rules & Marking", content: "Review the fixed monthly assessment weights, nine-subject activity requirement, calculation formula and monthly deadline." },
         { id: "rewards", label: "Rewards & Payouts", title: "Rewards & Payouts", content: "Manage student awards, reward eligibility and payout records." },
         { id: "scholarships", label: "Scholarships", title: "Scholarships", content: "Manage scholarship opportunities, applications and award decisions." },
         { id: "certificates", label: "Certificates", title: "Certificates", content: "Review eligibility, issue certificates and manage verification." },
@@ -633,7 +635,7 @@ tests:["Check what you have learned","Attempt tests in a quiet place with a stab
 examinations:["Your formal monthly assessment","Read the instructions and time limit before starting. Submit your own work and avoid refreshing during an exam."],
 "learning-centre":["Learn at your own pace","Search resources by class and subject. Study the materials before attempting assessments."],
 "external-exam-preparation":["Prepare for external examinations","Choose an examination, practise by subject and topic, then target areas where your scores are weakest."],
-results:["Understand your academic performance","Track assignments 15%, tests 20%, examinations 60% and courses 5%. Use feedback to plan your next study session."],
+results:["Understand your academic performance","Track the four category marks, your weighted overall monthly percentage and verified ranking. Open Monthly Marking & Ratings for the full formula."],\n"monthly-marking":["Understand the monthly marking system","Nine subjects produce 36 activities. Complete all activities between the 1st and 20th; your final score uses the approved 15/20/60/5 weights."],
 rewards:["Celebrate your academic progress","Check ranking and eligibility. Share bank details only through the secure platform when requested."],
 scholarships:["Explore scholarship opportunities","Read eligibility rules and deadlines before applying. Submit accurate information and keep your application reference."],
 certificates:["Your verified achievements","Check your name, class and session. Use the certificate verification details when sharing an issued certificate."],
@@ -651,7 +653,7 @@ assignments:["Manage assignments and assessments","Set instructions, marks, sche
 "add-leader":["Welcome a new member of the RSEEN Leadership Council","Add a clear portrait, official position, biography, vision and responsibilities. Preview the profile before publishing."],
 "edit-leader":["Keep the leadership directory accurate","Update appointments, photographs, biographies and videos. Unpublish a profile before removing it when a leader leaves office."],
 courses:["Organise learning materials","Use clear titles, objectives and class/subject tags. Check links and files before publishing."],
-results:["Review results before release","Check missing submissions, marking consistency and the approved 15/20/60/5 weighting."],
+results:["Review results before release","Check missing submissions, marking consistency and the approved 15/20/60/5 weighting. Verify scores before publishing rankings."],\n"assessment-rules":["Protect the approved marking framework","Keep the 15/20/60/5 weighting, nine subjects and 1st–20th monthly period consistent across student activities and result calculations."],
 rewards:["Manage awards and payouts transparently","Confirm eligibility and payout details securely. Record each approval and payment outcome."],
 scholarships:["Oversee scholarship applications","Publish transparent criteria and deadlines. Review applications consistently and document decisions."],
 certificates:["Issue trustworthy certificates","Verify student identity, approved results and eligibility before issuing a unique certificate."],
@@ -1153,6 +1155,46 @@ function addPanelGuidance(panel) {
     if(mode==="add")buildForm();else await loadList();
   }
 
+  function renderMonthlyMarkingGuide(portal) {
+    const section=document.createElement("section");
+    section.className="admin-record-card monthly-marking-guide";
+    const heading=document.createElement("h3");
+    heading.textContent=portal==="admin"?"Official Monthly Marking Framework":"How Your Monthly Marks Are Calculated";
+    const intro=document.createElement("p");
+    intro.textContent="Every student selects exactly 9 eligible subjects. Each subject has one assignment, one test, one examination and one course: 36 activities in total.";
+    const weights=document.createElement("div");weights.className="monthly-marking-grid";
+    const rows=[
+      ["Assignments","9 activities","15%"],
+      ["Tests","9 activities","20%"],
+      ["Examinations","9 activities","60%"],
+      ["Courses","9 activities","5%"]
+    ];
+    rows.forEach(([name,count,weight])=>{
+      const card=document.createElement("article");card.className="overview-stat-card";
+      const title=document.createElement("strong");title.textContent=name;
+      const detail=document.createElement("p");detail.textContent=count;
+      const value=document.createElement("strong");value.textContent=weight;
+      card.append(title,detail,value);weights.append(card);
+    });
+    const formula=document.createElement("p");
+    formula.innerHTML="<strong>Calculation:</strong> (Assignment average × 0.15) + (Test average × 0.20) + (Examination average × 0.60) + (Course average × 0.05) = overall monthly score out of 100%.";
+    const example=document.createElement("p");
+    example.innerHTML="<strong>Example:</strong> 80% assignment, 75% test, 90% examination and 80% course results produce 12 + 15 + 54 + 4 = <strong>85% overall</strong>.";
+    const calendar=document.createElement("div");calendar.className="panel-guidance-tip";
+    const calendarTitle=document.createElement("strong");calendarTitle.textContent="MONTHLY CALENDAR";
+    const calendarText=document.createElement("span");calendarText.textContent="The session opens on the 1st and closes on the 20th of each month. Students should complete and submit all required activities before the deadline.";
+    calendar.append(calendarTitle,calendarText);
+    const ranking=document.createElement("p");
+    ranking.textContent="After results are checked and approved, the platform uses the overall monthly percentage to determine students’ overall ranking and each level’s Champion. The top three are considered for rewards; first and second positions are planned for scholarships. Awards remain subject to the published session rules and verification.";
+    const rating=document.createElement("p");
+    rating.textContent="Your result will show each category score, your overall percentage and your ranking. RSEEN’s final certificate grade bands must be formally configured before any named rating band is displayed.";
+    const adminNote=document.createElement("p");
+    adminNote.textContent="Administrator controls: publish the correct nine-subject activity set, verify marks and missing submissions, approve results, then release rankings and award decisions. Do not change the approved 15% / 20% / 60% / 5% weights without an authorised policy update.";
+    section.append(heading,intro,weights,formula,example,calendar,ranking,rating);
+    if(portal==="admin")section.append(adminNote);
+    panelContent.append(section);
+  }
+
   async function selectPanel(panel) {
     if (panelTitle) panelTitle.textContent = panel.title;
     if (!panelContent) return;
@@ -1239,7 +1281,7 @@ function addPanelGuidance(panel) {
     } else {
       renderAuthPanel(portalKey);
     }
-    addPanelGuidance(panel);
+    if (portalKey === "admin" && ["results","sessions"].includes(panel.id)) renderMonthlyMarkingGuide("admin");\n    if (portalKey === "student" && panel.id === "results") renderMonthlyMarkingGuide("student");\n    addPanelGuidance(panel);
     if (sidebarNav) {
       Array.from(sidebarNav.children).forEach(btn => {
         btn.classList.toggle('is-active', btn.textContent === panel.label);
