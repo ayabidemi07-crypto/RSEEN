@@ -104,13 +104,22 @@
     if (sidebarPortal) sidebarPortal.textContent = currentPortal.label;
     buildNav();
     showScreen(dashboardShell);
-    if (sessionStorage.getItem(DEMO_SESSION_KEY) !== portalKey) {
-      renderAuthPanel(portalKey);
+    const { data: { session }, error } = await supabaseClient.auth.getSession();
+    if (error) return renderMessage("Unable to check your secure sign-in. Please refresh and try again.");
+    if (session?.user) {
+      sessionStorage.removeItem(DEMO_SESSION_KEY);
+      const notice = document.querySelector(".sidebar-notice");
+      if (notice) notice.textContent = "Secure account access";
+      await selectPanel(currentPortal.panels[0]);
       return;
     }
-    const sidebarNotice = document.querySelector(".sidebar-notice");
-    if (sidebarNotice) sidebarNotice.textContent = "Temporary demo access — backend setup in progress";
-    selectPanel(currentPortal.panels[0]);
+    if (sessionStorage.getItem(DEMO_SESSION_KEY) === portalKey) {
+      const notice = document.querySelector(".sidebar-notice");
+      if (notice) notice.textContent = "Temporary demo preview — no private records or write access";
+      await selectPanel(currentPortal.panels[0]);
+      return;
+    }
+    renderAuthPanel(portalKey);
   }
 
   function renderAuthPanel(portalKey) {
@@ -119,27 +128,86 @@
     const wrap = document.createElement("section");
     wrap.className = "auth-form";
     const heading = document.createElement("h3");
-    heading.textContent = isAdmin ? "Admin Portal Access" : "Student Portal Access";
+    heading.textContent = isAdmin ? "Administrator Sign In" : "Student Account Access";
     const intro = document.createElement("p");
-    intro.textContent = "Enter the temporary RSEEN access code to continue. This simple code login is being used only while the full backend is completed.";
+    intro.textContent = isAdmin
+      ? "Sign in with the approved administrator email and password. Administrator access is granted only by the protected database after email confirmation."
+      : "Create a personal student account or sign in. Your class and department are saved to your student profile.";
     const form = document.createElement("form");
     form.className = "auth-form";
-    form.innerHTML = '<div class="form-field"><label for="rseen-temporary-code">Access code</label><input id="rseen-temporary-code" name="access_code" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="8" minlength="8" placeholder="Enter 8-digit code" required></div><button class="btn btn-primary" type="submit">Enter Portal</button>';
+    const levelOptions = ["JSS 1","JSS 2","JSS 3","SSS 1","SSS 2","SSS 3"];
+    form.innerHTML = `
+      ${!isAdmin ? '<div class="form-field"><label for="rseen-fullname">Full name (for new registration)</label><input id="rseen-fullname" name="full_name" maxlength="120" autocomplete="name" placeholder="Enter your full name"></div>' : ""}
+      <div class="form-field"><label for="rseen-email">Email address</label><input id="rseen-email" name="email" type="email" autocomplete="email" required></div>
+      <div class="form-field"><label for="rseen-password">Password</label><input id="rseen-password" name="password" type="password" minlength="8" autocomplete="current-password" required></div>
+      ${!isAdmin ? '<div class="form-field"><label for="rseen-level">Academic level (new registration)</label><select id="rseen-level" name="class_level"><option value="">Select your class</option>'+levelOptions.map(x=>'<option value="'+x+'">'+x+'</option>').join("")+'</select></div><div class="form-field" id="rseen-dept-wrap" hidden><label for="rseen-dept">SSS department</label><select id="rseen-dept" name="department"><option value="">Select department</option><option>Science</option><option>Arts</option><option>Commercial</option></select></div>' : ""}
+      <button class="btn btn-primary" type="submit">Sign In</button>
+      ${!isAdmin ? '<button class="btn btn-secondary" id="rseen-register" type="button">Create Student Account</button>' : ""}
+      <button class="btn btn-secondary" id="rseen-demo" type="button">Continue with temporary demo code</button>
+      <button class="btn btn-secondary" id="rseen-reset" type="button">Forgot password?</button>`;
     const status = document.createElement("p");
     status.setAttribute("role","status");
     status.setAttribute("aria-live","polite");
-    form.onsubmit = event => {
+    const level=form.querySelector("#rseen-level");
+    const deptWrap=form.querySelector("#rseen-dept-wrap");
+    if(level) level.addEventListener("change",()=>{deptWrap.hidden=!level.value.startsWith("SSS");});
+    const email=form.querySelector("#rseen-email");
+    const password=form.querySelector("#rseen-password");
+    const setBusy=(busy)=>form.querySelectorAll("button").forEach(b=>b.disabled=busy);
+    form.onsubmit = async event => {
       event.preventDefault();
-      const entered = new FormData(form).get("access_code");
-      const button = form.querySelector("button");
-      if (String(entered || "").trim() !== TEMP_ACCESS_CODE) {
-        status.textContent = "Incorrect access code. Please try again.";
-        status.style.color = "#b42318";
-        return;
+      setBusy(true); status.textContent="Signing in…";
+      try {
+        const {data,error}=await supabaseClient.auth.signInWithPassword({email:email.value.trim(),password:password.value});
+        if(error) throw error;
+        if(isAdmin) {
+          const check=await supabaseClient.rpc("get_rseen_admin_overview");
+          if(check.error) { await supabaseClient.auth.signOut(); throw new Error("This account is not an authorised RSEEN administrator."); }
+        } else {
+          const profile=await supabaseClient.from("student_profiles").select("user_id").eq("user_id",data.user.id).maybeSingle();
+          if(profile.error) throw profile.error;
+          if(!profile.data) { await supabaseClient.auth.signOut(); throw new Error("This account does not have a RSEEN student profile. Please register as a student."); }
+        }
+        sessionStorage.removeItem(DEMO_SESSION_KEY);
+        await openPortal(portalKey);
+      } catch(error) { status.textContent=error.message||"Sign-in failed. Please check your details."; status.style.color="#b42318"; setBusy(false); }
+    };
+    const register=form.querySelector("#rseen-register");
+    if(register) register.onclick=async()=>{
+      const fullName=form.querySelector("#rseen-fullname").value.trim();
+      const classLevel=level.value;
+      const department=form.querySelector("#rseen-dept")?.value||"";
+      if(!fullName||!email.value.trim()||password.value.length<8||!classLevel||(classLevel.startsWith("SSS")&&!department)) {
+        status.textContent="For registration, enter your full name, email, password (at least 8 characters), class and SSS department where applicable.";
+        status.style.color="#b42318"; return;
       }
-      button.disabled = true;
-      sessionStorage.setItem(DEMO_SESSION_KEY, portalKey);
-      openPortal(portalKey);
+      setBusy(true);status.textContent="Creating your student account…";
+      try {
+        const {data,error}=await supabaseClient.auth.signUp({
+          email:email.value.trim(),password:password.value,
+          options:{emailRedirectTo:window.location.origin,data:{full_name:fullName,class_level:classLevel,department:classLevel.startsWith("SSS")?department:null}}
+        });
+        if(error) throw error;
+        status.style.color="green";
+        status.textContent=data.session
+          ?"Student account created. Your profile is ready; you can now sign in."
+          :"Registration received. Check your email to confirm your account, then return here to sign in.";
+      } catch(error){status.textContent=error.message||"Registration failed.";status.style.color="#b42318";}
+      finally{setBusy(false);}
+    };
+    form.querySelector("#rseen-reset").onclick=async()=>{
+      if(!email.value.trim()){status.textContent="Enter your email address first.";return;}
+      setBusy(true);
+      try{const {error}=await supabaseClient.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:window.location.origin});if(error)throw error;status.textContent="If the account exists, a password-reset email has been sent.";status.style.color="green";}
+      catch(error){status.textContent=error.message||"Password reset could not be requested.";status.style.color="#b42318";}
+      finally{setBusy(false);}
+    };
+    form.querySelector("#rseen-demo").onclick=()=>{
+      const code=document.createElement("input");
+      code.type="password";code.inputMode="numeric";code.maxLength=8;code.placeholder="Enter temporary 8-digit code";code.required=true;
+      const submit=document.createElement("button");submit.type="button";submit.className="btn btn-primary";submit.textContent="Verify demo code";
+      const demoBox=document.createElement("div");demoBox.className="form-field";demoBox.append(code,submit);form.append(demoBox);
+      submit.onclick=()=>{if(code.value.trim()!==TEMP_ACCESS_CODE){status.textContent="Incorrect temporary code.";status.style.color="#b42318";return;}sessionStorage.setItem(DEMO_SESSION_KEY,portalKey);openPortal(portalKey);};
     };
     wrap.append(heading,intro,form,status);
     panelContent.append(wrap);
@@ -384,6 +452,21 @@
       } else {
         renderMessage("This administrator panel is not connected yet. The temporary access code remains preview-only and cannot access student records or make changes.");
       }
+    } else if (portalKey === "student" && session?.user) {
+      if (panel.id === "overview") {
+        panelContent.textContent = "Loading your student dashboard…";
+        const result = await supabaseClient.rpc("get_rseen_student_dashboard");
+        if (result.error) renderMessage("Your dashboard could not load: "+result.error.message);
+        else {
+          const data=result.data||{};
+          panelContent.innerHTML="";
+          const summary=[["Student code",data.student_code||"Pending"],["Academic level",data.class_level||"Not assigned"],["Department",data.department||"—"],["Monthly session",data.session_title||"No active session"],["Payment",data.payment_status||"Not paid"],["Selected subjects",data.selected_subject_count??0]];
+          summary.forEach(([label,value])=>{const card=document.createElement("section");card.className="admin-stat-card";const strong=document.createElement("strong");strong.textContent=String(value);const caption=document.createElement("span");caption.textContent=label;card.append(strong,caption);panelContent.append(card);});
+          const note=document.createElement("p");note.textContent="Your personal dashboard summary is loaded from your secure student account.";panelContent.append(note);
+        }
+      } else if (panel.id === "profile") await renderProfilePanel();
+      else if (panel.id === "subject-selection") await renderSubjectSelectionPanel();
+      else await renderDataPanel(panel);
     } else if (sessionStorage.getItem(DEMO_SESSION_KEY) === portalKey) {
       const section = document.createElement("section");
       section.className = "demo-panel-notice";
@@ -393,10 +476,6 @@
       note.textContent = "Temporary demo preview only. Live records and management actions require secure account sign-in; the shared demo code does not grant database permissions.";
       section.append(description,note);
       panelContent.append(section);
-    } else if (portalKey === "student" && session?.user) {
-      if (panel.id === "profile") await renderProfilePanel();
-      else if (panel.id === "subject-selection") await renderSubjectSelectionPanel();
-      else await renderDataPanel(panel);
     } else {
       renderAuthPanel(portalKey);
     }
