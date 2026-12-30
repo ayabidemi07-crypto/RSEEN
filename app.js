@@ -198,62 +198,86 @@
   }
 
   async function renderProfilePanel() {
-    panelContent.innerHTML = `<p>Loading profile...</p>`;
+    panelContent.innerHTML = "";
+    const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+    if (sessionError) {
+      panelContent.textContent = "We could not check your sign-in status. Please refresh and try again.";
+      return;
+    }
+    if (!session?.user) {
+      const message = document.createElement("div");
+      message.className = "profile-preview-notice";
+      message.innerHTML = "<h3>Profile access is not available in preview mode</h3><p>The Student Portal is currently open as a public preview. Your personal profile and Student ID will become available after secure student sign-in is enabled.</p><p>You can continue exploring the dashboard panels that are currently available.</p>";
+      panelContent.appendChild(message);
+      return;
+    }
+
+    const user = session.user;
+    panelContent.innerHTML = "<p>Loading your profile...</p>";
     try {
-      userData = await callEdgeFunction('rseen-student-core', 'me');
+      const [profileResult, studentResult] = await Promise.all([
+        supabaseClient.from("profiles").select("full_name,phone,avatar_url").eq("id", user.id).maybeSingle(),
+        supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name").eq("user_id", user.id).maybeSingle()
+      ]);
+      if (profileResult.error) throw profileResult.error;
+      if (studentResult.error) throw studentResult.error;
+      const profile = profileResult.data || {};
+      const student = studentResult.data || {};
+      const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
       panelContent.innerHTML = `
+        <div class="profile-summary">
+          <p><strong>Student code:</strong> ${safe(student.student_code || "Not assigned yet")}</p>
+          <p><strong>Google account:</strong> ${safe(user.email || "Signed in")}</p>
+        </div>
         <form id="profile-form" class="auth-form">
-          <div class="form-field">
-            <label for="p-fullname">Full Name</label>
-            <input id="p-fullname" name="full_name" value="${userData.full_name || ''}" required>
-          </div>
-          <div class="form-field">
-            <label for="p-phone">Phone Number</label>
-            <input id="p-phone" name="phone" value="${userData.phone || ''}">
-          </div>
-          <div class="form-field">
-            <label for="p-class">Class Level</label>
-            <select id="p-class" name="class_level">
-              ${['JSS1', 'JSS2', 'JSS3', 'SS1', 'SS2', 'SS3'].map(c => `<option value="${c}" ${userData.class_level === c ? 'selected' : ''}>${c}</option>`).join('')}
-            </select>
-          </div>
-          <div class="form-field">
-            <label for="p-dept">Department</label>
-            <select id="p-dept" name="department">
-              ${['Arts', 'Commercial', 'Science', 'Not applicable'].map(d => `<option value="${d}" ${userData.department === d ? 'selected' : ''}>${d}</option>`).join('')}
-            </select>
-          </div>
-          <div class="form-field">
-            <label for="p-school">School Name</label>
-            <input id="p-school" name="school_name" value="${userData.school_name || ''}">
-          </div>
+          <div class="form-field"><label for="p-fullname">Full Name</label><input id="p-fullname" name="full_name" value="${safe(profile.full_name || user.user_metadata?.full_name || "")}" required maxlength="120"></div>
+          <div class="form-field"><label for="p-phone">Phone Number</label><input id="p-phone" name="phone" type="tel" value="${safe(profile.phone || "")}" maxlength="30"></div>
+          <div class="form-field"><label for="p-class">Class Level</label><select id="p-class" name="class_level" required>
+            ${["JSS1","JSS2","JSS3","SSS1","SSS2","SSS3"].map(c => `<option value="${c}" ${student.class_level === c ? "selected" : ""}>${c}</option>`).join("")}
+          </select></div>
+          <div class="form-field"><label for="p-dept">Department</label><select id="p-dept" name="department">
+            ${["Not applicable","Arts","Commercial","Science"].map(d => `<option value="${d}" ${(student.department || "Not applicable") === d ? "selected" : ""}>${d}</option>`).join("")}
+          </select></div>
+          <div class="form-field"><label for="p-school">School Name</label><input id="p-school" name="school_name" value="${safe(student.school_name || "")}" maxlength="160"></div>
           <button type="submit" class="btn btn-primary">Save Profile</button>
-          <p id="profile-status" class="form-error" hidden></p>
-        </form>
-      `;
-      document.getElementById('profile-form').onsubmit = async (e) => {
-        e.preventDefault();
-        const btn = e.target.querySelector('button');
-        const status = document.getElementById('profile-status');
-        btn.disabled = true;
+          <p id="profile-status" role="status" aria-live="polite" hidden></p>
+        </form>`;
+      document.getElementById("profile-form").onsubmit = async event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const button = form.querySelector("button[type=submit]");
+        const status = document.getElementById("profile-status");
+        const values = Object.fromEntries(new FormData(form).entries());
+        button.disabled = true;
         status.hidden = true;
         try {
-          const fd = new FormData(e.target);
-          const updates = Object.fromEntries(fd.entries());
-          await callEdgeFunction('rseen-student-core', 'update-profile', updates);
-          status.textContent = "Profile updated successfully!";
+          const { error: profileError } = await supabaseClient.from("profiles").update({
+            full_name: values.full_name.trim(),
+            phone: values.phone.trim() || null
+          }).eq("id", user.id);
+          if (profileError) throw profileError;
+          const { error: studentError } = await supabaseClient.from("student_profiles").upsert({
+            user_id: user.id,
+            class_level: values.class_level,
+            department: values.department === "Not applicable" ? null : values.department,
+            school_name: values.school_name.trim() || null
+          }, { onConflict: "user_id" });
+          if (studentError) throw studentError;
+          status.textContent = "Your profile has been saved.";
           status.style.color = "green";
           status.hidden = false;
-        } catch (err) {
-          status.textContent = err.message;
-          status.style.color = "red";
+        } catch (error) {
+          status.textContent = "We could not save your profile. Please try again or contact support.";
+          status.style.color = "#b42318";
           status.hidden = false;
+          console.error("RSEEN profile save failed:", error);
         } finally {
-          btn.disabled = false;
+          button.disabled = false;
         }
       };
-    } catch (err) {
-      panelContent.textContent = "Error loading profile: " + err.message;
+    } catch (error) {
+      console.error("RSEEN profile load failed:", error);
+      panelContent.textContent = "We could not load your profile right now. Please refresh and try again.";
     }
   }
 
