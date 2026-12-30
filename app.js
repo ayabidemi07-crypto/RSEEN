@@ -395,7 +395,7 @@
       {title:"CBT Centres",table:"cbt_centres",fields:[["school_id","Linked school ID (optional)","text",false],["name","Centre name","text",true],["address","Address","textarea",true],["state","State","text",true],["contact_phone","Contact phone","tel",false],["capacity","Capacity","number",false],["is_active","Active","boolean",false]}],
     staff:[{title:"Administrator Memberships",table:"admin_memberships",readOnly:true}],
     security:[{title:"Audit Logs",table:"audit_logs",readOnly:true},{title:"Security Events",table:"security_events",readOnly:true}],
-    settings:[{title:"System Settings",table:"system_settings",fields:[["setting_key","Setting key","text",true],["setting_value","Setting value (JSON)","textarea",true],["description","Description","textarea",false]]},
+    settings:[{title:"System Settings",table:"system_settings",keyField:"setting_key",fields:[["setting_key","Setting key","text",true],["setting_value","Setting value (JSON)","textarea",true],["description","Description","textarea",false]]},
       {title:"Website Content",table:"website_content",fields:[["content_key","Content key","text",true],["title","Title","text",true],["body","Content","textarea",false],["media_url","Media URL","url",false],["is_published","Published","boolean",false]]}]
   };
 
@@ -426,7 +426,7 @@
     const fields=config.fields||[];
     const renderForm=(record=null)=>{
       form.innerHTML="";
-      editingId=record?.id||null;
+      editingId=record?.[config.keyField||"id"]||null;
       if(config.readOnly || (config.updateOnly && !record)){form.hidden=true;return;}
       form.hidden=false;
       fields.forEach(field=>{
@@ -468,7 +468,7 @@
         } else if(config.table==="subject_offerings"){
           result=await supabaseClient.rpc("admin_set_rseen_subject_offering",{p_session_id:payload.session_id,p_subject_id:payload.subject_id,p_class_level:payload.class_level,p_department:payload.department,p_is_active:payload.is_active??true});
         } else {
-          result=editingId?await supabaseClient.from(config.table).update(payload).eq("id",editingId):await supabaseClient.from(config.table).insert(payload);
+          result=editingId?await supabaseClient.from(config.table).update(payload).eq(config.keyField||"id",editingId):await supabaseClient.from(config.table).insert(payload);
         }
         if(result.error)throw result.error;
         status.textContent=editingId?"Record updated.":"Record added.";
@@ -488,7 +488,8 @@
         const card=document.createElement("article");card.className="admin-record-card";
         const keys=Object.keys(row).filter(k=>!["answer_key","account_number","verification_code"].includes(k)).slice(0,6);
         keys.forEach(key=>{const p=document.createElement("p");let value=row[key];p.textContent=key.replaceAll("_"," ")+": "+(value==null?"—":typeof value==="object"?JSON.stringify(value):String(value));card.append(p);});
-        if(!config.readOnly && row.id){
+        const rowKey=row[config.keyField||"id"];
+        if(!config.readOnly && rowKey){
           const actions=document.createElement("div");actions.className="admin-action-row";
           const edit=document.createElement("button");edit.type="button";edit.className="btn btn-secondary";edit.textContent="Edit";
           edit.onclick=()=>{renderForm(row);form.scrollIntoView({behavior:"smooth",block:"start"});};
