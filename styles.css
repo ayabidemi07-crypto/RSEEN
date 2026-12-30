@@ -655,3 +655,24 @@ button{touch-action:manipulation}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* RSEEN 2026 public website finish */
+.home-screen{background:radial-gradient(ellipse at 88% 12%,rgba(230,180,60,.12),transparent 26%),radial-gradient(ellipse at 6% 82%,rgba(24,65,124,.07),transparent 30%),linear-gradient(145deg,#f7f9fd 0%,#f1f4fa 100%)}
+.welcome-wrap{max-width:1400px;padding:22px clamp(16px,4vw,54px) 34px}
+.welcome-nav{position:relative;min-height:78px;margin-bottom:clamp(24px,4vw,48px);padding:10px 18px;border:1px solid rgba(218,226,239,.9);border-radius:16px;background:rgba(255,255,255,.88);box-shadow:0 10px 30px rgba(9,31,74,.055);backdrop-filter:blur(14px)}
+.brand-lockup{gap:13px}.brand-lockup img{width:56px;height:56px}
+.nav-tag{padding:9px 14px;border:1px solid #e4e9f1;border-radius:99px;background:#f7f9fc;color:#435574;font-size:.74rem}
+.welcome-hero{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(26px,4vw,58px);min-height:500px}
+.welcome-copy h1{font-size:clamp(2.5rem,5vw,4.65rem);line-height:1.06;letter-spacing:-.055em}.welcome-copy h1 em{color:#bd8b20}
+.eyebrow{padding:8px 12px;border:1px solid #eee4c9;border-radius:99px;background:#fffaf0;color:#8b6718;font-size:.65rem}
+.welcome-lead{max-width:560px;color:#596982;font-size:1rem;line-height:1.8}
+.portal-buttons{gap:13px}.portal-btn{min-height:92px;padding:18px 19px;border-radius:14px;border:1px solid #dfe6f0;box-shadow:0 8px 22px rgba(9,31,74,.055)}
+.student-btn{background:linear-gradient(135deg,#091f4a,#183d78);border-color:#12336b}.portal-btn:hover{transform:translateY(-3px);box-shadow:0 15px 30px rgba(9,31,74,.12)}.admin-btn{background:#fff;color:#142f60}
+.classroom-image{aspect-ratio:5/4;border-radius:22px;box-shadow:0 22px 55px rgba(9,31,74,.16)}
+.art-glow{inset:7% -3% -3% 7%;border-radius:25px;background:linear-gradient(135deg,#f1dfae,#dce5f2)}
+.floating-note{padding:13px 16px;border-radius:13px;box-shadow:0 12px 28px rgba(9,31,74,.13)}.note-icon{border-radius:10px;background:#fff3d5;color:#916a13}
+.welcome-bottom{grid-template-columns:1.55fr repeat(3,minmax(0,1fr));gap:0;margin-top:32px;padding:20px 24px;border:1px solid #e0e6ef;border-radius:16px;background:rgba(255,255,255,.9);box-shadow:0 9px 28px rgba(9,31,74,.045)}
+.welcome-bottom>div:first-child{padding-right:18px}.welcome-stat{padding:6px 18px;border-left:1px solid #e8edf4}.welcome-stat strong{color:#9a711a;font-size:1.5rem}
+.home-notice{color:#7b8799}.install-app-btn{border-radius:10px;background:#091f4a;box-shadow:0 6px 16px rgba(9,31,74,.14)}
+@media(max-width:850px){.welcome-wrap{padding:15px 18px 24px}.welcome-hero{grid-template-columns:1fr;gap:24px}.welcome-copy h1{font-size:clamp(2.6rem,8vw,3.7rem)}.welcome-art{max-width:720px}.welcome-bottom{grid-template-columns:1fr 1fr;gap:12px}.welcome-bottom>div:first-child{grid-column:1/-1}.welcome-stat{border-left:0;border-top:1px solid #e8edf4;padding:13px 8px 0}}
+@media(max-width:520px){.welcome-nav{min-height:64px;margin-bottom:22px;padding:8px 11px;border-radius:13px}.brand-lockup img{width:44px;height:44px}.brand-lockup strong{font-size:1.05rem}.brand-lockup small{max-width:165px;font-size:.62rem}.nav-tag{display:none}.welcome-copy h1{font-size:2.55rem}.welcome-lead{font-size:.9rem}.portal-buttons{flex-direction:column}.portal-btn{min-height:76px}.classroom-image{border-radius:16px}.floating-note{padding:8px 10px}.welcome-bottom{padding:15px;border-radius:13px}.welcome-stat{padding-left:4px}}
