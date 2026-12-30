@@ -1199,7 +1199,11 @@ function addPanelGuidance(panel) {
           });
           card.append(actions,status);panelContent.append(card);
         });
-      } else if (panel.id === "add-leader") {\n        await renderLeadershipAdmin("add");\n      } else if (panel.id === "edit-leader") {\n        await renderLeadershipAdmin("edit");\n      } else if (panel.id === "question-bank") {
+      } else if (panel.id === "add-leader") {
+        await renderLeadershipAdmin("add");
+      } else if (panel.id === "edit-leader") {
+        await renderLeadershipAdmin("edit");
+      } else if (panel.id === "question-bank") {
         await renderManualQuestionBankPanel();
       } else if (["assignments","tests","examinations"].includes(panel.id)) {
         const typeByPanel={assignments:"assignment",tests:"test",examinations:"examination"};
@@ -1477,7 +1481,8 @@ function addPanelGuidance(panel) {
         backdrop.hidden = true;
       };
     }
-    await renderLeadershipCouncil();\n    const requestedPortal = new URLSearchParams(window.location.search).get("portal");
+    await renderLeadershipCouncil();
+    const requestedPortal = new URLSearchParams(window.location.search).get("portal");
     if (requestedPortal === "admin" || requestedPortal === "student") openPortal(requestedPortal);
 
   }
