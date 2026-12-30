@@ -2768,3 +2768,15 @@ html,body{min-height:100%;background:#f3f8f5}
  #home-screen .graduation-hero-copy{width:91%}
  .welcome-app-dock a,.welcome-app-dock button{font-size:.6rem}
 }
+
+
+/* Safe-area and in-app section navigation refinements */
+@media(max-width:760px){
+ #home-screen [id="welcome-journey"],
+ #home-screen [id="exam-pathways"],
+ #home-screen [id="welcome-features"],
+ #home-screen [id="welcome-rewards"],
+ #home-screen [id="welcome-support"],
+ #home-screen [id="leadership-council"]{scroll-margin-top:76px}
+ #dashboard-shell .main-content{scroll-padding-top:12px}
+}
