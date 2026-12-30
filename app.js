@@ -953,6 +953,7 @@ function addPanelGuidance(panel) {
     const refresh=document.createElement("button");refresh.type="button";refresh.className="btn btn-secondary";refresh.textContent="Refresh questions";
     actions.append(approveAll,refresh);
     const cards=document.createElement("div");cards.className="admin-results-queue";
+    let pendingCountCache=0;
     queue.append(heading,guidance,filters,summary,actions,cards);panelContent.append(queue);
     const safeText=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     function applyFilters(query){
@@ -964,10 +965,13 @@ function addPanelGuidance(panel) {
     async function loadRows(){
       cards.innerHTML="<p>Loading question bank…</p>";approveAll.disabled=true;
       if(!sessionSelect.value){cards.textContent="No monthly sessions are available.";summary.textContent="";return;}
-      const result=await applyFilters(supabaseClient.from("question_bank_items").select("id,question_text,activity_type,question_type,options,answer_key,explanation,difficulty,marks,is_approved,is_active,created_at,subject_offering_id,subject_offerings(class_level,department,subjects(name))").order("created_at",{ascending:false}).limit(1000));
-      if(result.error){cards.textContent="Could not load questions: "+result.error.message;summary.textContent="";return;}
-      const rows=result.data||[];const pending=rows.filter(x=>x.is_active&&!x.is_approved).length;const approved=rows.filter(x=>x.is_active&&x.is_approved).length;const inactive=rows.filter(x=>!x.is_active).length;
-      summary.textContent=rows.length+" question(s) shown · "+pending+" pending · "+approved+" approved · "+inactive+" inactive"+(rows.length===1000?" · Showing the latest 1,000; narrow the filters for a complete review.":"");
+      const [result,pendingCount]=await Promise.all([
+        applyFilters(supabaseClient.from("question_bank_items").select("id,question_text,activity_type,question_type,options,answer_key,explanation,difficulty,marks,is_approved,is_active,created_at,subject_offering_id,subject_offerings(class_level,department,subjects(name))").order("created_at",{ascending:false}).limit(1000)),
+        applyFilters(supabaseClient.from("question_bank_items").select("id",{count:"exact",head:true}).eq("is_active",true).eq("is_approved",false))
+      ]);
+      if(result.error||pendingCount.error){cards.textContent="Could not load questions: "+(result.error?.message||pendingCount.error?.message);summary.textContent="";return;}
+      const rows=result.data||[];const pending=pendingCount.count||0;pendingCountCache=pending;const approved=rows.filter(x=>x.is_active&&x.is_approved).length;const inactive=rows.filter(x=>!x.is_active).length;
+      summary.textContent=rows.length+" question(s) shown · "+pending+" pending in the full selection · "+approved+" approved shown · "+inactive+" inactive shown"+(rows.length===1000?" · Showing the latest 1,000; narrow the filters for a complete review.":"");
       approveAll.disabled=pending===0;
       cards.innerHTML="";
       if(!rows.length){cards.textContent="No questions match this selection.";return;}
@@ -990,7 +994,7 @@ function addPanelGuidance(panel) {
       });
     }
     approveAll.onclick=async()=>{
-      const count=Number((summary.textContent.match(/(\d+) pending/)||[])[1]||0);
+      const count=pendingCountCache;
       if(!count)return;
       const sessionName=sessionSelect.options[sessionSelect.selectedIndex]?.textContent||"selected session";
       const category=typeSelect.options[typeSelect.selectedIndex]?.textContent||"all categories";
