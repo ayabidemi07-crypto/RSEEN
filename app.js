@@ -468,13 +468,7 @@
     // Secure email/password authentication for student and administrator portals.
     document.getElementById('student-portal-btn').onclick = () => { userData = null; openPortal('student'); };
     document.getElementById('admin-portal-btn').onclick = () => { userData = null; openPortal('admin'); };
-    supabaseClient.auth.onAuthStateChange((event, session) => {
-      if (!session && dashboardShell && !dashboardShell.hidden) renderAuthPanel(currentPortal===PORTALS.admin?"admin":"student");
-      if (event === "SIGNED_IN" && session && currentPortal) {
-        const key = currentPortal === PORTALS.admin ? "admin" : "student";
-        setTimeout(() => openPortal(key), 0);
-      }
-    });
+    // Login screens are disabled in public-preview mode; auth state never redirects to a login form.
     
     const backBtns = document.querySelectorAll('#back-home-btn');
     backBtns.forEach(btn => btn.onclick = () => showScreen(homeScreen));
