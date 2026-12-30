@@ -872,7 +872,9 @@ function addPanelGuidance(panel) {
     form.append(submit,status);
     const optionWraps=optionFields.map(x=>x.parentElement);
     const updateOptions=()=>{optionWraps.forEach(w=>w.hidden=questionType.value!=="multiple_choice");};
-    questionType.addEventListener("change",updateOptions);updateOptions();
+    const mcqOption=Array.from(questionType.options).find(option=>option.value==="multiple_choice");
+    const syncQuestionFormat=()=>{const theoryOnly=activity.value==="assignment";if(mcqOption){mcqOption.disabled=theoryOnly;if(theoryOnly&&questionType.value==="multiple_choice")questionType.value="essay";}updateOptions();};
+    questionType.addEventListener("change",updateOptions);activity.addEventListener("change",syncQuestionFormat);syncQuestionFormat();
     panelContent.append(intro,chatButton,form);
     const [sessions,offerings]=await Promise.all([
       supabaseClient.from("monthly_sessions").select("id,title,status").order("starts_on",{ascending:false}).limit(30),
