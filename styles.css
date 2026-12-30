@@ -1145,3 +1145,56 @@ tr:hover td{background:#fbfcff}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Student progress, achievement milestones and results presentation */
+.student-progress-panel{margin:18px 0 22px;padding:clamp(18px,3vw,26px);border:1px solid #dce6f4;border-radius:19px;background:linear-gradient(135deg,#fff 0%,#f6f9ff 100%);box-shadow:0 9px 25px rgba(13,38,82,.05)}
+.student-progress-heading{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.student-progress-heading h3{margin:5px 0;color:var(--rseen-ink);font-size:1.25rem;font-weight:950;letter-spacing:-.035em}
+.student-progress-heading p{color:var(--rseen-muted);font-size:.8rem}
+.student-progress-ring{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:0 0 88px;width:88px;height:88px;border-radius:50%;background:radial-gradient(circle,#fff 58%,transparent 60%),conic-gradient(#1b58b8 var(--progress),#e7edf6 0);color:var(--rseen-ink)}
+.student-progress-ring strong{font-size:1.2rem;line-height:1.2;font-weight:950}
+.student-progress-ring small{color:var(--rseen-muted);font-size:.62rem}
+.student-progress-track,.student-result-track{overflow:hidden;height:8px;border-radius:99px;background:#e9eef6}
+.student-progress-track{margin:18px 0}
+.student-progress-track span,.student-result-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#17489c,#4a83d4);transition:width .3s ease}
+.student-milestone-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.student-milestone{display:flex;align-items:center;gap:10px;min-width:0;padding:12px;border:1px solid #e5eaf2;border-radius:12px;background:#fff}
+.student-milestone-mark{display:grid;place-items:center;flex:0 0 27px;width:27px;height:27px;border-radius:50%;background:#f1f4f8;color:#7b879a;font-weight:950}
+.student-milestone.is-complete .student-milestone-mark{background:#e5f6ee;color:#16845b}
+.student-milestone strong,.student-milestone small{display:block}
+.student-milestone strong{color:#263b5c;font-size:.74rem}
+.student-milestone small{margin-top:2px;color:#77849a;font-size:.64rem}
+.student-result-card{margin:0 0 18px;padding:clamp(18px,3vw,28px);border:1px solid #e0e7f1;border-radius:20px;background:#fff;box-shadow:0 12px 32px rgba(13,38,82,.07)}
+.student-result-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid #edf0f5}
+.student-result-head h3{margin:5px 0 0;color:var(--rseen-ink);font-size:1.25rem;font-weight:950}
+.student-result-score{display:flex;flex-direction:column;align-items:flex-end}
+.student-result-score strong{color:#123d82;font-size:clamp(1.8rem,5vw,2.6rem);font-weight:1000;line-height:1;letter-spacing:-.06em}
+.student-result-score small{margin-top:5px;color:var(--rseen-muted);font-size:.68rem}
+.student-result-award{display:flex;align-items:center;gap:10px;margin:17px 0;padding:12px 14px;border:1px solid #f0dfb7;border-radius:13px;background:linear-gradient(110deg,#fff9e9,#fff)}
+.student-result-award>span:first-child{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#f7e8c4;color:#9b6b13;font-size:1.2rem}
+.student-result-award strong,.student-result-award small{display:block}
+.student-result-award strong{color:#775414;font-size:.86rem}
+.student-result-award small{color:#947b4d;font-size:.66rem}
+.student-result-ranks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.student-result-ranks>div{padding:13px;border:1px solid #e6ebf3;border-radius:12px;background:#f8faff}
+.student-result-ranks strong,.student-result-ranks small{display:block}
+.student-result-ranks strong{color:var(--rseen-ink);font-size:1.2rem;font-weight:950}
+.student-result-ranks small{color:var(--rseen-muted);font-size:.68rem}
+.student-result-categories{display:grid;gap:13px;margin-top:18px}
+.student-result-category-top{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}
+.student-result-category-top strong{color:#40536f;font-size:.72rem}
+.student-result-category-top span{color:#173f82;font-size:.75rem;font-weight:900;font-variant-numeric:tabular-nums}
+.student-result-track{height:7px}
+.student-result-footnote{margin-top:18px;padding-top:13px;border-top:1px solid #edf0f5;color:#77849a;font-size:.68rem;line-height:1.6}
+@media(max-width:650px){
+ .student-milestone-list{grid-template-columns:1fr}
+ .student-progress-heading{align-items:flex-start}
+ .student-progress-ring{flex-basis:72px;width:72px;height:72px}
+ .student-result-head{align-items:flex-start}
+ .student-result-head h3{font-size:1.05rem}
+ .student-result-ranks{gap:7px}
+ .student-result-ranks>div{padding:10px}
+ .student-result-category-top strong{font-size:.67rem}
+}
+@media(prefers-reduced-motion:reduce){.student-progress-track span,.student-result-track span{transition:none}}
