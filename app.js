@@ -73,6 +73,7 @@
 
   let currentPortal = null;
   let userData = null;
+  let deferredInstallPrompt = null;
 
   async function callEdgeFunction(fnName, action, payload = {}) {
     const { data: { session } } = await supabaseClient.auth.getSession();
@@ -239,6 +240,34 @@
 
   function init() {
     if (footerYear) footerYear.textContent = new Date().getFullYear();
+
+    // Register the offline-capable install service worker.
+    if ("serviceWorker" in navigator && window.location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/service-worker.js").catch(err => console.warn("RSEEN offline support could not be enabled:", err)));
+    }
+    const installButton = document.getElementById("install-app-btn");
+    const installHelp = document.getElementById("install-help");
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      if (installButton) installButton.hidden = false;
+      if (installHelp) installHelp.hidden = true;
+    });
+    if (installButton) installButton.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) {
+        if (installHelp) installHelp.hidden = false;
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installButton.hidden = true;
+    });
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      if (installButton) installButton.hidden = true;
+      if (installHelp) installHelp.hidden = true;
+    });
 
     // Open dashboards directly in preview mode; no Google or other login screen.
     document.getElementById('student-portal-btn').onclick = () => { userData = null; openPortal('student'); };
