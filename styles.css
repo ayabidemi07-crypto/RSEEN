@@ -1667,3 +1667,30 @@ a:hover{color:#075b39}
  .main-content{background:#f5faf6!important}
  .dashboard-header,.sidebar{background:#fff!important}
 }
+
+
+/* RSEEN text contrast: white lettering on green surfaces, dark-green lettering on white surfaces */
+body, #app, .home-screen, .welcome-wrap, .dashboard-shell, .dashboard-content,
+.main-content, .panel-content, .auth-container, .auth-card, .modal, .modal-content {
+  color: #173b2b !important;
+}
+:is(.welcome-nav,.welcome-bottom,.home-notice,.dashboard-header,.dashboard-footer,
+.sidebar,.sidebar-header,.sidebar-footer,.profile-summary,.admin-record-card,
+.panel-guidance,.panel-guidance-tip,.exam-card,.journey-step,.auth-card,.modal-content)
+:is(p,span,strong,b,h1,h2,h3,h4,h5,h6,label,small,a,li,td,th) {
+  color: #173b2b !important;
+}
+:is(.welcome-benefits,.exam-section-heading,.sidebar-header,.dashboard-header.is-green,
+.green-panel,.green-banner,.success-banner,.welcome-admin-access .admin-login-btn)
+:is(p,span,strong,b,h1,h2,h3,h4,h5,h6,label,small,a,li,td,th) {
+  color: #fff !important;
+}
+button, .btn-primary, .btn-secondary, .btn-ghost, .welcome-login, .welcome-register,
+.hero-start-btn, .hero-watch-btn, .leadership-launch-btn, .exam-card button,
+.portal-btn, .nav-item, .panels-btn {
+  color: #fff !important;
+}
+input, select, textarea, option {
+  color: #173b2b !important;
+}
+::placeholder { color: #718579 !important; opacity: 1; }
