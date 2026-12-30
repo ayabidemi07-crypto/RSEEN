@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "RSEEN - Rulconder Student Educational Examination Nation",
+  "short_name": "RSEEN",
+  "description": "RSEEN student learning and examination platform.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7faf8",
+  "theme_color": "#087e65",
+  "icons": [
+    {
+      "src": "/assets/rseen-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
