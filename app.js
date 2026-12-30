@@ -1974,10 +1974,146 @@ function addPanelGuidance(panel) {
           status.style.color = "#b42318"; status.hidden = false;
         } finally { button.disabled = false; }
       };
+      if (isAdmin) await renderAdminProfileExtras(user, profile);
     } catch (error) {
       console.error("RSEEN profile load failed:", error);
       panelContent.textContent = "We could not load your profile. Please refresh and try again. " + (error.message || "");
     }
+  }
+
+
+  async function renderAdminProfileExtras(user, profile) {
+    const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+    const [settingsResult, membershipResult, activityResult] = await Promise.all([
+      supabaseClient.from("admin_profile_settings").select("*").eq("user_id", user.id).maybeSingle(),
+      supabaseClient.from("admin_memberships").select("role,is_active,created_at").eq("user_id", user.id).maybeSingle(),
+      supabaseClient.from("audit_logs").select("action,entity_type,created_at,details").eq("actor_id", user.id).order("created_at", {ascending:false}).limit(20)
+    ]);
+    if (settingsResult.error) throw settingsResult.error;
+    if (membershipResult.error) throw membershipResult.error;
+    if (activityResult.error) throw activityResult.error;
+    const settings = settingsResult.data || {};
+    const membership = membershipResult.data || {};
+    const activities = activityResult.data || [];
+    const role = membership.role || "Administrator";
+    const joined = membership.created_at ? new Date(membership.created_at).toLocaleDateString() : "Not available";
+    const shortcuts = ["overview","students","subscription","results","question-bank","sessions","support"];
+    const shortcutLabels = {overview:"Admin Overview",students:"Student Management",subscription:"Payments & Subscriptions",results:"Results & Rankings","question-bank":"Question Bank",sessions:"Monthly Sessions",support:"Complaints & Support"};
+    const chosen = Array.isArray(settings.dashboard_shortcuts) ? settings.dashboard_shortcuts : ["overview","students","subscription","results"];
+    const activityRows = activities.length ? activities.map(item => '<li><strong>'+safe(item.action || "Admin action")+'</strong><span>'+safe(item.entity_type || "RSEEN")+' · '+safe(new Date(item.created_at).toLocaleString())+'</span></li>').join("") : '<li class="admin-profile-empty">No recorded administrative actions yet.</li>';
+    const extra = document.createElement("section");
+    extra.className = "admin-profile-upgrade";
+    extra.innerHTML = `
+      <section class="admin-profile-card">
+        <h3>Administrator Identity & Role</h3>
+        <div class="admin-profile-facts">
+          <p><span>Assigned role</span><strong>${safe(role)}</strong></p>
+          <p><span>Account status</span><strong>${membership.is_active ? "Active" : "Inactive"}</strong></p>
+          <p><span>Administrator since</span><strong>${safe(joined)}</strong></p>
+          <p><span>RSEEN ID</span><strong>${safe("RSEEN-ADM-"+user.id.replace(/-/g,"").slice(0,8).toUpperCase())}</strong></p>
+        </div>
+        <button type="button" class="btn btn-secondary" id="admin-id-download">Download Admin Digital ID</button>
+      </section>
+      <section class="admin-profile-card">
+        <h3>Biography & Responsibilities</h3>
+        <label for="admin-bio">Short professional biography</label>
+        <textarea id="admin-bio" maxlength="1000" rows="4" placeholder="Describe your RSEEN responsibilities...">${safe(settings.biography || "")}</textarea>
+        <p class="admin-profile-help">Your assigned role is controlled by RSEEN administrator permissions and cannot be changed here.</p>
+        <button type="button" class="btn btn-primary" id="admin-bio-save">Save Biography</button>
+        <p id="admin-bio-status" role="status" aria-live="polite"></p>
+      </section>
+      <section class="admin-profile-card">
+        <h3>Notifications & Preferences</h3>
+        <div class="admin-profile-toggle-list">
+          ${[["email_notifications","General email notifications"],["payment_notifications","Payment receipt notifications"],["student_notifications","Student account notifications"],["support_notifications","Complaints and support notifications"],["security_notifications","Security notifications"]].map(([key,label])=>'<label><input type="checkbox" data-admin-pref="'+key+'" '+(settings[key] !== false ? "checked" : "")+'> '+label+'</label>').join("")}
+        </div>
+        <label for="admin-language">Preferred language</label>
+        <select id="admin-language"><option value="English">English</option></select>
+        <label class="admin-profile-section-label">Dashboard shortcuts</label>
+        <div class="admin-profile-toggle-list">
+          ${shortcuts.map(key=>'<label><input type="checkbox" data-admin-shortcut="'+key+'" '+(chosen.includes(key)?"checked":"")+'> '+shortcutLabels[key]+'</label>').join("")}
+        </div>
+        <button type="button" class="btn btn-primary" id="admin-preferences-save">Save Preferences</button>
+        <p id="admin-preferences-status" role="status" aria-live="polite"></p>
+      </section>
+      <section class="admin-profile-card">
+        <h3>Account Security</h3>
+        <p class="admin-profile-help">Change your password after verifying your current password. Never share your password or verification codes.</p>
+        <form id="admin-password-form" class="admin-profile-security-form">
+          <label for="admin-current-password">Current password</label><input id="admin-current-password" type="password" autocomplete="current-password" required>
+          <label for="admin-new-password">New password</label><input id="admin-new-password" type="password" minlength="10" autocomplete="new-password" required>
+          <label for="admin-confirm-password">Confirm new password</label><input id="admin-confirm-password" type="password" minlength="10" autocomplete="new-password" required>
+          <button type="submit" class="btn btn-primary">Update Password</button>
+          <p id="admin-password-status" role="status" aria-live="polite"></p>
+        </form>
+        <div class="admin-profile-security-actions">
+          <button type="button" class="btn btn-secondary" id="admin-mfa-check">Check Two-Step Verification</button>
+          <button type="button" class="btn btn-secondary" id="admin-global-signout">Sign Out All Devices</button>
+        </div>
+        <p id="admin-security-status" role="status" aria-live="polite">Two-step verification can be enabled if it is available for this RSEEN sign-in provider.</p>
+      </section>
+      <section class="admin-profile-card">
+        <h3>Administrative Activity</h3>
+        <p class="admin-profile-help">Recent actions recorded in RSEEN's administrative audit log.</p>
+        <ul class="admin-profile-activity">${activityRows}</ul>
+      </section>
+      <section class="admin-profile-card">
+        <h3>Emergency Protection & Support</h3>
+        <p>If you suspect someone has accessed your account, change your password and sign out all devices immediately. Contact the RSEEN support team through the Complaints & Support panel if you need help securing your account.</p>
+        <button type="button" class="btn btn-secondary" id="admin-open-support">Open RSEEN Support</button>
+      </section>`;
+    panelContent.append(extra);
+
+    document.getElementById("admin-id-download").onclick = () => {
+      const idHtml = `<!doctype html><html><head><meta charset="utf-8"><title>RSEEN Administrator ID</title><style>body{font-family:Arial;background:#eef6f0;padding:24px}.card{max-width:520px;margin:auto;background:white;border:3px solid #087b43;border-radius:18px;padding:26px;color:#123b27}.brand{background:#087b43;color:white;padding:15px;border-radius:10px;text-align:center;font-weight:bold}.id{font-size:12px;color:#456;margin-top:20px}.name{font-size:25px;font-weight:bold;margin-top:25px}.role{font-size:16px;margin-top:8px}.foot{margin-top:35px;border-top:1px solid #ddd;padding-top:12px;font-size:11px}</style></head><body><div class="card"><div class="brand">RSEEN · ADMINISTRATOR IDENTIFICATION</div><div class="name">${safe(profile.full_name || user.email || "Administrator")}</div><div class="role">${safe(role)}</div><div class="id">ADMIN ID: RSEEN-ADM-${user.id.replace(/-/g,"").slice(0,8).toUpperCase()}<br>EMAIL: ${safe(user.email || "")}<br>STATUS: ${membership.is_active ? "ACTIVE" : "INACTIVE"}</div><div class="foot">Official digital identification for RSEEN administrative use. Verify authority through the RSEEN system.</div></div></body></html>`;
+      const blob = new Blob([idHtml], {type:"text/html"});
+      const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href=url; a.download="RSEEN-Administrator-ID.html"; a.click(); URL.revokeObjectURL(url);
+    };
+    document.getElementById("admin-bio-save").onclick = async () => {
+      const button = document.getElementById("admin-bio-save"), status = document.getElementById("admin-bio-status");
+      button.disabled=true; status.textContent="Saving…";
+      const result = await supabaseClient.from("admin_profile_settings").upsert({user_id:user.id,biography:document.getElementById("admin-bio").value.trim(),position_title:role},{onConflict:"user_id"});
+      button.disabled=false; status.textContent=result.error ? "Could not save biography: "+result.error.message : "Biography saved.";
+    };
+    document.getElementById("admin-preferences-save").onclick = async () => {
+      const button=document.getElementById("admin-preferences-save"), status=document.getElementById("admin-preferences-status"); button.disabled=true; status.textContent="Saving…";
+      const row={user_id:user.id,position_title:role,preferred_language:document.getElementById("admin-language").value,dashboard_shortcuts:shortcuts.filter(key=>document.querySelector('[data-admin-shortcut="'+key+'"]').checked)};
+      document.querySelectorAll("[data-admin-pref]").forEach(el=>row[el.dataset.adminPref]=el.checked);
+      const result=await supabaseClient.from("admin_profile_settings").upsert(row,{onConflict:"user_id"});
+      button.disabled=false; status.textContent=result.error ? "Could not save preferences: "+result.error.message : "Preferences saved.";
+    };
+    document.getElementById("admin-password-form").onsubmit = async event => {
+      event.preventDefault();
+      const form=event.currentTarget, button=form.querySelector("button[type=submit]"), status=document.getElementById("admin-password-status");
+      const current=document.getElementById("admin-current-password").value, next=document.getElementById("admin-new-password").value, confirm=document.getElementById("admin-confirm-password").value;
+      if(next.length<10 || next!==confirm){status.textContent="Use at least 10 characters and make sure both new passwords match.";return;}
+      button.disabled=true; status.textContent="Verifying current password…";
+      try {
+        const verify=await supabaseClient.auth.signInWithPassword({email:user.email,password:current}); if(verify.error) throw new Error("Current password is incorrect.");
+        const update=await supabaseClient.auth.updateUser({password:next}); if(update.error) throw update.error;
+        form.reset(); status.textContent="Password updated successfully.";
+      } catch(error){status.textContent=error.message || "Password update failed.";}
+      finally{button.disabled=false;}
+    };
+    document.getElementById("admin-mfa-check").onclick = async () => {
+      const status=document.getElementById("admin-security-status"); status.textContent="Checking…";
+      try {
+        if(!supabaseClient.auth.mfa?.listFactors) throw new Error("Two-step verification management is not available in this sign-in configuration.");
+        const result=await supabaseClient.auth.mfa.listFactors(); if(result.error) throw result.error;
+        const factors=result.data?.totp||[]; status.textContent=factors.some(f=>f.status==="verified") ? "Two-step verification is enabled on this account." : "Two-step verification is not currently enabled. Ask the RSEEN technical administrator to enable and verify MFA for this project before relying on it.";
+      } catch(error){status.textContent=error.message || "Could not check two-step verification.";}
+    };
+    document.getElementById("admin-global-signout").onclick = async () => {
+      if(!confirm("Sign out this RSEEN account from all devices? You will need to sign in again.")) return;
+      const result=await supabaseClient.auth.signOut({scope:"global"});
+      if(result.error){document.getElementById("admin-security-status").textContent="Could not sign out all devices: "+result.error.message;return;}
+      window.location.reload();
+    };
+    document.getElementById("admin-open-support").onclick = () => {
+      const supportPanel=(portalConfig.admin.panels||[]).find(item=>item.id==="support");
+      if(supportPanel) navigateToPanel("admin",supportPanel);
+      else document.getElementById("admin-security-status").textContent="Open Complaints & Support from the administrator menu.";
+    };
   }
 
   function renderRecoveryForm() {
