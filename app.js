@@ -1028,7 +1028,7 @@ function addPanelGuidance(panel) {
       const portrait=document.createElement("div");portrait.className="leadership-card-portrait";
       if(leader.photo_url){const img=document.createElement("img");img.src=leader.photo_url;img.alt="Portrait of "+leader.full_name;img.loading="lazy";portrait.append(img);}
       else{const fallback=document.createElement("span");fallback.className="leadership-photo-placeholder";fallback.textContent="♙";portrait.append(fallback);}
-      if(isFeatured){const ribbon=document.createElement("span");ribbon.className="leadership-featured-ribbon";ribbon.textContent="FOUNDER / FEATURED LEADER";portrait.append(ribbon);}
+      if(isFeatured){const ribbon=document.createElement("span");ribbon.className="leadership-featured-ribbon";ribbon.textContent=/founder/i.test(leader.position_title||"")?"FOUNDER":"FEATURED LEADER";portrait.append(ribbon);}
       const body=document.createElement("div");body.className="leadership-card-body";
       const name=document.createElement("h3");name.textContent=leader.full_name;
       const role=document.createElement("p");role.className="leadership-card-role";role.textContent=leader.position_title;
@@ -1119,7 +1119,7 @@ function addPanelGuidance(panel) {
       const featured=document.createElement("input");featured.type="checkbox";featured.name="is_featured";featured.checked=!!leader?.is_featured;featuredLabel.append(featured,document.createTextNode(" Feature this leader (special large profile at the top)"));form.append(featuredLabel);
       const publishedLabel=document.createElement("label");publishedLabel.className="leadership-check-field";
       const published=document.createElement("input");published.type="checkbox";published.name="is_published";published.checked=!!leader?.is_published;publishedLabel.append(published,document.createTextNode(" Publish this profile publicly"));form.append(publishedLabel);
-      [["photo_file","Upload portrait image","image/*"],["intro_video_file","Upload introduction video","video/*"],["lesson_video_file","Upload lesson / other video","video/*"]].forEach(([name,label,accept])=>{const wrap=document.createElement("label");wrap.className="leadership-form-field";wrap.textContent=label;const input=document.createElement("input");input.type="file";input.name=name;input.accept=accept;wrap.append(input);form.append(wrap);});
+      [["photo_file","Upload portrait image","image/jpeg,image/png,image/webp,image/gif"],["intro_video_file","Upload introduction video","video/mp4,video/webm,video/quicktime"],["lesson_video_file","Upload lesson / other video","video/mp4,video/webm,video/quicktime"]].forEach(([name,label,accept])=>{const wrap=document.createElement("label");wrap.className="leadership-form-field";wrap.textContent=label;const input=document.createElement("input");input.type="file";input.name=name;input.accept=accept;wrap.append(input);form.append(wrap);});
       const actions=document.createElement("div");actions.className="leadership-admin-actions";
       const save=document.createElement("button");save.type="submit";save.className="btn btn-primary";save.textContent=leader?"Save changes":"Add leader";
       const cancel=document.createElement("button");cancel.type="button";cancel.className="btn btn-secondary";cancel.textContent="Cancel";cancel.onclick=()=>{form.hidden=true;editing=null;};
