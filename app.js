@@ -282,7 +282,7 @@
       setBusy(true);
       try {
         const { error } = await supabaseClient.auth.resetPasswordForEmail(email.value.trim(), {
-          redirectTo: window.location.origin + "/?rseen-recovery=1"
+          redirectTo: window.location.origin + "/?rseen-recovery=1&portal=" + portalKey
         });
         if (error) throw error;
         status.textContent = "If the account exists, a secure password-reset email has been sent.";
@@ -342,7 +342,7 @@
       back.type = "button";
       back.className = "btn btn-secondary";
       back.textContent = "Return to RSEEN Login";
-      back.onclick = () => { window.history.replaceState({}, "", window.location.pathname); showScreen(homeScreen); renderAuthPanel("admin"); };
+      back.onclick = () => { window.history.replaceState({}, "", window.location.pathname); showScreen(homeScreen); renderAuthPanel(new URLSearchParams(window.location.search).get("portal") === "student" ? "student" : "admin"); };
       section.appendChild(back);
     };
     section.append(heading, note, form, status);
