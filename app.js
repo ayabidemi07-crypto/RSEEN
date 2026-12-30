@@ -116,7 +116,7 @@
       if (!existing) {
         const fullName = session.user.user_metadata?.full_name || "";
         const { error: profileError } = await supabaseClient.from("student_profiles")
-          .insert({user_id:session.user.id,class_level:"JSS1"});
+          .insert({user_id:session.user.id,class_level:"JSS 1"});
         if (profileError) return renderMessage("Your student profile could not be initialised. Please contact RSEEN support.");
         await supabaseClient.from("profiles").upsert({id:session.user.id,full_name:fullName},{onConflict:"id"});
       }
@@ -186,6 +186,69 @@
     security:["security_events","id"], reports:["student_results","id"], content:["website_content","id"]
   };
 
+  async function renderSubjectSelectionPanel() {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    const user = session && session.user;
+    if (!user) return renderAuthPanel("student");
+    panelContent.textContent = "Loading available subjects…";
+    try {
+      const [studentRes, sessionRes] = await Promise.all([
+        supabaseClient.from("student_profiles").select("class_level,department").eq("user_id",user.id).maybeSingle(),
+        supabaseClient.from("monthly_sessions").select("id,title,monthly_fee_ngn").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle()
+      ]);
+      if (studentRes.error) throw studentRes.error;
+      if (sessionRes.error) throw sessionRes.error;
+      if (!studentRes.data) throw new Error("Complete your student profile first.");
+      if (!sessionRes.data) throw new Error("There is no active monthly session.");
+      const student = studentRes.data, active = sessionRes.data;
+      const [offers, saved, paid] = await Promise.all([
+        supabaseClient.from("subject_offerings").select("id,department,subjects(name,code)").eq("session_id",active.id).eq("class_level",student.class_level).eq("is_active",true),
+        supabaseClient.from("subject_selections").select("subject_offering_id").eq("student_id",user.id).eq("session_id",active.id),
+        supabaseClient.from("payments").select("id").eq("student_id",user.id).eq("session_id",active.id).eq("status","confirmed").limit(1)
+      ]);
+      if (offers.error) throw offers.error;
+      if (saved.error) throw saved.error;
+      if (paid.error) throw paid.error;
+      const available = (offers.data || []).filter(x => !x.department || !student.department || x.department === student.department);
+      const selected = new Set((saved.data || []).map(x => x.subject_offering_id));
+      panelContent.innerHTML = "";
+      const h = document.createElement("h3"); h.textContent = active.title + " — " + student.class_level;
+      const p = document.createElement("p"); p.textContent = "Monthly fee: ₦" + Number(active.monthly_fee_ngn).toLocaleString("en-NG") + ". Confirmed payment is required."; 
+      const form = document.createElement("form"); form.className = "auth-form";
+      const count = document.createElement("p");
+      const status = document.createElement("p"); status.setAttribute("role","status");
+      const list = document.createElement("div"); list.style.display = "grid"; list.style.gap = "10px";
+      available.forEach(item => {
+        const label = document.createElement("label"); label.style.display = "flex"; label.style.gap = "10px";
+        const input = document.createElement("input"); input.type = "checkbox"; input.name = "subject"; input.value = item.id; input.checked = selected.has(item.id);
+        const name = item.subjects && item.subjects.name ? item.subjects.name : "Subject";
+        const code = item.subjects && item.subjects.code ? " (" + item.subjects.code + ")" : "";
+        label.append(input,document.createTextNode(name + code)); list.appendChild(label);
+      });
+      const button = document.createElement("button"); button.type = "submit"; button.className = "btn btn-primary"; button.textContent = "Save exactly 9 subjects";
+      const refreshCount = () => { const n = form.querySelectorAll("input[name=subject]:checked").length; count.textContent = n + " of 9 subjects selected."; form.querySelectorAll("input[name=subject]").forEach(x => { x.disabled = n >= 9 && !x.checked; }); };
+      list.addEventListener("change",refreshCount);
+      form.append(count,list,button,status); panelContent.append(h,p,form); refreshCount();
+      if (!paid.data || !paid.data.length) { status.textContent = "Your monthly payment must be confirmed by an administrator before saving subjects."; button.disabled = true; }
+      if (!available.length) { status.textContent = "No subjects have been configured for your class in this session."; button.disabled = true; }
+      form.onsubmit = async event => {
+        event.preventDefault();
+        const ids = Array.from(form.querySelectorAll("input[name=subject]:checked")).map(x => x.value);
+        if (ids.length !== 9) { status.textContent = "Select exactly 9 subjects."; return; }
+        if (!paid.data || !paid.data.length) { status.textContent = "Payment confirmation is required."; return; }
+        button.disabled = true; status.textContent = "Saving…";
+        try {
+          const del = await supabaseClient.from("subject_selections").delete().eq("student_id",user.id).eq("session_id",active.id);
+          if (del.error) throw del.error;
+          const rows = ids.map(id => ({student_id:user.id,session_id:active.id,subject_offering_id:id}));
+          const ins = await supabaseClient.from("subject_selections").insert(rows);
+          if (ins.error) throw ins.error;
+          status.textContent = "Your 9 subjects have been saved.";
+          await renderSubjectSelectionPanel();
+        } catch (err) { status.textContent = err.message || "Unable to save subjects."; button.disabled = false; }
+      };
+    } catch (err) { renderMessage(err.message || "Unable to load subject selection."); }
+  }
   async function renderDataPanel(panel) {
     const sessionResult=await supabaseClient.auth.getSession();
     const user=sessionResult.data.session?.user;
@@ -250,6 +313,8 @@
     
     if (panel.id === "profile" && currentPortal === PORTALS.student) {
       renderProfilePanel();
+    } else if (panel.id === "subject-selection" && currentPortal === PORTALS.student) {
+      renderSubjectSelectionPanel();
     } else {
       renderDataPanel(panel);
     }
@@ -297,7 +362,7 @@
           <div class="form-field"><label for="p-fullname">Full Name</label><input id="p-fullname" name="full_name" value="${safe(profile.full_name || user.user_metadata?.full_name || "")}" required maxlength="120"></div>
           <div class="form-field"><label for="p-phone">Phone Number</label><input id="p-phone" name="phone" type="tel" value="${safe(profile.phone || "")}" maxlength="30"></div>
           <div class="form-field"><label for="p-class">Class Level</label><select id="p-class" name="class_level" required>
-            ${["JSS1","JSS2","JSS3","SSS1","SSS2","SSS3"].map(c => `<option value="${c}" ${student.class_level === c ? "selected" : ""}>${c}</option>`).join("")}
+            ${["JSS 1","JSS 2","JSS 3","SSS 1","SSS 2","SSS 3"].map(c => `<option value="${c}" ${student.class_level === c ? "selected" : ""}>${c}</option>`).join("")}
           </select></div>
           <div class="form-field"><label for="p-dept">Department</label><select id="p-dept" name="department">
             ${["Not applicable","Arts","Commercial","Science"].map(d => `<option value="${d}" ${(student.department || "Not applicable") === d ? "selected" : ""}>${d}</option>`).join("")}
