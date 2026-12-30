@@ -1172,7 +1172,7 @@ function addPanelGuidance(panel) {
     const heading=document.createElement("h3");
     heading.textContent=portal==="admin"?"Official Monthly Marking Framework":"How Your Monthly Marks Are Calculated";
     const intro=document.createElement("p");
-    intro.textContent="Every student selects exactly 8 eligible subjects. Each subject has one assignment, one test, one examination and one course: 28 activities in total.";
+    intro.textContent="Every student selects exactly 8 eligible subjects. Each subject has one assignment, one test, one examination and one course: 29 activities in total.";
     const weights=document.createElement("div");weights.className="monthly-marking-grid";
     const rows=[
       ["Assignments","5 random activities · 2 theory questions each","15%"],
