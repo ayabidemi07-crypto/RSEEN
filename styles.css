@@ -2415,3 +2415,18 @@ a{color:#087b50}
   .dashboard-overview .overview-hero-admin .overview-hero-mark{display:none}
   .dashboard-overview .overview-stat-label{font-size:.7rem}
 }
+
+
+/* RSEEN student 22-panel workspace — learning cards and responsive tables */
+.student-hub-card{margin:12px 0;padding:16px;border:1px solid #dcebe2;border-radius:14px;background:#fff;box-shadow:0 7px 20px rgba(8,91,59,.045)}
+.student-hub-card h4{margin:0 0 8px;color:#075b39}
+.student-hub-card small{display:block;margin:0 0 9px;color:#16835f;font-weight:700}
+.student-hub-card p{color:#526b5c;line-height:1.7;overflow-wrap:anywhere}
+.student-hub-card a{display:inline-flex;margin-top:8px;padding:9px 13px;border-radius:999px;background:#eaf6ef;color:#075b39;font-weight:700;text-decoration:none}
+.student-hub-card a:hover{background:#d9f0e1}
+#sidebar-nav{overscroll-behavior:contain}
+#sidebar-nav .nav-item{white-space:normal;text-align:left;line-height:1.35}
+@media(max-width:650px){
+ .student-hub-card{padding:13px}
+ .student-hub-card a{width:100%;justify-content:center}
+}
