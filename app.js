@@ -161,7 +161,7 @@
       try {
         if (isAdmin) {
           if (email !== "ayabidemi428@gmail.com") throw new Error("This Gmail address is not authorised for the RSEEN Admin Portal.");
-          const redirect = window.location.origin + window.location.pathname + "?portal=admin";
+          const redirect = "https://rseen-flax.vercel.app/?portal=admin";
           const result = await supabaseClient.auth.signInWithOtp({email,options:{emailRedirectTo:redirect,shouldCreateUser:true,data:{full_name:"RSEEN Administrator"}}});
           if (result.error) throw result.error;
           status.textContent = "Secure sign-in link sent. Open the message in ayabidemi428@gmail.com on this device. After verification, RSEEN will open the Admin Portal.";
