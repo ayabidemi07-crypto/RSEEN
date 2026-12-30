@@ -1984,14 +1984,19 @@ function addPanelGuidance(panel) {
 
   async function renderAdminProfileExtras(user, profile) {
     const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-    const [settingsResult, membershipResult, activityResult] = await Promise.all([
+    const monthStart=new Date(); monthStart.setDate(1); monthStart.setHours(0,0,0,0);
+    const [settingsResult, membershipResult, activityResult, totalActivityResult, monthlyActivityResult] = await Promise.all([
       supabaseClient.from("admin_profile_settings").select("*").eq("user_id", user.id).maybeSingle(),
       supabaseClient.from("admin_memberships").select("role,is_active,created_at").eq("user_id", user.id).maybeSingle(),
-      supabaseClient.from("audit_logs").select("action,entity_type,created_at,details").eq("actor_id", user.id).order("created_at", {ascending:false}).limit(20)
+      supabaseClient.from("audit_logs").select("action,entity_type,created_at,details").eq("actor_id", user.id).order("created_at", {ascending:false}).limit(20),
+      supabaseClient.from("audit_logs").select("id",{count:"exact",head:true}).eq("actor_id",user.id),
+      supabaseClient.from("audit_logs").select("id",{count:"exact",head:true}).eq("actor_id",user.id).gte("created_at",monthStart.toISOString())
     ]);
     if (settingsResult.error) throw settingsResult.error;
     if (membershipResult.error) throw membershipResult.error;
     if (activityResult.error) throw activityResult.error;
+    if (totalActivityResult.error) throw totalActivityResult.error;
+    if (monthlyActivityResult.error) throw monthlyActivityResult.error;
     const settings = settingsResult.data || {};
     const membership = membershipResult.data || {};
     const activities = activityResult.data || [];
@@ -2009,7 +2014,7 @@ function addPanelGuidance(panel) {
         <div class="admin-profile-facts">
           <p><span>Assigned role</span><strong>${safe(role)}</strong></p>
           <p><span>Account status</span><strong>${membership.is_active ? "Active" : "Inactive"}</strong></p>
-          <p><span>Administrator since</span><strong>${safe(joined)}</strong></p>
+          <p><span>Administrator since</span><strong>${safe(joined)}</strong></p><p><span>Last account sign-in</span><strong>${user.last_sign_in_at ? safe(new Date(user.last_sign_in_at).toLocaleString()) : "Not available"}</strong></p>
           <p><span>RSEEN ID</span><strong>${safe("RSEEN-ADM-"+user.id.replace(/-/g,"").slice(0,8).toUpperCase())}</strong></p>
         </div>
         <button type="button" class="btn btn-secondary" id="admin-id-download">Download Admin Digital ID</button>
@@ -2051,6 +2056,14 @@ function addPanelGuidance(panel) {
           <button type="button" class="btn btn-secondary" id="admin-global-signout">Sign Out All Devices</button>
         </div>
         <p id="admin-security-status" role="status" aria-live="polite">Two-step verification can be enabled if it is available for this RSEEN sign-in provider.</p>
+      </section>
+      <section class="admin-profile-card">
+        <h3>Administrator Performance Summary</h3>
+        <div class="admin-profile-facts">
+          <p><span>Recorded actions overall</span><strong>${Number(totalActivityResult.count||0).toLocaleString()}</strong></p>
+          <p><span>Recorded actions this month</span><strong>${Number(monthlyActivityResult.count||0).toLocaleString()}</strong></p>
+          <p><span>Last recorded activity</span><strong>${activities[0]?.created_at ? safe(new Date(activities[0].created_at).toLocaleString()) : "No activity recorded"}</strong></p>
+        </div>
       </section>
       <section class="admin-profile-card">
         <h3>Administrative Activity</h3>
