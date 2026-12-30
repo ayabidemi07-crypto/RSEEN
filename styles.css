@@ -799,3 +799,11 @@ button{touch-action:manipulation}
  .dashboard-header .header-actions{gap:4px}
  .logout-btn{padding:0 8px;font-size:11px}
 }
+
+
+/* Discreet administrator shortcut at the top-right of the welcome header */
+.welcome-nav{position:relative}
+.welcome-admin-access{position:absolute;top:-13px;right:-13px;z-index:30;display:flex;align-items:center}
+.welcome-admin-access .admin-login-btn{width:30px;min-width:30px;min-height:30px;height:30px;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#071d49!important;font-size:13px!important;line-height:1;opacity:.10;box-shadow:none!important;cursor:pointer}
+.welcome-admin-access .admin-login-btn:hover,.welcome-admin-access .admin-login-btn:focus-visible{opacity:.9;background:#e8eefb!important;outline:2px solid #071d49;outline-offset:2px}
+@media(max-width:520px){.welcome-admin-access{top:-9px;right:-8px}.welcome-admin-access .admin-login-btn{width:28px;min-width:28px;min-height:28px;height:28px}}
