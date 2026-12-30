@@ -860,12 +860,6 @@ function addPanelGuidance(panel) {
       input.name=name; input.required=required; input.style.width="100%";
       wrap.append(label,input); form.append(wrap); return input;
     };
-    const tabs=document.createElement("div");tabs.className="admin-action-row";
-    [["assignment","Assignments"],["test","Tests"],["exam","Examinations"]].forEach(([kind,label])=>{
-      const tab=document.createElement("button");tab.type="button";tab.className="btn "+(activeType===kind?"btn-primary":"btn-secondary");tab.textContent=label;
-      tab.addEventListener("click",()=>renderAiGenerationPanel(kind));tabs.append(tab);
-    });
-    panelContent.append(tabs);
     const type = { value: activeType };
     const level = addField("Academic level", "class_level", "select", ["JSS 1","JSS 2","JSS 3","SSS 1","SSS 2","SSS 3"]);
     const dept = addField("SSS department (leave All SSS departments to include everyone)", "department", "select", ["","Science","Arts","Commercial","General"], false);
