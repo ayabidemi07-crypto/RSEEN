@@ -1414,6 +1414,61 @@ function addPanelGuidance(panel) {
     result.data.forEach(row=>{const card=document.createElement("section");card.className="admin-record-card";const heading=document.createElement("h3");heading.textContent=row.monthly_sessions?.title||"Monthly result";const score=document.createElement("strong");score.textContent=Number(row.overall_percent).toFixed(2)+"% overall";const rating=document.createElement("p");rating.textContent="Rating: "+(row.rating_band||"Not assigned");const rank=document.createElement("p");rank.textContent="Overall position: "+(row.position||"—")+" · Level position: "+(row.level_position||"—");const detail=document.createElement("p");detail.textContent="Assignments 15%: "+row.assignment_percent+"% · Tests 20%: "+row.test_percent+"% · Examinations 60%: "+row.examination_percent+"% · Courses 5%: "+row.course_percent+"%.";card.append(heading,score,rating,rank,detail);panelContent.append(card);});
   }
 
+  async function renderStudentSupportPanel() {
+    const auth=await supabaseClient.auth.getSession(),user=auth.data.session?.user;
+    if(!user)return renderAuthPanel("student");
+    panelContent.innerHTML="";
+    const heading=document.createElement("h3");heading.textContent="Student Help & Support";
+    const intro=document.createElement("p");intro.textContent="Send a support request to the RSEEN team. Do not include your password or private payment-card details.";
+    const form=document.createElement("form");form.className="auth-form";
+    const subject=document.createElement("input");subject.required=true;subject.maxLength=120;subject.placeholder="What do you need help with?";
+    const message=document.createElement("textarea");message.required=true;message.maxLength=5000;message.rows=5;message.placeholder="Explain the issue clearly…";
+    const submit=document.createElement("button");submit.type="submit";submit.className="btn btn-primary";submit.textContent="Send support request";
+    const status=document.createElement("p");status.setAttribute("role","status");
+    form.append(subject,message,submit,status);panelContent.append(heading,intro,form);
+    form.onsubmit=async event=>{
+      event.preventDefault();submit.disabled=true;status.textContent="Sending…";
+      const saved=await supabaseClient.from("support_tickets").insert({student_id:user.id,subject:subject.value.trim(),message:message.value.trim()});
+      if(saved.error){status.textContent="Could not send request: "+saved.error.message;submit.disabled=false;return;}
+      status.textContent="Your support request has been sent. The RSEEN team can now review it.";
+      form.reset();await loadTickets();
+    };
+    async function loadTickets(){
+      const result=await supabaseClient.from("support_tickets").select("subject,status,created_at,updated_at").eq("student_id",user.id).order("created_at",{ascending:false}).limit(20);
+      const section=document.createElement("section");section.className="admin-record-card";
+      const title=document.createElement("h4");title.textContent="Your recent support requests";section.append(title);
+      if(result.error){const p=document.createElement("p");p.textContent="Your request history could not be loaded.";section.append(p);}
+      else if(!result.data?.length){const p=document.createElement("p");p.textContent="You have not sent a support request yet.";section.append(p);}
+      else result.data.forEach(ticket=>{const p=document.createElement("p");p.textContent=ticket.subject+" · "+ticket.status+" · "+new Date(ticket.created_at).toLocaleString();section.append(p);});
+      panelContent.append(section);
+    }
+    await loadTickets();
+  }
+
+  async function renderStudentNotificationsPanel() {
+    const auth=await supabaseClient.auth.getSession(),user=auth.data.session?.user;
+    if(!user)return renderAuthPanel("student");
+    panelContent.innerHTML="<p>Loading your notifications…</p>";
+    const result=await supabaseClient.from("notifications").select("id,title,message,category,is_read,created_at").or("recipient_id.is.null,recipient_id.eq."+user.id).order("created_at",{ascending:false}).limit(100);
+    panelContent.innerHTML="";
+    const heading=document.createElement("h3");heading.textContent="Notifications & Announcements";panelContent.append(heading);
+    if(result.error){renderMessage("Notifications could not be loaded: "+result.error.message);return;}
+    if(!result.data?.length){panelContent.append(document.createTextNode("There are no announcements yet."));return;}
+    result.data.forEach(item=>{
+      const card=document.createElement("section");card.className="admin-record-card";
+      const title=document.createElement("h4");title.textContent=item.title;
+      const message=document.createElement("p");message.textContent=item.message;
+      const meta=document.createElement("small");meta.textContent=item.category+" · "+new Date(item.created_at).toLocaleString()+(item.is_read?" · Read":" · Unread");
+      card.append(title,message,meta);
+      if(!item.is_read&&item.recipient_id!==null){
+        const mark=document.createElement("button");mark.type="button";mark.className="btn btn-secondary";mark.textContent="Mark as read";
+        mark.onclick=async()=>{mark.disabled=true;const saved=await supabaseClient.from("notifications").update({is_read:true}).eq("id",item.id).eq("recipient_id",user.id);if(saved.error){meta.textContent="Could not mark as read: "+saved.error.message;mark.disabled=false;}else{meta.textContent=item.category+" · Read";mark.remove();}};
+        card.append(mark);
+      }
+      panelContent.append(card);
+    });
+  }
+
   async function selectPanel(panel) {
     if (panelTitle) panelTitle.textContent = panel.title;
     if (!panelContent) return;
@@ -1489,6 +1544,8 @@ function addPanelGuidance(panel) {
       else if (panel.id === "profile") await renderProfilePanel(false);
       else if (panel.id === "subject-selection") await renderSubjectSelectionPanel();
       else if (panel.id === "my-subjects") await renderMySubjectsPanel();
+      else if (panel.id === "help") await renderStudentSupportPanel();
+      else if (panel.id === "announcements") await renderStudentNotificationsPanel();
       else if (["assignments","tests","examinations","learning-centre"].includes(panel.id)) await renderStudentAiContentPanel(panel.id);
       else await renderDataPanel(panel);
     } else if (sessionStorage.getItem(DEMO_SESSION_KEY) === portalKey) {
