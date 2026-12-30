@@ -1945,6 +1945,7 @@ function addPanelGuidance(panel) {
   }
 
   async function renderStudentNotificationsPanel() {
+    if(await getPlatformSetting("announcements_enabled",true)===false)return renderMessage("RSEEN announcements are temporarily paused.");
     const auth=await supabaseClient.auth.getSession(),user=auth.data.session?.user;
     if(!user)return renderAuthPanel("student");
     panelContent.innerHTML="<p>Loading your notifications…</p>";
