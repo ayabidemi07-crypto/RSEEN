@@ -1435,7 +1435,8 @@ function addPanelGuidance(panel) {
     };
     async function loadTickets(){
       const result=await supabaseClient.from("support_tickets").select("subject,status,created_at,updated_at").eq("student_id",user.id).order("created_at",{ascending:false}).limit(20);
-      const section=document.createElement("section");section.className="admin-record-card";
+      panelContent.querySelectorAll("[data-support-history]").forEach(node=>node.remove());
+      const section=document.createElement("section");section.className="admin-record-card";section.dataset.supportHistory="true";
       const title=document.createElement("h4");title.textContent="Your recent support requests";section.append(title);
       if(result.error){const p=document.createElement("p");p.textContent="Your request history could not be loaded.";section.append(p);}
       else if(!result.data?.length){const p=document.createElement("p");p.textContent="You have not sent a support request yet.";section.append(p);}
@@ -1449,7 +1450,7 @@ function addPanelGuidance(panel) {
     const auth=await supabaseClient.auth.getSession(),user=auth.data.session?.user;
     if(!user)return renderAuthPanel("student");
     panelContent.innerHTML="<p>Loading your notifications…</p>";
-    const result=await supabaseClient.from("notifications").select("id,title,message,category,is_read,created_at").or("recipient_id.is.null,recipient_id.eq."+user.id).order("created_at",{ascending:false}).limit(100);
+    const result=await supabaseClient.from("notifications").select("id,recipient_id,title,message,category,is_read,created_at").or("recipient_id.is.null,recipient_id.eq."+user.id).order("created_at",{ascending:false}).limit(100);
     panelContent.innerHTML="";
     const heading=document.createElement("h3");heading.textContent="Notifications & Announcements";panelContent.append(heading);
     if(result.error){renderMessage("Notifications could not be loaded: "+result.error.message);return;}
