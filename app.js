@@ -588,20 +588,13 @@ function addPanelGuidance(panel) {
   async function renderProfilePanel(isAdmin = false) {
     panelContent.innerHTML = "";
     const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
-    if (sessionError) {
-      panelContent.textContent = "We could not check your sign-in status. Please refresh and try again.";
-      return;
-    }
-    if (!session?.user) {
-      const message = document.createElement("div");
-      message.className = "profile-preview-notice";
-      message.innerHTML = "<h3>Profile access is not available in preview mode</h3><p>The Student Portal is currently open as a public preview. Your personal profile and Student ID will become available after secure student sign-in is enabled.</p><p>You can continue exploring the dashboard panels that are currently available.</p>";
-      panelContent.appendChild(message);
+    if (sessionError || !session?.user) {
+      panelContent.textContent = "Please sign in with your secure account to manage your profile.";
       return;
     }
 
     const user = session.user;
-    panelContent.innerHTML = "<p>Loading your profile...</p>";
+    panelContent.textContent = "Loading your profile…";
     try {
       const [profileResult, studentResult] = await Promise.all([
         supabaseClient.from("profiles").select("full_name,phone,avatar_url").eq("id", user.id).maybeSingle(),
@@ -612,53 +605,121 @@ function addPanelGuidance(panel) {
       const profile = profileResult.data || {};
       const student = studentResult.data || {};
       const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+      const avatarUrl = profile.avatar_url || "";
+      const title = isAdmin ? "Administrator Profile" : "Student Profile";
       panelContent.innerHTML = `
+        <section class="profile-photo-card">
+          <h3>${title} Picture</h3>
+          <div class="profile-photo-preview">
+            ${avatarUrl
+              ? '<img id="profile-avatar-preview" src="' + safe(avatarUrl) + '" alt="Your profile picture">'
+              : '<div id="profile-avatar-placeholder" class="profile-avatar-placeholder" aria-label="No profile picture">Add Photo</div>'}
+          </div>
+          <div class="profile-photo-actions">
+            <label class="btn btn-primary" for="profile-photo-input">${avatarUrl ? "Change Profile Picture" : "Add Profile Picture"}</label>
+            <input id="profile-photo-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+            ${avatarUrl ? '<button id="profile-photo-view" class="btn btn-secondary" type="button">View Picture</button><button id="profile-photo-download" class="btn btn-secondary" type="button">Download Picture</button>' : ""}
+          </div>
+          <p class="profile-photo-help">Choose a JPG, PNG or WEBP image up to 3 MB. Your picture is saved to your RSEEN account and can be replaced anytime.</p>
+          <p id="profile-photo-status" role="status" aria-live="polite" hidden></p>
+        </section>
         <div class="profile-summary">
-          <p><strong>Student code:</strong> ${safe(student.student_code || "Not assigned yet")}</p>
-          <p><strong>Account:</strong> ${safe(user.email || "Signed in")}</p>
+          ${isAdmin ? '<p><strong>Account:</strong> ' + safe(user.email || "Signed in") + '</p>' : '<p><strong>Student code:</strong> ' + safe(student.student_code || "Not assigned yet") + '</p><p><strong>Account:</strong> ' + safe(user.email || "Signed in") + '</p>'}
         </div>
         <form id="profile-form" class="auth-form">
           <div class="form-field"><label for="p-fullname">Full Name</label><input id="p-fullname" name="full_name" value="${safe(profile.full_name || user.user_metadata?.full_name || "")}" required maxlength="120"></div>
           <div class="form-field"><label for="p-phone">Phone Number</label><input id="p-phone" name="phone" type="tel" value="${safe(profile.phone || "")}" maxlength="30"></div>
-          <div class="form-field"><label>Class Level</label><input value="${safe(student.class_level || "Not assigned")}" readonly></div>
-          <div class="form-field"><label>Department</label><input value="${safe(student.department || "Not applicable")}" readonly></div>
-          <div class="form-field"><label for="p-school">School Name</label><input id="p-school" name="school_name" value="${safe(student.school_name || "")}" maxlength="160"></div>
-          <button type="submit" class="btn btn-primary">Save Profile</button>
+          ${isAdmin ? "" : '<div class="form-field"><label>Class Level (protected)</label><input value="' + safe(student.class_level || "Not assigned") + '" readonly></div><div class="form-field"><label>Department (protected)</label><input value="' + safe(student.department || "Not applicable") + '" readonly></div><div class="form-field"><label for="p-school">School Name</label><input id="p-school" name="school_name" value="' + safe(student.school_name || "") + '" maxlength="160"></div>'}
+          <button type="submit" class="btn btn-primary">Save Profile Details</button>
           <p id="profile-status" role="status" aria-live="polite" hidden></p>
         </form>`;
+
+      const photoInput = document.getElementById("profile-photo-input");
+      const photoStatus = document.getElementById("profile-photo-status");
+      if (photoInput) photoInput.addEventListener("change", async () => {
+        const file = photoInput.files?.[0];
+        if (!file) return;
+        if (!["image/jpeg","image/png","image/webp"].includes(file.type)) {
+          photoStatus.textContent = "Please choose a JPG, PNG or WEBP image.";
+          photoStatus.style.color = "#b42318"; photoStatus.hidden = false; photoInput.value = ""; return;
+        }
+        if (file.size > 3 * 1024 * 1024) {
+          photoStatus.textContent = "The image is too large. Maximum size is 3 MB.";
+          photoStatus.style.color = "#b42318"; photoStatus.hidden = false; photoInput.value = ""; return;
+        }
+        photoInput.disabled = true;
+        photoStatus.textContent = "Uploading your picture…"; photoStatus.style.color = ""; photoStatus.hidden = false;
+        try {
+          const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
+          const objectPath = user.id + "/avatar." + extension;
+          const upload = await supabaseClient.storage.from("profile-photos").upload(objectPath, file, {
+            cacheControl: "3600", upsert: true, contentType: file.type
+          });
+          if (upload.error) throw upload.error;
+          const publicResult = supabaseClient.storage.from("profile-photos").getPublicUrl(objectPath);
+          const publicUrl = publicResult.data.publicUrl + "?v=" + Date.now();
+          const update = await supabaseClient.from("profiles").update({ avatar_url: publicUrl }).eq("id", user.id);
+          if (update.error) throw update.error;
+          photoStatus.textContent = "Profile picture saved successfully.";
+          photoStatus.style.color = "green";
+          await renderProfilePanel(isAdmin);
+        } catch (error) {
+          console.error("RSEEN profile picture upload failed:", error);
+          photoStatus.textContent = "Picture upload failed: " + (error.message || "Please try again.");
+          photoStatus.style.color = "#b42318"; photoStatus.hidden = false;
+          photoInput.disabled = false;
+        }
+      });
+
+      const viewButton = document.getElementById("profile-photo-view");
+      if (viewButton && avatarUrl) viewButton.onclick = () => window.open(avatarUrl, "_blank", "noopener,noreferrer");
+      const downloadButton = document.getElementById("profile-photo-download");
+      if (downloadButton && avatarUrl) downloadButton.onclick = async () => {
+        downloadButton.disabled = true;
+        try {
+          const response = await fetch(avatarUrl);
+          if (!response.ok) throw new Error("Could not retrieve the image.");
+          const blob = await response.blob();
+          const objectUrl = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = objectUrl; link.download = (isAdmin ? "rseen-admin" : "rseen-student") + "-profile-picture";
+          document.body.appendChild(link); link.click(); link.remove();
+          URL.revokeObjectURL(objectUrl);
+        } catch (error) {
+          photoStatus.textContent = "Download could not start. Use View Picture, then save the image from your browser.";
+          photoStatus.style.color = "#b42318"; photoStatus.hidden = false;
+        } finally { downloadButton.disabled = false; }
+      };
+
       document.getElementById("profile-form").onsubmit = async event => {
         event.preventDefault();
         const form = event.currentTarget;
         const button = form.querySelector("button[type=submit]");
         const status = document.getElementById("profile-status");
         const values = Object.fromEntries(new FormData(form).entries());
-        button.disabled = true;
-        status.hidden = true;
+        button.disabled = true; status.hidden = true;
         try {
           const { error: profileError } = await supabaseClient.from("profiles").update({
-            full_name: values.full_name.trim(),
-            phone: values.phone.trim() || null
+            full_name: values.full_name.trim(), phone: values.phone.trim() || null
           }).eq("id", user.id);
           if (profileError) throw profileError;
-          const { error: studentError } = await supabaseClient.from("student_profiles").update({
-            school_name: values.school_name.trim() || null
-          }).eq("user_id", user.id);
-          if (studentError) throw studentError;
-          status.textContent = "Your profile has been saved.";
-          status.style.color = "green";
-          status.hidden = false;
+          if (!isAdmin) {
+            const { error: studentError } = await supabaseClient.from("student_profiles").update({
+              school_name: values.school_name.trim() || null
+            }).eq("user_id", user.id);
+            if (studentError) throw studentError;
+          }
+          status.textContent = "Your profile details have been saved.";
+          status.style.color = "green"; status.hidden = false;
         } catch (error) {
-          status.textContent = "We could not save your profile. Please try again or contact support.";
-          status.style.color = "#b42318";
-          status.hidden = false;
           console.error("RSEEN profile save failed:", error);
-        } finally {
-          button.disabled = false;
-        }
+          status.textContent = "We could not save your profile details. Please try again.";
+          status.style.color = "#b42318"; status.hidden = false;
+        } finally { button.disabled = false; }
       };
     } catch (error) {
       console.error("RSEEN profile load failed:", error);
-      panelContent.textContent = "We could not load your profile right now. Please refresh and try again.";
+      panelContent.textContent = "We could not load your profile. Please refresh and try again. " + (error.message || "");
     }
   }
 
