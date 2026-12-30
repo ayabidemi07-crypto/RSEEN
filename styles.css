@@ -2846,3 +2846,10 @@ html,body{min-height:100%;background:#f3f8f5}
  .rseen-settings-card-footer .btn-primary{width:100%}
 }
 @media(max-width:380px){.rseen-settings-hero{display:grid}.rseen-settings-summary{display:flex;justify-content:flex-start;gap:8px;min-height:auto;width:max-content}.rseen-settings-summary span{margin:0}}
+
+
+/* RSEEN dashboard: remove the fixed bottom shortcut bar */
+#dashboard-shell .rseen-mobile-dock{display:none!important}
+@media(max-width:760px){
+ #dashboard-shell .main-content{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+}
