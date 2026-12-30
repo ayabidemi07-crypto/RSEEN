@@ -2795,3 +2795,54 @@ html,body{min-height:100%;background:#f3f8f5}
  #dashboard-shell .sidebar-nav .nav-item{min-height:46px;padding:10px 12px;font-size:.9rem}
 }
 @media(prefers-reduced-motion:reduce){#dashboard-shell .sidebar-nav .nav-item{transition:none}}
+
+
+/* RSEEN APPLICATION CONTROL CENTRE — full settings workspace */
+.rseen-settings-workspace{display:grid;gap:17px;max-width:1120px;margin:0 auto 28px}
+.rseen-settings-hero{display:flex;align-items:center;justify-content:space-between;gap:22px;padding:clamp(22px,4vw,34px);border:1px solid #cfe7d7;border-radius:22px;background:linear-gradient(125deg,#075b39 0%,#087b50 58%,#159567 100%);color:#fff;box-shadow:0 16px 34px rgba(8,91,59,.13)}
+.rseen-settings-hero h2{margin:7px 0 8px;color:#fff;font-size:clamp(1.55rem,3vw,2.15rem);letter-spacing:-.035em}
+.rseen-settings-hero p{max-width:680px;margin:0;color:rgba(255,255,255,.88);font-size:.9rem;line-height:1.65}
+.rseen-settings-eyebrow{display:block;color:#23835a;font-size:.65rem;font-weight:900;letter-spacing:.14em}
+.rseen-settings-hero .rseen-settings-eyebrow{color:#c7f1d6}
+.rseen-settings-summary{flex:0 0 130px;display:grid;place-items:center;align-content:center;min-height:112px;padding:15px;border:1px solid rgba(255,255,255,.27);border-radius:18px;background:rgba(255,255,255,.13);text-align:center}
+.rseen-settings-summary strong{font-size:1.8rem;line-height:1.2;color:#fff}
+.rseen-settings-summary span{margin-top:5px;color:#e2f5e9;font-size:.72rem;font-weight:700}
+.rseen-settings-note{padding:14px 17px;border:1px solid #d9eadf;border-left:4px solid #16835f;border-radius:12px;background:#f0f8f3;color:#41634f;font-size:.83rem;line-height:1.6}
+.rseen-settings-card{overflow:hidden;border:1px solid #dcebe2;border-radius:18px;background:#fff;box-shadow:0 9px 24px rgba(8,91,59,.045)}
+.rseen-settings-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:21px 22px 17px;border-bottom:1px solid #edf3ef}
+.rseen-settings-card-head h3{margin:5px 0 5px;color:#124b33;font-size:1.12rem;letter-spacing:-.02em}
+.rseen-settings-card-head p{margin:0;color:#6a7f72;font-size:.82rem;line-height:1.5}
+.rseen-settings-count{flex:0 0 auto;padding:6px 10px;border-radius:999px;background:#edf7f0;color:#36704f;font-size:.68rem;font-weight:800}
+.rseen-settings-list{padding:2px 21px}
+.rseen-setting-control{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 2px;border-bottom:1px solid #edf3ef;cursor:pointer}
+.rseen-setting-control:last-child{border-bottom:0}
+.rseen-setting-copy{display:grid;gap:5px}
+.rseen-setting-copy strong{color:#244d36;font-size:.9rem}
+.rseen-setting-copy small{max-width:700px;color:#748579;font-size:.78rem;line-height:1.5}
+.rseen-setting-toggle{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.rseen-setting-state{min-width:54px;color:#8b978f;font-size:.68rem;font-weight:800;text-align:right}
+.rseen-setting-state.is-on{color:#087b50}
+.rseen-setting-toggle input{position:absolute;width:1px;height:1px;opacity:0}
+.rseen-switch{position:relative;width:45px;height:26px;border-radius:999px;background:#dce5df;transition:background .18s ease}
+.rseen-switch:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.16);transition:transform .18s ease}
+.rseen-setting-toggle input:checked+.rseen-switch{background:#087b50}
+.rseen-setting-toggle input:checked+.rseen-switch:after{transform:translateX(19px)}
+.rseen-setting-toggle input:focus-visible+.rseen-switch{outline:3px solid #a9ddbd;outline-offset:3px}
+.rseen-settings-card-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 21px;background:#fbfdfb;border-top:1px solid #edf3ef}
+.rseen-settings-status{margin:0;color:#738478;font-size:.75rem;line-height:1.5}
+.rseen-settings-card-footer .btn-primary{min-height:41px;padding:9px 15px;border-radius:10px;background:#087b50;border-color:#087b50;white-space:nowrap}
+.rseen-settings-refresh{justify-self:start;border-radius:10px}
+@media(max-width:620px){
+ .rseen-settings-hero{align-items:flex-start;padding:21px 18px;border-radius:17px}
+ .rseen-settings-summary{flex-basis:88px;min-height:88px;padding:9px}
+ .rseen-settings-summary strong{font-size:1.4rem}
+ .rseen-settings-summary span{font-size:.62rem}
+ .rseen-settings-card-head{padding:18px 16px 14px}
+ .rseen-settings-list{padding:2px 15px}
+ .rseen-setting-control{gap:10px;padding:15px 0}
+ .rseen-setting-copy strong{font-size:.84rem}
+ .rseen-setting-copy small{font-size:.73rem}
+ .rseen-settings-card-footer{align-items:flex-start;flex-direction:column;padding:13px 15px}
+ .rseen-settings-card-footer .btn-primary{width:100%}
+}
+@media(max-width:380px){.rseen-settings-hero{display:grid}.rseen-settings-summary{display:flex;justify-content:flex-start;gap:8px;min-height:auto;width:max-content}.rseen-settings-summary span{margin:0}}
