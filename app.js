@@ -1725,6 +1725,46 @@ function addPanelGuidance(panel) {
     });
   }
 
+
+  async function renderAdminPaymentPanel() {
+    const {data: bank,error:bankError}=await supabaseClient.from("payment_bank_details").select("*").eq("id",true).maybeSingle();
+    if(bankError)return renderMessage("Unable to load bank details: "+bankError.message);
+    panelContent.innerHTML="";
+    const intro=document.createElement("p");intro.textContent="Set the official RSEEN bank account students should use for monthly payments.";panelContent.append(intro);
+    const form=document.createElement("form");form.className="auth-form";
+    form.innerHTML='<div class="form-field"><label>Bank name</label><input id="rseen-bank-name" required maxlength="100"></div><div class="form-field"><label>Account name</label><input id="rseen-bank-account-name" required maxlength="120"></div><div class="form-field"><label>Account number</label><input id="rseen-bank-account-number" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10"></div><div class="form-field"><label>Payment instructions</label><textarea id="rseen-bank-instructions" rows="3" maxlength="1000"></textarea></div><button class="btn btn-primary" type="submit">Save Bank Details</button><p id="rseen-bank-status" role="status"></p>';
+    form.querySelector("#rseen-bank-name").value=bank?.bank_name||"";form.querySelector("#rseen-bank-account-name").value=bank?.account_name||"";form.querySelector("#rseen-bank-account-number").value=bank?.account_number||"";form.querySelector("#rseen-bank-instructions").value=bank?.payment_instructions||"After making your transfer, upload a clear image of your payment receipt below for administrator verification.";
+    form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector("button"),status=form.querySelector("#rseen-bank-status");btn.disabled=true;status.textContent="Saving…";const user=await supabaseClient.auth.getUser();const saved=await supabaseClient.from("payment_bank_details").upsert({id:true,bank_name:form.querySelector("#rseen-bank-name").value.trim(),account_name:form.querySelector("#rseen-bank-account-name").value.trim(),account_number:form.querySelector("#rseen-bank-account-number").value.trim(),payment_instructions:form.querySelector("#rseen-bank-instructions").value.trim(),updated_by:user.data.user.id,updated_at:new Date().toISOString()},{onConflict:"id"});status.textContent=saved.error?"Could not save: "+saved.error.message:"Bank details saved. Students can now see the updated account details.";btn.disabled=false;};
+    panelContent.append(form);const divider=document.createElement("hr");panelContent.append(divider);const heading=document.createElement("h3");heading.textContent="Student payment receipts";panelContent.append(heading);
+    const response=await supabaseClient.from("payments").select("id,student_id,session_id,amount_ngn,provider_reference,proof_url,status,rejection_reason,created_at").order("created_at",{ascending:false}).limit(150);
+    if(response.error){const p=document.createElement("p");p.textContent="Unable to load payments: "+response.error.message;panelContent.append(p);return;}
+    if(!response.data.length){panelContent.append(document.createTextNode("No student payment submissions yet."));return;}
+    const ids=[...new Set(response.data.map(x=>x.student_id))],names=await supabaseClient.from("profiles").select("id,full_name").in("id",ids),nameMap=new Map((names.data||[]).map(x=>[x.id,x.full_name]));
+    for(const payment of response.data){const card=document.createElement("section");card.className="admin-record-card";const h=document.createElement("h4");h.textContent=nameMap.get(payment.student_id)||"Student";card.append(h);const p=document.createElement("p");p.textContent="Student ID: "+payment.student_id+" · ₦"+Number(payment.amount_ngn).toLocaleString("en-NG")+" · Session: "+payment.session_id;card.append(p);const state=document.createElement("p");state.textContent="Status: "+payment.status.toUpperCase();card.append(state);
+      if(payment.provider_reference){const ref=document.createElement("p");ref.textContent="Transfer reference: "+payment.provider_reference;card.append(ref);}
+      if(payment.proof_url){const signed=await supabaseClient.storage.from("rseen-payment-receipts").createSignedUrl(payment.proof_url,300);if(!signed.error){const link=document.createElement("a");link.href=signed.data.signedUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open receipt image";card.append(link);const img=document.createElement("img");img.src=signed.data.signedUrl;img.alt="Student payment receipt";img.style.maxWidth="min(100%,420px)";img.style.display="block";img.style.marginTop="10px";card.append(img);}else{const msg=document.createElement("p");msg.textContent="Receipt preview unavailable: "+signed.error.message;card.append(msg);}}
+      if(payment.rejection_reason){const why=document.createElement("p");why.textContent="Rejection reason: "+payment.rejection_reason;card.append(why);}
+      if(payment.status==="pending"){const actions=document.createElement("div");actions.className="admin-action-row";for(const decision of ["confirmed","rejected"]){const btn=document.createElement("button");btn.type="button";btn.className="btn btn-primary";btn.textContent=decision==="confirmed"?"Approve Payment":"Reject Receipt";btn.onclick=async()=>{let reason=null;if(decision==="rejected"){reason=window.prompt("Enter the reason for rejecting this receipt:");if(reason===null)return;if(!reason.trim()){window.alert("A rejection reason is required.");return;}}actions.querySelectorAll("button").forEach(b=>b.disabled=true);state.textContent="Saving decision…";const result=await supabaseClient.rpc("admin_review_rseen_payment",{p_payment_id:payment.id,p_decision:decision,p_reason:reason});if(result.error){state.textContent="Decision not saved: "+result.error.message;actions.querySelectorAll("button").forEach(b=>b.disabled=false);}else{state.textContent="Payment "+decision+" successfully.";actions.remove();}};actions.append(btn);}card.append(actions);}
+      panelContent.append(card);
+    }
+  }
+
+  async function renderStudentPaymentPanel() {
+    const auth=await supabaseClient.auth.getSession(),user=auth.data.session?.user;if(!user)return renderAuthPanel("student");panelContent.innerHTML="<p>Loading payment details…</p>";
+    const [bankRes,sessionRes,payRes]=await Promise.all([supabaseClient.from("payment_bank_details").select("bank_name,account_name,account_number,payment_instructions").eq("id",true).maybeSingle(),supabaseClient.from("monthly_sessions").select("id,title,monthly_fee_ngn,starts_on,ends_on").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle(),supabaseClient.from("payments").select("id,session_id,amount_ngn,status,rejection_reason,created_at").eq("student_id",user.id).order("created_at",{ascending:false}).limit(10)]);
+    if(bankRes.error||sessionRes.error||payRes.error)return renderMessage("Unable to load payment information: "+(bankRes.error||sessionRes.error||payRes.error).message);
+    panelContent.innerHTML="";const session=sessionRes.data,bank=bankRes.data;const title=document.createElement("h3");title.textContent="RSEEN Monthly Payment";panelContent.append(title);if(!session){const p=document.createElement("p");p.textContent="There is currently no active monthly payment session.";panelContent.append(p);return;}
+    const fee=document.createElement("p");fee.textContent=session.title+" · Amount due: ₦"+Number(session.monthly_fee_ngn).toLocaleString("en-NG");panelContent.append(fee);
+    const bankCard=document.createElement("section");bankCard.className="admin-record-card";const bh=document.createElement("h4");bh.textContent="Official RSEEN Bank Account";bankCard.append(bh);
+    if(bank?.bank_name&&bank?.account_name&&bank?.account_number){for(const [label,value] of [["Bank",bank.bank_name],["Account name",bank.account_name],["Account number",bank.account_number]]){const p=document.createElement("p"),b=document.createElement("strong");b.textContent=label+": ";p.append(b,document.createTextNode(value));bankCard.append(p);}const copy=document.createElement("button");copy.type="button";copy.className="btn btn-secondary";copy.textContent="Copy Account Number";copy.onclick=async()=>{try{await navigator.clipboard.writeText(bank.account_number);copy.textContent="Copied";}catch(_){copy.textContent=bank.account_number;}};bankCard.append(copy);const ins=document.createElement("p");ins.textContent=bank.payment_instructions||"After payment, upload a clear receipt image below for administrator verification.";bankCard.append(ins);}else{const missing=document.createElement("p");missing.textContent="The administrator has not added bank account details yet. Please check again later.";bankCard.append(missing);}panelContent.append(bankCard);
+    const latest=(payRes.data||[]).find(p=>p.status==="pending"&&p.session_id===session.id),rejected=(payRes.data||[]).find(p=>p.status==="rejected"&&p.session_id===session.id);
+    const form=document.createElement("form");form.className="auth-form";const h=document.createElement("h4");h.textContent="Submit your payment receipt";const note=document.createElement("p");note.textContent="After making your transfer, take a clear screenshot or photo of your bank receipt and upload it here. Your payment remains pending until an RSEEN administrator verifies it.";
+    const file=document.createElement("input");file.type="file";file.accept="image/jpeg,image/png,image/webp";file.required=true;const fileLabel=document.createElement("label");fileLabel.textContent="Receipt image (JPG, PNG or WEBP; maximum 8 MB)";fileLabel.append(file);const ref=document.createElement("input");ref.maxLength=120;const refLabel=document.createElement("label");refLabel.textContent="Bank transfer reference (optional)";refLabel.append(ref);const btn=document.createElement("button");btn.type="submit";btn.className="btn btn-primary";btn.textContent="Upload Receipt for Verification";const status=document.createElement("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+    if(latest){status.textContent="Your receipt has already been submitted and is awaiting administrator review.";file.disabled=ref.disabled=btn.disabled=true;}if(rejected){const why=document.createElement("p");why.textContent="Your previous receipt was rejected. Reason: "+(rejected.rejection_reason||"Please upload a clearer or correct receipt.");form.append(why);}if(!bank?.account_number)file.disabled=ref.disabled=btn.disabled=true;
+    form.append(h,note,fileLabel,refLabel,btn,status);panelContent.append(form);
+    form.onsubmit=async e=>{e.preventDefault();const img=file.files?.[0];if(!img)return;if(!["image/jpeg","image/png","image/webp"].includes(img.type)||img.size>8*1024*1024){status.textContent="Choose a JPG, PNG or WEBP image no larger than 8 MB.";return;}btn.disabled=true;status.textContent="Uploading your receipt…";const ext=img.type==="image/png"?"png":img.type==="image/webp"?"webp":"jpg",path=user.id+"/"+session.id+"/"+Date.now()+"."+ext;const upload=await supabaseClient.storage.from("rseen-payment-receipts").upload(path,img,{contentType:img.type,upsert:false});if(upload.error){status.textContent="Receipt upload failed: "+upload.error.message;btn.disabled=false;return;}const saved=await supabaseClient.from("payments").insert({student_id:user.id,session_id:session.id,amount_ngn:session.monthly_fee_ngn,provider:"manual",provider_reference:ref.value.trim()||null,proof_url:path,status:"pending"}).select("id").single();if(saved.error){status.textContent="Receipt uploaded but submission failed: "+saved.error.message;btn.disabled=false;return;}status.textContent="Receipt submitted successfully. Your payment is pending administrator verification.";file.disabled=ref.disabled=btn.disabled=true;};
+    const history=document.createElement("section");history.style.marginTop="24px";const ht=document.createElement("h4");ht.textContent="Payment history";history.append(ht);if(!payRes.data?.length){const p=document.createElement("p");p.textContent="No previous payment submissions.";history.append(p);}else payRes.data.forEach(p=>{const row=document.createElement("p");row.textContent="₦"+Number(p.amount_ngn).toLocaleString("en-NG")+" — "+p.status.toUpperCase()+(p.rejection_reason?" — "+p.rejection_reason:"");history.append(row);});panelContent.append(history);
+  }
   async function selectPanel(panel) {
     if (panelTitle) panelTitle.textContent = panel.title;
     if (!panelContent) return;
@@ -1743,34 +1783,7 @@ function addPanelGuidance(panel) {
         const data = result.data || {};
         renderDashboardOverview("admin", data);
       } else if (panel.id === "subscription") {
-        panelContent.innerHTML = "";
-        const heading=document.createElement("p");
-        heading.textContent="Pending student payments. Verify each payment before confirming it.";
-        panelContent.append(heading);
-        const response=await supabaseClient.from("payments").select("id,student_id,session_id,amount_ngn,provider_reference,proof_url,created_at").eq("status","pending").order("created_at",{ascending:false}).limit(100);
-        if(response.error){renderMessage("Unable to load pending payments: "+response.error.message);}
-        else if(!response.data.length){panelContent.append(document.createTextNode("No pending payments to review."));}
-        else response.data.forEach(payment=>{
-          const card=document.createElement("section");card.className="admin-record-card";
-          const amount=document.createElement("strong");amount.textContent="₦"+Number(payment.amount_ngn).toLocaleString("en-NG");card.append(amount);
-          const detail=document.createElement("p");detail.textContent="Student ID: "+payment.student_id+" | Session: "+payment.session_id;card.append(detail);
-          const ref=document.createElement("p");ref.textContent="Reference: "+(payment.provider_reference||"Not supplied");card.append(ref);
-          if(payment.proof_url){const link=document.createElement("a");link.href=payment.proof_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open payment proof";card.append(link);}
-          const status=document.createElement("p");status.setAttribute("role","status");
-          const actions=document.createElement("div");actions.className="admin-action-row";
-          ["confirmed","rejected"].forEach(decision=>{
-            const button=document.createElement("button");button.type="button";button.className="btn btn-primary";button.textContent=decision==="confirmed"?"Confirm":"Reject";
-            button.addEventListener("click",async()=>{
-              actions.querySelectorAll("button").forEach(item=>item.disabled=true);
-              status.textContent="Saving decision…";
-              const result=await supabaseClient.rpc("admin_review_rseen_payment",{p_payment_id:payment.id,p_decision:decision});
-              if(result.error){status.textContent="Not saved: "+result.error.message;actions.querySelectorAll("button").forEach(item=>item.disabled=false);}
-              else{status.textContent="Payment "+decision+".";card.dataset.reviewed="true";}
-            });
-            actions.append(button);
-          });
-          card.append(actions,status);panelContent.append(card);
-        });
+        await renderAdminPaymentPanel();
       } else if (panel.id === "results") {
         await renderAdminResultsPanel();
       } else if (panel.id === "add-leader") {
@@ -1811,6 +1824,7 @@ function addPanelGuidance(panel) {
       else if (panel.id === "profile") await renderProfilePanel(false);
       else if (panel.id === "subject-selection") await renderSubjectSelectionPanel();
       else if (panel.id === "my-subjects") await renderMySubjectsPanel();
+      else if (panel.id === "subscription") await renderStudentPaymentPanel();
       else if (panel.id === "help") await renderStudentSupportPanel();
       else if (panel.id === "announcements") await renderStudentNotificationsPanel();
       else if (["assignments","tests","examinations","learning-centre"].includes(panel.id)) await renderStudentAiContentPanel(panel.id);
