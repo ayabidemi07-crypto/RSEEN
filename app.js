@@ -2,8 +2,8 @@
 (function () {
   "use strict";
 
-  const SUPABASE_URL = "https://esrrjizlsnityuglsaxa.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_IXbbN4Zjw3JLkG3HNNtvQw_ppqewhxr";
+  const SUPABASE_URL = "https://mwqqvkrbbwedavmajgyx.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_MzvT25ngpj7oU-MybUO1bw_fGskjaR-";
   const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   const PORTALS = {
