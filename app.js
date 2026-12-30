@@ -842,7 +842,7 @@ function addPanelGuidance(panel) {
   async function renderManualQuestionBankPanel() {
     panelContent.innerHTML="";
     const intro=document.createElement("p");
-    intro.textContent="Create questions manually without using AI. Manual questions are stored separately from AI-generated assignments, tests and examinations. New questions remain unapproved until an administrator reviews them.";
+    intro.textContent="Create questions manually without ChatGPT. Manual questions are stored separately from ChatGPT-generated assignments, tests and examinations. New questions remain unapproved until an administrator reviews them.";
     const form=document.createElement("form");form.className="auth-form admin-record-card";
     const status=document.createElement("p");status.setAttribute("role","status");
     const field=(labelText,type="text",required=true)=>{
@@ -904,7 +904,7 @@ function addPanelGuidance(panel) {
         created_by:session?.user?.id||null
       });
       if(saved.error){status.textContent="Question not saved: "+saved.error.message;submit.disabled=false;return;}
-      status.textContent="Manual question saved as Pending Approval. It has not been mixed with AI content.";
+      status.textContent="Manual question saved as Pending Approval. It remains separate from ChatGPT-generated content.";
       question.value="";optionFields.forEach(x=>x.value="");answer.value="";explanation.value="";
       submit.disabled=false;await loadManualQuestionQueue();
     });
@@ -940,21 +940,21 @@ function addPanelGuidance(panel) {
     intro.textContent="Control the ChatGPT question-generation service for the entire RSEEN platform. This switch affects ChatGPT generation and student access to ChatGPT-generated assessments only. It does not disable or change the separate Manual Question Bank.";
     const card=document.createElement("section");card.className="admin-record-card";
     const title=document.createElement("h3");title.textContent="ChatGPT Question Generation";
-    const state=document.createElement("p");state.setAttribute("role","status");state.textContent="Loading AI settings…";
+    const state=document.createElement("p");state.setAttribute("role","status");state.textContent="Loading ChatGPT settings…";
     const toggle=document.createElement("button");toggle.type="button";toggle.className="btn btn-primary";toggle.disabled=true;
     const help=document.createElement("p");help.textContent="ON: authorised admins can use ChatGPT to generate assignments, tests and examinations, and students can access approved content. OFF: generation is blocked securely and ChatGPT-generated assessments are hidden from students.";
     card.append(title,state,toggle,help);panelContent.append(intro,card);
     const {data:{session}}=await supabaseClient.auth.getSession();
     if(!session?.user){state.textContent="Sign in with the authorised administrator account.";return;}
     const read=await supabaseClient.from("system_settings").select("setting_value").eq("setting_key","ai_assessments_enabled").maybeSingle();
-    if(read.error){state.textContent="Could not load AI settings: "+read.error.message;return;}
+    if(read.error){state.textContent="Could not load ChatGPT settings: "+read.error.message;return;}
     let enabled=read.data ? read.data.setting_value===true || read.data.setting_value==="true" : false;
     const paint=()=>{state.textContent="ChatGPT question generation is currently "+(enabled?"ON":"OFF")+".";
-      state.style.color=enabled?"#16794b":"#b42318";toggle.textContent=enabled?"Turn AI OFF":"Turn AI ON";
+      state.style.color=enabled?"#16794b":"#b42318";toggle.textContent=enabled?"Turn ChatGPT OFF":"Turn ChatGPT ON";
       toggle.className=enabled?"btn btn-secondary":"btn btn-primary";};
     paint();toggle.disabled=false;
     toggle.addEventListener("click",async()=>{
-      toggle.disabled=true;state.textContent="Saving AI setting…";
+      toggle.disabled=true;state.textContent="Saving ChatGPT setting…";
       const next=!enabled;
       const saved=await supabaseClient.from("system_settings").upsert({
         setting_key:"ai_assessments_enabled",setting_value:next,
@@ -1097,7 +1097,7 @@ function addPanelGuidance(panel) {
     const profile=await supabaseClient.from("student_profiles").select("class_level,department").eq("user_id",session.user.id).maybeSingle();
     if(profile.error || !profile.data){renderMessage("Your student class information could not be loaded.");return;}
     const aiEnabled=await supabaseClient.rpc("get_rseen_ai_assessments_enabled");
-    if(aiEnabled.error){renderMessage("AI assessment availability could not be verified. Please try again later.");return;}
+    if(aiEnabled.error){renderMessage("ChatGPT assessment availability could not be verified. Please try again later.");return;}
     if(!aiEnabled.data){renderMessage("ChatGPT-generated assessments are currently turned off by the RSEEN administrator.");return;}
     const typeMap={assignments:"assignment",tests:"test",examinations:"exam"};
     const kind=typeMap[panelId];
