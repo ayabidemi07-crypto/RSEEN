@@ -889,3 +889,14 @@ button{touch-action:manipulation}
 .leadership-back-btn{grid-column:1/-1;justify-self:start;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:9px 15px;background:rgba(255,255,255,.1);color:#fff;font-weight:800;cursor:pointer}
 .leadership-dashboard-content{max-width:1200px;margin:0 auto}
 @media(max-width:600px){.leadership-launch-btn{gap:12px;padding:17px}.leadership-launch-icon{flex-basis:46px;height:46px;font-size:1.6rem}.leadership-launch-btn strong{font-size:.9rem}.leadership-launch-btn small{font-size:.7rem}.leadership-dashboard-header{grid-template-columns:1fr;padding:20px}.leadership-dashboard-mark{display:none}}
+
+
+/* Monthly marking framework */
+.monthly-marking-guide { margin-top: 22px; padding: 22px; }
+.monthly-marking-guide h3 { color: #12304a; margin-bottom: 10px; }
+.monthly-marking-guide > p { margin: 12px 0; color: #405364; }
+.monthly-marking-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin: 18px 0; }
+.monthly-marking-grid .overview-stat-card { min-width: 0; padding: 16px; border: 1px solid #e0e8ef; border-radius: 12px; background: #f8fbff; display: flex; flex-direction: column; gap: 5px; }
+.monthly-marking-grid .overview-stat-card strong:last-child { color: #9b6b13; font-size: 1.35rem; }
+.monthly-marking-grid .overview-stat-card p { color: #64748b; font-size: .9rem; }
+@media (max-width: 680px) { .monthly-marking-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .monthly-marking-guide { padding: 16px; } }
