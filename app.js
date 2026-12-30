@@ -11,7 +11,6 @@
       label: "Student Portal",
       panels: [
         { id: "overview", label: "Student Overview Dashboard", title: "Student Overview Dashboard", content: "Summary of the current learning session, upcoming assignments, and examination activity. This panel will connect to Supabase for real-time data." },
-        { id: "chatgpt", label: "Open Official ChatGPT", title: "Open Official ChatGPT", content: "Access the official ChatGPT website directly. RSEEN does not run a separate AI generator or use an API for this link." },
         { id: "profile", label: "My Profile & Student ID", title: "My Profile & Student ID", content: "loading..." },
         { id: "subject-selection", label: "Subject Selection", title: "Subject Selection", content: "Select the subjects available for your academic level and term. Subject selection and enrolment are part of the upcoming Supabase integration." },
         { id: "my-subjects", label: "My Subjects", title: "My Subjects", content: "Subjects selected for this term. Subject details and enrolment will be synchronized with the backend." },
@@ -844,6 +843,15 @@ function addPanelGuidance(panel) {
     panelContent.innerHTML="";
     const intro=document.createElement("p");
     intro.textContent="Create, review and publish questions written by an administrator. New questions remain unapproved until an administrator reviews them.";
+    const chatButton=document.createElement("button");
+    chatButton.type="button";chatButton.className="btn btn-secondary";
+    const chatKind=preselectedType||"assignment";
+    const chatLabel=chatKind==="examination"?"examination paper":chatKind==="test"?"class test":"assignment";
+    chatButton.textContent="Open ChatGPT to help draft "+(chatKind==="examination"?"Examination":chatKind==="test"?"Test":"Assignment")+" questions";
+    chatButton.addEventListener("click",()=>{
+      const prompt="Help me prepare an educational "+chatLabel+" for RSEEN. Ask me for the class level, subject, difficulty, number of questions, duration and marking scheme if missing. Produce original age-appropriate questions and a separate answer key/marking guide for the administrator. Do not claim the questions are officially approved. Format the output clearly for an administrator to review and manually enter into the RSEEN question bank.";
+      window.open("https://chatgpt.com/?q="+encodeURIComponent(prompt),"_blank","noopener,noreferrer");
+    });
     const form=document.createElement("form");form.className="auth-form admin-record-card";
     const status=document.createElement("p");status.setAttribute("role","status");
     const field=(labelText,type="text",required=true)=>{
@@ -876,7 +884,7 @@ function addPanelGuidance(panel) {
     const optionWraps=optionFields.map(x=>x.parentElement);
     const updateOptions=()=>{optionWraps.forEach(w=>w.hidden=questionType.value!=="multiple_choice");};
     questionType.addEventListener("change",updateOptions);updateOptions();
-    panelContent.append(intro,form);
+    panelContent.append(intro,chatButton,form);
     const [sessions,offerings]=await Promise.all([
       supabaseClient.from("monthly_sessions").select("id,title,status").order("starts_on",{ascending:false}).limit(30),
       supabaseClient.from("subject_offerings").select("id,class_level,department,session_id,subjects(name)").eq("is_active",true).limit(500)
@@ -988,35 +996,6 @@ function addPanelGuidance(panel) {
     }
   }
 
-  function renderChatGPTAccessPanel() {
-    panelContent.innerHTML = "";
-    const card = document.createElement("section");
-    card.className = "admin-record-card";
-    const heading = document.createElement("h3");
-    heading.textContent = "Use the official ChatGPT";
-    const description = document.createElement("p");
-    description.textContent = "This opens ChatGPT directly at chatgpt.com in a new tab. Sign in to your own ChatGPT account there. RSEEN does not send your password, student records or private account details to ChatGPT.";
-    const note = document.createElement("p");
-    note.textContent = "No RSEEN OpenAI API key or API credits are used by this link. ChatGPT access and any limits are managed by OpenAI under your own account.";
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "btn btn-primary";
-    button.textContent = "Open official ChatGPT ↗";
-    button.addEventListener("click", () => {
-      const opened = window.open("https://chatgpt.com/", "_blank", "noopener,noreferrer");
-      if (!opened) {
-        const fallback = document.createElement("a");
-        fallback.href = "https://chatgpt.com/";
-        fallback.target = "_blank";
-        fallback.rel = "noopener noreferrer";
-        fallback.textContent = "Open ChatGPT";
-        card.append(fallback);
-      }
-    });
-    card.append(heading, description, note, button);
-    panelContent.append(card);
-  }
-
   async function selectPanel(panel) {
     if (panelTitle) panelTitle.textContent = panel.title;
     if (!panelContent) return;
@@ -1024,9 +1003,7 @@ function addPanelGuidance(panel) {
     const portalKey = currentPortal === PORTALS.admin ? "admin" : "student";
     const auth = await supabaseClient.auth.getSession();
     const session = auth.data && auth.data.session;
-    if (panel.id === "chatgpt") {
-      renderChatGPTAccessPanel();
-    } else if (portalKey === "admin" && session?.user) {
+    if (portalKey === "admin" && session?.user) {
       panelContent.textContent = "Checking administrator access…";
       const result = await supabaseClient.rpc("get_rseen_admin_overview");
       if (result.error) {
