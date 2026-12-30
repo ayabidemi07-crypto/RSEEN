@@ -1895,6 +1895,76 @@ function addPanelGuidance(panel) {
     form.onsubmit=async e=>{e.preventDefault();const img=file.files?.[0];if(!img)return;if(!["image/jpeg","image/png","image/webp"].includes(img.type)||img.size>8*1024*1024){status.textContent="Choose a JPG, PNG or WEBP image no larger than 8 MB.";return;}btn.disabled=true;status.textContent="Uploading your receipt…";const ext=img.type==="image/png"?"png":img.type==="image/webp"?"webp":"jpg",path=user.id+"/"+session.id+"/"+Date.now()+"."+ext;const upload=await supabaseClient.storage.from("rseen-payment-receipts").upload(path,img,{contentType:img.type,upsert:false});if(upload.error){status.textContent="Receipt upload failed: "+upload.error.message;btn.disabled=false;return;}const saved=await supabaseClient.from("payments").insert({student_id:user.id,session_id:session.id,amount_ngn:session.monthly_fee_ngn,provider:"manual",provider_reference:ref.value.trim()||null,proof_url:path,status:"pending"}).select("id").single();if(saved.error){status.textContent="Receipt uploaded but submission failed: "+saved.error.message;btn.disabled=false;return;}status.textContent="Receipt submitted successfully. Your payment is pending administrator verification.";file.disabled=ref.disabled=btn.disabled=true;};
     const history=document.createElement("section");history.style.marginTop="24px";const ht=document.createElement("h4");ht.textContent="Payment history";history.append(ht);if(!payRes.data?.length){const p=document.createElement("p");p.textContent="No previous payment submissions.";history.append(p);}else payRes.data.forEach(p=>{const row=document.createElement("p");row.textContent="₦"+Number(p.amount_ngn).toLocaleString("en-NG")+" — "+p.status.toUpperCase()+(p.rejection_reason?" — "+p.rejection_reason:"");history.append(row);});panelContent.append(history);
   }
+  const ADMIN_PANEL_DESCRIPTIONS = {
+    overview:"A live command centre for platform health, student activity and items needing attention.",
+    profile:"Manage your administrator identity, preferences, security and recent activity.",
+    students:"Find student records, review class details and manage account access safely.",
+    levels:"Maintain academic levels, subject catalogues and monthly subject offerings.",
+    assignments:"Create, review and publish assignment activities for the active session.",
+    tests:"Manage test activities, question readiness and student availability.",
+    examinations:"Manage examination activities and confirm assessment readiness before release.",
+    "question-bank":"Create and review questions, protect answer keys and approve content before publication.",
+    "add-leader":"Create an official RSEEN leadership profile with role, biography and supporting media.",
+    "edit-leader":"Keep published leadership profiles accurate and up to date.",
+    courses:"Organise learning resources, lessons and course materials for students.",
+    results:"Review marks, weighted performance, final results and monthly rankings.",
+    "assessment-rules":"Check the assessment structure, marking weights, activity counts and deadlines.",
+    rewards:"Manage reward eligibility, awards and payout progress.",
+    scholarships:"Review scholarship opportunities and make traceable application decisions.",
+    certificates:"Review certificate records and manage certificate status.",
+    subscription:"Manage bank transfer instructions, payment receipts and approval decisions.",
+    sessions:"Create and manage monthly academic sessions and their availability.",
+    "external-exam-preparation":"Organise WAEC, NECO, JAMB, BECE and other examination preparation resources.",
+    announcements:"Publish clear, relevant notices for students and the RSEEN community.",
+    complaints:"Track student support requests and update resolution status.",
+    schools:"Manage school partners and CBT centre information.",
+    staff:"Review administrator roles and authorised staff membership.",
+    security:"Review administrator audit activity and available security events.",
+    settings:"Manage platform configuration and published website information."
+  };
+
+  function decorateAdminPanel(panel) {
+    if (!panelContent || panelContent.querySelector("[data-admin-panel-banner]")) return;
+    const banner = document.createElement("section");
+    banner.className = "admin-panel-banner";
+    banner.setAttribute("data-admin-panel-banner", "true");
+    const copy = document.createElement("div");
+    copy.className = "admin-panel-banner-copy";
+    const eyebrow = document.createElement("span");
+    eyebrow.className = "admin-panel-eyebrow";
+    eyebrow.textContent = "RSEEN ADMINISTRATION";
+    const heading = document.createElement("h3");
+    heading.textContent = panel.title;
+    const description = document.createElement("p");
+    description.textContent = ADMIN_PANEL_DESCRIPTIONS[panel.id] || "Manage this area of the RSEEN platform using the secure administrator workspace.";
+    copy.append(eyebrow, heading, description);
+    const actions = document.createElement("div");
+    actions.className = "admin-panel-banner-actions";
+    if (panel.id !== "overview") {
+      const overview = document.createElement("button");
+      overview.type = "button";
+      overview.className = "btn btn-secondary";
+      overview.textContent = "Overview";
+      overview.addEventListener("click", () => {
+        const target = PORTALS.admin.panels.find(item => item.id === "overview");
+        if (target) selectPanel(target);
+      });
+      actions.append(overview);
+    }
+    const refresh = document.createElement("button");
+    refresh.type = "button";
+    refresh.className = "btn btn-primary";
+    refresh.textContent = "Refresh panel";
+    refresh.addEventListener("click", async () => {
+      refresh.disabled = true;
+      refresh.textContent = "Refreshing…";
+      await selectPanel(panel);
+    });
+    actions.append(refresh);
+    banner.append(copy, actions);
+    panelContent.insertBefore(banner, panelContent.firstChild);
+  }
+
   async function selectPanel(panel) {
     if (panelTitle) panelTitle.textContent = panel.title;
     if (!panelContent) return;
