@@ -1015,7 +1015,7 @@ function addPanelGuidance(panel) {
     const submit = document.createElement("button"); submit.type="submit"; submit.className="btn btn-primary"; submit.textContent="Generate with ChatGPT";
     submit.disabled=!aiEnabled;
     const manualButton=document.createElement("button");manualButton.type="button";manualButton.className="btn btn-secondary";manualButton.textContent="Add questions manually";
-    manualButton.addEventListener("click",()=>renderManualQuestionBankPanel(activeType));
+    manualButton.addEventListener("click",()=>renderManualQuestionBankPanel(activeType==="exam"?"examination":activeType));
     form.append(submit,status);
     form.addEventListener("submit", async event => {
       event.preventDefault(); submit.disabled=true; status.textContent="ChatGPT is preparing the questions and saving them for review…";
