@@ -937,7 +937,7 @@ function addPanelGuidance(panel) {
   async function renderAiSettingsPanel() {
     panelContent.innerHTML="";
     const intro=document.createElement("p");
-    intro.textContent="Control the ChatGPT question-generation service for the entire RSEEN platform. This switch affects AI generation and student access to ChatGPT-generated assessments only. It does not disable or change the separate Manual Question Bank.";
+    intro.textContent="Control the ChatGPT question-generation service for the entire RSEEN platform. This switch affects ChatGPT generation and student access to ChatGPT-generated assessments only. It does not disable or change the separate Manual Question Bank.";
     const card=document.createElement("section");card.className="admin-record-card";
     const title=document.createElement("h3");title.textContent="ChatGPT Question Generation";
     const state=document.createElement("p");state.setAttribute("role","status");state.textContent="Loading AI settings…";
@@ -976,7 +976,7 @@ function addPanelGuidance(panel) {
       panelContent.append(notice);return;
     }
     const intro = document.createElement("p");
-    intro.textContent = "ChatGPT is the sole automatic question-generation service for RSEEN assignments, tests and examinations. Enter the assessment details, generate the content, then review and approve it before students can access it. Choose this panel's assessment type, enter the details, then review the generated content before students can access it.";
+    intro.textContent = "ChatGPT is the sole automatic question-generation service for RSEEN assignments, tests and examinations. Choose this panel's assessment type, enter the details, generate the content, then review and approve it before students can access it.";
     panelContent.append(intro);
     const form = document.createElement("form");
     form.className = "auth-form admin-record-card";
