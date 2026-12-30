@@ -1063,19 +1063,6 @@
     function buildNav() {
     if (!sidebarNav) return;
     sidebarNav.innerHTML = "";
-    const shell = document.getElementById("dashboard-shell");
-    let dock = document.getElementById("rseen-mobile-dock");
-    if (!dock && shell) {
-      dock = document.createElement("nav");
-      dock.id = "rseen-mobile-dock";
-      dock.className = "rseen-mobile-dock";
-      dock.setAttribute("aria-label", "App navigation");
-      shell.insertBefore(dock, shell.querySelector(".dashboard-footer"));
-    }
-    if (dock) dock.innerHTML = "";
-    const shortcuts = currentPortal === PORTALS.admin
-      ? [{id:"overview",label:"Home",icon:"⌂"},{id:"students",label:"Students",icon:"♙"},{id:"subscription",label:"Payments",icon:"▣"},{id:"settings",label:"Settings",icon:"⚙"}]
-      : [{id:"overview",label:"Home",icon:"⌂"},{id:"my-subjects",label:"Subjects",icon:"▤"},{id:"tests",label:"Tests",icon:"✓"},{id:"profile",label:"Profile",icon:"♙"}];
     const closeMenu = () => {
       document.getElementById("sidebar")?.classList.remove("is-open");
       const backdrop = document.getElementById("sidebar-backdrop");
@@ -1083,8 +1070,7 @@
       document.getElementById("panels-btn")?.setAttribute("aria-expanded","false");
     };
     const activate = panel => {
-      sidebarNav.querySelectorAll(".nav-item").forEach(item => item.setAttribute("aria-current", item.textContent === panel.label ? "page" : "false"));
-      if (dock) dock.querySelectorAll("[data-panel-id]").forEach(item => item.classList.toggle("is-active",item.dataset.panelId===panel.id));
+      sidebarNav.querySelectorAll(".nav-item").forEach(item => item.setAttribute("aria-current", item.dataset.panelId === panel.id ? "page" : "false"));
       selectPanel(panel);
       closeMenu();
     };
@@ -1133,29 +1119,6 @@
       btn.addEventListener("click",()=>activate(panel));
       sidebarNav.appendChild(btn);
     });
-    if (dock) {
-      shortcuts.forEach(item => {
-        const panel=currentPortal.panels.find(entry=>entry.id===item.id);
-        if(!panel)return;
-        const button=document.createElement("button");
-        button.type="button";
-        button.className="dock-item";
-        button.dataset.panelId=item.id;
-        button.innerHTML='<span class="dock-icon" aria-hidden="true">'+item.icon+'</span><span>'+item.label+'</span>';
-        button.addEventListener("click",()=>activate(panel));
-        dock.appendChild(button);
-      });
-      const more=document.createElement("button");
-      more.type="button";more.className="dock-item dock-more";
-      more.innerHTML='<span class="dock-icon" aria-hidden="true">☰</span><span>More</span>';
-      more.addEventListener("click",()=>{
-        document.getElementById("sidebar")?.classList.add("is-open");
-        const backdrop=document.getElementById("sidebar-backdrop");
-        if(backdrop)backdrop.hidden=false;
-        document.getElementById("panels-btn")?.setAttribute("aria-expanded","true");
-      });
-      dock.appendChild(more);
-    }
   }
 
   const PANEL_GUIDANCE = {
