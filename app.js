@@ -969,10 +969,11 @@ function addPanelGuidance(panel) {
     panelContent.append(heading);
     if(!allowedSubjects.length){const empty=document.createElement("p");empty.textContent="Select your nine subjects for this monthly session to access your assessments.";panelContent.append(empty);return;}
 
-    const manual=await supabaseClient.from("student_manual_assessment_questions")
-      .select("id,subject_offering_id,activity_type,question_text,question_type,options,difficulty,marks,subject_name")
-      .eq("session_id",activeSession.data.id).eq("activity_type",kind)
-      .in("subject_offering_id",selectedOfferingIds).order("created_at",{ascending:false}).limit(200);
+    const manual=await supabaseClient.rpc("get_student_manual_assessment_questions",{
+      p_session_id:activeSession.data.id,
+      p_activity_type:kind,
+      p_subject_offering_ids:selectedOfferingIds
+    });
     if(manual.error){
       const note=document.createElement("p");note.textContent="Manually published questions could not be loaded. Please contact RSEEN support.";panelContent.append(note);
     } else if(manual.data?.length){
