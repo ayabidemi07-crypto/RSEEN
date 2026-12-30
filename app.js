@@ -1038,6 +1038,70 @@ function addPanelGuidance(panel) {
       : "Your summary is loaded from your secure student account. Information updates when the dashboard is refreshed.";
     root.appendChild(note);
     panelContent.appendChild(root);
+    if (isAdmin) loadAdminOverviewExtras(root);
+  }
+
+  async function loadAdminOverviewExtras(root) {
+    const section=document.createElement("section");
+    section.className="admin-overview-operations";
+    const header=document.createElement("div");
+    header.className="admin-overview-operations-head";
+    const title=document.createElement("h3");title.textContent="Operations & attention centre";
+    const refresh=document.createElement("button");refresh.type="button";refresh.className="btn btn-secondary";refresh.textContent="Refresh";
+    header.append(title,refresh);
+    const grid=document.createElement("div");grid.className="admin-operations-grid";
+    const activity=document.createElement("div");activity.className="admin-activity-feed";
+    section.append(header,grid,activity);root.append(section);
+    const targets=[
+      ["Pending question reviews","question-bank","question_bank_items","is_approved",false],
+      ["Unpublished activities","assignments","academic_activities","is_published",false],
+      ["Open support tickets","complaints","support_tickets","status","open"]
+    ];
+    const makeOperationCard=(label,value,description,panelId)=>{
+      const card=document.createElement("article");card.className="admin-operation-card";
+      const labelEl=document.createElement("span");labelEl.className="admin-operation-label";labelEl.textContent=label;
+      const valueEl=document.createElement("strong");valueEl.className="admin-operation-value";valueEl.textContent=value;
+      const detail=document.createElement("small");detail.textContent=description;
+      const action=document.createElement("button");action.type="button";action.className="btn btn-secondary";action.textContent="Open panel";
+      action.addEventListener("click",()=>{const target=currentPortal?.panels.find(item=>item.id===panelId);if(target)selectPanel(target);});
+      card.append(labelEl,valueEl,detail,action);return card;
+    };
+    async function load(){
+      refresh.disabled=true;refresh.textContent="Refreshing…";
+      grid.innerHTML="<p>Loading operational checks…</p>";activity.innerHTML="";
+      try{
+        const results=await Promise.all([
+          supabaseClient.from("question_bank_items").select("id",{count:"exact",head:true}).eq("is_approved",false),
+          supabaseClient.from("academic_activities").select("id",{count:"exact",head:true}).eq("is_published",false),
+          supabaseClient.from("support_tickets").select("id",{count:"exact",head:true}).eq("status","open"),
+          supabaseClient.from("audit_logs").select("id,action,entity_type,created_at",{count:"exact"}).order("created_at",{ascending:false}).limit(6)
+        ]);
+        grid.innerHTML="";
+        const labels=["Pending question reviews","Unpublished activities","Open support tickets"];
+        results.slice(0,3).forEach((result,index)=>{
+          if(result.error){grid.append(makeOperationCard(labels[index],"Unavailable","Could not load this count",targets[index][1]));return;}
+          grid.append(makeOperationCard(labels[index],String(result.count??0),result.count?"Requires administrator attention":"Nothing waiting here",targets[index][1]));
+        });
+        const feedTitle=document.createElement("h3");feedTitle.textContent="Recent administrator activity";activity.append(feedTitle);
+        const logResult=results[3];
+        if(logResult.error){const p=document.createElement("p");p.textContent="Activity history is temporarily unavailable.";activity.append(p);}
+        else if(!logResult.data?.length){const p=document.createElement("p");p.textContent="No administrator activity has been recorded yet.";activity.append(p);}
+        else{
+          const list=document.createElement("ul");list.className="admin-activity-list";
+          logResult.data.forEach(entry=>{
+            const item=document.createElement("li");
+            const action=document.createElement("strong");action.textContent=String(entry.action||"Administrator action").replaceAll("_"," ");
+            const meta=document.createElement("small");meta.textContent=[entry.entity_type||"Platform",entry.created_at?new Date(entry.created_at).toLocaleString():"Date unavailable"].join(" · ");
+            item.append(action,meta);list.append(item);
+          });
+          activity.append(list);
+        }
+      }catch(error){
+        grid.innerHTML="";const p=document.createElement("p");p.textContent="Operational checks could not be loaded. Refresh the dashboard and try again.";grid.append(p);
+      }finally{refresh.disabled=false;refresh.textContent="Refresh";}
+    }
+    refresh.addEventListener("click",load);
+    await load();
   }
 
 
