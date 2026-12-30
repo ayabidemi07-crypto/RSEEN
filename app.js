@@ -956,7 +956,8 @@ function addPanelGuidance(panel) {
       if(result.error||pendingCount.error){cards.textContent="Could not load questions: "+(result.error?.message||pendingCount.error?.message);summary.textContent="";return;}
       const rows=result.data||[];const pending=pendingCount.count||0;pendingCountCache=pending;const approved=rows.filter(x=>x.is_active&&x.is_approved).length;const inactive=rows.filter(x=>!x.is_active).length;
       summary.textContent=rows.length+" question(s) shown · "+pending+" pending in the full selection · "+approved+" approved shown · "+inactive+" inactive shown"+(rows.length===1000?" · Showing the latest 1,000; narrow the filters for a complete review.":"");
-      approveAll.disabled=pending===0;
+      approveAll.disabled=pending===0||rows.length===1000;
+      if(rows.length===1000)summary.textContent+=" Bulk approval is paused; narrow the filters until all matching questions are visible before approving.";
       cards.innerHTML="";
       if(!rows.length){cards.textContent="No questions match this selection.";return;}
       rows.forEach(item=>{
