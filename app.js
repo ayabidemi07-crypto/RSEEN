@@ -95,40 +95,21 @@
     });
   }
 
+  const TEMP_ACCESS_CODE = "12345678";
+  const DEMO_SESSION_KEY = "rseen_temporary_demo_portal";
+
   async function openPortal(portalKey) {
     currentPortal = PORTALS[portalKey];
+    if (!currentPortal) return;
     if (sidebarPortal) sidebarPortal.textContent = currentPortal.label;
     buildNav();
     showScreen(dashboardShell);
-    const sidebarNotice = document.querySelector(".sidebar-notice");
-    const { data: { session }, error } = await supabaseClient.auth.getSession();
-    if (error || !session?.user) {
-      if (sidebarNotice) sidebarNotice.textContent = "Secure sign-in required";
+    if (sessionStorage.getItem(DEMO_SESSION_KEY) !== portalKey) {
       renderAuthPanel(portalKey);
       return;
     }
-    if (portalKey === "admin") {
-      const { data: membership, error: roleError } = await supabaseClient
-        .from("admin_memberships").select("role,is_active").eq("user_id", session.user.id).maybeSingle();
-      if (roleError || !membership?.is_active || session.user.email?.toLowerCase() !== "ayabidemi428@gmail.com") {
-        await supabaseClient.auth.signOut();
-        if (sidebarNotice) sidebarNotice.textContent = "Administrator access is restricted";
-        renderMessage("This Google account is not authorised for RSEEN administration. Sign in with the approved administrator Google account.");
-        return;
-      }
-    } else {
-      const { data: existing, error: studentLookupError } = await supabaseClient.from("student_profiles")
-        .select("user_id").eq("user_id", session.user.id).maybeSingle();
-      if (studentLookupError) return renderMessage("We could not verify your student profile. Please try again.");
-      if (!existing) {
-        const fullName = session.user.user_metadata?.full_name || session.user.user_metadata?.name || "";
-        const { error: profileError } = await supabaseClient.from("student_profiles")
-          .insert({user_id:session.user.id,class_level:"JSS 1"});
-        if (profileError) return renderMessage("Your student profile could not be initialised: " + profileError.message);
-        await supabaseClient.from("profiles").upsert({id:session.user.id,full_name:fullName},{onConflict:"id"});
-      }
-    }
-    if (sidebarNotice) sidebarNotice.textContent = "Signed in: " + (session.user.email || "");
+    const sidebarNotice = document.querySelector(".sidebar-notice");
+    if (sidebarNotice) sidebarNotice.textContent = "Temporary demo access — backend setup in progress";
     selectPanel(currentPortal.panels[0]);
   }
 
@@ -138,64 +119,32 @@
     const wrap = document.createElement("section");
     wrap.className = "auth-form";
     const heading = document.createElement("h3");
-    heading.textContent = isAdmin ? "Administrator secure sign-in" : "Student account";
+    heading.textContent = isAdmin ? "Admin Portal Access" : "Student Portal Access";
     const intro = document.createElement("p");
-    intro.textContent = isAdmin
-      ? "Continue with Google using the approved administrator account: ayabidemi428@gmail.com."
-      : "Create a student account or sign in with the email and password you registered with.";
-    wrap.append(heading,intro);
-
+    intro.textContent = "Enter the temporary RSEEN access code to continue. This simple code login is being used only while the full backend is completed.";
+    const form = document.createElement("form");
+    form.className = "auth-form";
+    form.innerHTML = '<div class="form-field"><label for="rseen-temporary-code">Access code</label><input id="rseen-temporary-code" name="access_code" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="8" minlength="8" placeholder="Enter 8-digit code" required></div><button class="btn btn-primary" type="submit">Enter Portal</button>';
     const status = document.createElement("p");
     status.setAttribute("role","status");
     status.setAttribute("aria-live","polite");
-    const setStatus = (message, bad=false) => { status.textContent=message; status.style.color=bad?"#b42318":"#166534"; };
-
-    if (isAdmin) {
-      const google = document.createElement("button");
-      google.type="button"; google.className="btn btn-primary"; google.textContent="Continue with Google";
-      google.onclick=async()=>{
-        google.disabled=true; setStatus("Opening Google sign-in…");
-        const {error}=await supabaseClient.auth.signInWithOAuth({
-          provider:"google",
-          options:{redirectTo:"https://rseen-flax.vercel.app/?portal=admin",queryParams:{prompt:"select_account"}}
-        });
-        if(error){google.disabled=false;setStatus(error.message,true);}
-      };
-      wrap.append(google,status); panelContent.append(wrap); return;
-    }
-
-    const loginForm=document.createElement("form"); loginForm.className="auth-form";
-    loginForm.innerHTML='<div class="form-field"><label for="rseen-login-email">Email address</label><input id="rseen-login-email" name="email" type="email" autocomplete="email" required></div><div class="form-field"><label for="rseen-login-password">Password</label><input id="rseen-login-password" name="password" type="password" autocomplete="current-password" minlength="8" required></div><button class="btn btn-primary" type="submit">Sign in</button>';
-    loginForm.onsubmit=async event=>{
-      event.preventDefault(); const button=loginForm.querySelector("button"); button.disabled=true; setStatus("Signing in…");
-      const values=Object.fromEntries(new FormData(loginForm).entries());
-      const {error}=await supabaseClient.auth.signInWithPassword({email:values.email.trim(),password:values.password});
-      if(error){button.disabled=false;setStatus(error.message,true);return;}
-      await openPortal("student");
+    form.onsubmit = event => {
+      event.preventDefault();
+      const entered = new FormData(form).get("access_code");
+      const button = form.querySelector("button");
+      if (String(entered || "").trim() !== TEMP_ACCESS_CODE) {
+        status.textContent = "Incorrect access code. Please try again.";
+        status.style.color = "#b42318";
+        return;
+      }
+      button.disabled = true;
+      sessionStorage.setItem(DEMO_SESSION_KEY, portalKey);
+      openPortal(portalKey);
     };
-
-    const divider=document.createElement("p"); divider.textContent="New to RSEEN? Create your student account below.";
-    const register=document.createElement("form"); register.className="auth-form";
-    register.innerHTML='<div class="form-field"><label for="rseen-reg-name">Full name</label><input id="rseen-reg-name" name="full_name" autocomplete="name" maxlength="120" required></div><div class="form-field"><label for="rseen-reg-email">Email address</label><input id="rseen-reg-email" name="email" type="email" autocomplete="email" required></div><div class="form-field"><label for="rseen-reg-password">Create password</label><input id="rseen-reg-password" name="password" type="password" autocomplete="new-password" minlength="8" required></div><div class="form-field"><label for="rseen-reg-class">Class level</label><select id="rseen-reg-class" name="class_level" required><option>JSS 1</option><option>JSS 2</option><option>JSS 3</option><option>SSS 1</option><option>SSS 2</option><option>SSS 3</option></select></div><div class="form-field"><label for="rseen-reg-dept">Department (SSS only)</label><select id="rseen-reg-dept" name="department"><option value="">Not applicable</option><option>Arts</option><option>Commercial</option><option>Science</option></select></div><button class="btn btn-primary" type="submit">Create student account</button>';
-    register.onsubmit=async event=>{
-      event.preventDefault(); const button=register.querySelector("button"); button.disabled=true; setStatus("Creating your account…");
-      const v=Object.fromEntries(new FormData(register).entries());
-      const {data,error}=await supabaseClient.auth.signUp({
-        email:v.email.trim(),password:v.password,
-        options:{data:{full_name:v.full_name.trim()},emailRedirectTo:"https://rseen-flax.vercel.app/?portal=student"}
-      });
-      if(error){button.disabled=false;setStatus(error.message,true);return;}
-      if(!data.session){setStatus("Registration received. Check your email and confirm your address, then return here to sign in.");return;}
-      const {error:studentError}=await supabaseClient.from("student_profiles").upsert({
-        user_id:data.user.id,class_level:v.class_level,department:v.department||null
-      },{onConflict:"user_id"});
-      if(studentError){setStatus("Account created, but student profile setup failed: "+studentError.message,true);button.disabled=false;return;}
-      await supabaseClient.from("profiles").upsert({id:data.user.id,full_name:v.full_name.trim()},{onConflict:"id"});
-      await openPortal("student");
-    };
-    wrap.append(loginForm,divider,register,status);
+    wrap.append(heading,intro,form,status);
     panelContent.append(wrap);
   }
+
   function renderMessage(message) {
     panelContent.innerHTML = "";
     const p=document.createElement("p"); p.textContent=message; panelContent.appendChild(p);
@@ -344,15 +293,19 @@
     if (panelTitle) panelTitle.textContent = panel.title;
     if (!panelContent) return;
     panelContent.innerHTML = "";
-    
-    if (panel.id === "profile" && currentPortal === PORTALS.student) {
-      renderProfilePanel();
-    } else if (panel.id === "subject-selection" && currentPortal === PORTALS.student) {
-      renderSubjectSelectionPanel();
+    const portalKey = currentPortal === PORTALS.admin ? "admin" : "student";
+    if (sessionStorage.getItem(DEMO_SESSION_KEY) === portalKey) {
+      const section = document.createElement("section");
+      section.className = "demo-panel-notice";
+      const description = document.createElement("p");
+      description.textContent = panel.content || "This panel is included in the RSEEN dashboard.";
+      const note = document.createElement("p");
+      note.textContent = "Temporary demo mode: this panel is open for layout review. Live records, saving, payments, examinations and management actions will be connected when the secure backend is completed.";
+      section.append(description,note);
+      panelContent.append(section);
     } else {
-      renderDataPanel(panel);
+      renderAuthPanel(portalKey);
     }
-
     if (sidebarNav) {
       Array.from(sidebarNav.children).forEach(btn => {
         btn.classList.toggle('is-active', btn.textContent === panel.label);
@@ -475,15 +428,15 @@
       if (installHelp) installHelp.hidden = true;
     });
 
-    // Secure email/password authentication for student and administrator portals.
-    document.getElementById('student-portal-btn').onclick = () => { userData = null; openPortal('student'); };
-    document.getElementById('admin-portal-btn').onclick = () => { userData = null; openPortal('admin'); };
-    // Login screens are disabled in public-preview mode; auth state never redirects to a login form.
-    
+    // Temporary code-only demo access until backend implementation is complete.
+    document.getElementById('student-portal-btn').onclick = () => openPortal('student');
+    document.getElementById('admin-portal-btn').onclick = () => openPortal('admin');
     const backBtns = document.querySelectorAll('#back-home-btn');
-    backBtns.forEach(btn => btn.onclick = () => showScreen(homeScreen));
+    backBtns.forEach(btn => btn.onclick = () => {
+      sessionStorage.removeItem(DEMO_SESSION_KEY);
+      showScreen(homeScreen);
+    });
 
-    // Authentication is enabled: student email/password; administrator Google OAuth.\n
     const panelsBtn = document.getElementById('panels-btn');
     if (panelsBtn) {
       panelsBtn.onclick = () => {
@@ -507,12 +460,7 @@
     }
     const requestedPortal = new URLSearchParams(window.location.search).get("portal");
     if (requestedPortal === "admin" || requestedPortal === "student") openPortal(requestedPortal);
-    const studentButton=document.getElementById("student-portal-btn");
-    if(studentButton) studentButton.onclick=()=>openPortal("student");
-    const adminButton=document.getElementById("admin-portal-btn");
-    if(adminButton) adminButton.onclick=()=>openPortal("admin");
-    const backHome=document.getElementById("back-home-btn");
-    if(backHome) backHome.onclick=async()=>{await supabaseClient.auth.signOut();showScreen(homeScreen);};
+
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
