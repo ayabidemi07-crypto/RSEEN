@@ -1895,7 +1895,8 @@ function addPanelGuidance(panel) {
     document.querySelectorAll('[data-open-student]').forEach(button => button.addEventListener('click', () => openStudentLogin(false)));
     const welcomeYear = document.getElementById('welcome-year');
     if (welcomeYear) welcomeYear.textContent = new Date().getFullYear();
-    // Administrator entry is intentionally omitted from the public welcome page. Authorised admins can use the private portal URL.
+    // The administrator shortcut stays discreetly hidden in the top-right of the welcome header.
+    document.getElementById('admin-portal-btn')?.addEventListener('click', () => openPortal('admin'));
     const leadershipHome = document.querySelector('#home-screen .welcome-wrap');
     const leadershipDashboard = document.getElementById('leadership-dashboard');
     document.getElementById('open-leadership-dashboard')?.addEventListener('click', async () => {
