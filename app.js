@@ -2857,6 +2857,7 @@ function addPanelGuidance(panel) {
 
     // Temporary code-only demo access until backend implementation is complete.
     document.getElementById('student-portal-btn').onclick = () => openPortal('student');
+    document.getElementById('welcome-dock-login')?.addEventListener('click', () => openPortal('student'));
     const openStudentLogin = async (registerMode = false) => {
       await openPortal('student');
       if (registerMode) {
