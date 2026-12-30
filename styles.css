@@ -317,3 +317,50 @@ body{background:#f4f8f5;color:#17352d}
 .dashboard-footer{background:#fff;border-top-color:#e5eee7}
 @media(max-width:850px){.welcome-wrap{padding:18px 22px 24px}.welcome-nav{margin-bottom:18px}.welcome-hero{grid-template-columns:1fr;gap:18px}.welcome-copy{padding-bottom:0}.welcome-copy h1{font-size:3.15rem}.welcome-art{max-width:650px;margin:0 auto;width:100%}.welcome-bottom{grid-template-columns:1fr 1fr}.welcome-bottom>div:first-child{grid-column:1/-1}.welcome-stat{padding:10px 0 0 14px}.note-top{left:4px}.note-bottom{right:4px}}
 @media(max-width:520px){.welcome-wrap{padding:15px 16px 22px}.nav-tag{font-size:.65rem;padding:7px 10px}.brand-lockup img{width:44px;height:44px}.welcome-copy h1{font-size:2.8rem}.welcome-lead{font-size:.92rem}.portal-buttons{flex-direction:column}.portal-btn{padding:15px}.welcome-proof{font-size:.68rem;gap:8px 12px}.welcome-bottom{gap:12px;padding:17px}.welcome-stat{padding-left:12px}.floating-note{padding:8px 10px}.note-icon{width:28px;height:28px}.floating-note strong{font-size:.68rem}.floating-note small{font-size:.6rem}.dashboard-header{padding:0 12px;gap:8px}.dashboard-brand img{width:32px;height:32px}.portal-title{font-size:.8rem}.header-actions{gap:8px}.back-home-btn{font-size:.75rem}.panels-btn{padding:7px 9px}.dashboard-footer{font-size:.68rem;gap:8px;flex-direction:column}}
+
+
+/* RSEEN institutional identity refresh */
+:root{--rseen-navy:#071d49;--rseen-gold:#e9ad19;--rseen-paper:#f6f7f9;--rseen-ink:#17243b}
+body{background:var(--rseen-paper);color:var(--rseen-ink)}
+.home-screen{background:#f4f6fa}
+.welcome-wrap{max-width:1320px;padding-top:18px}
+.welcome-nav{padding:12px 18px;background:#fff;border:1px solid #e4e8ef;border-radius:8px;margin-bottom:24px;box-shadow:0 3px 12px rgba(7,29,73,.04)}
+.brand-lockup{color:var(--rseen-navy)}
+.brand-lockup img{width:62px;height:62px;object-fit:contain}
+.brand-lockup strong{font-size:1.3rem;letter-spacing:.04em}
+.brand-lockup small{color:#68748a;letter-spacing:0}
+.nav-tag{border-radius:4px;background:#f3f5f9;border:1px solid #e0e5ee;color:var(--rseen-navy);font-weight:700}
+.welcome-hero{grid-template-columns:.9fr 1.1fr;gap:42px;min-height:510px}
+.welcome-copy h1{font-size:clamp(2.4rem,4.5vw,4.1rem);letter-spacing:-.035em;line-height:1.12;color:var(--rseen-navy)}
+.welcome-copy h1 em{color:#a97800}
+.eyebrow{color:#8b6500;letter-spacing:.07em}
+.live-dot{background:#16834b;box-shadow:0 0 0 5px #e5f1e8}
+.welcome-lead{color:#536176;line-height:1.75}
+.portal-btn{border-radius:5px;box-shadow:0 4px 12px rgba(7,29,73,.06);border:1px solid #d8deea}
+.student-btn{background:var(--rseen-navy);border-color:var(--rseen-navy)}
+.admin-btn{color:var(--rseen-navy)}
+.portal-btn:hover{border-color:var(--rseen-gold)}
+.welcome-proof{color:#4e5d72}
+.classroom-image{border-radius:8px;box-shadow:0 15px 35px rgba(7,29,73,.16);aspect-ratio:4/3;object-fit:cover}
+.art-glow{background:#e8d7a7;border-radius:8px}
+.floating-note{border-radius:5px;border-color:#e5e8ee}
+.note-icon{background:#f8edcf;color:#856000;border-radius:5px}
+.floating-note strong{color:var(--rseen-navy)}
+.welcome-bottom{border-radius:6px;border-color:#e0e4ec;background:#fff}
+.welcome-bottom>div:first-child strong{color:var(--rseen-navy)}
+.welcome-stat strong{color:#9a7000}
+.home-notice{color:#667085}
+.dashboard-header{border-bottom:3px solid var(--rseen-gold)}
+.dashboard-brand img{object-fit:contain}
+.portal-title,.sidebar-title,.panel-title{color:var(--rseen-navy)}
+.panels-btn{background:#eef1f6;color:var(--rseen-navy);border-radius:4px}
+.nav-item{border-radius:4px}
+.nav-item:hover{background:#f1f3f7}
+.nav-item.is-active{background:#e9edf5;color:var(--rseen-navy);border-left:3px solid var(--rseen-gold)}
+.main-content{background:#f7f8fa}
+.sidebar-footer{background:#f5f6f8}
+.dashboard-footer{border-top:1px solid #e1e5ec}
+.install-app-btn{border:1px solid var(--rseen-navy);background:var(--rseen-navy);color:#fff;border-radius:5px;padding:11px 16px;font-weight:700;cursor:pointer}
+.install-help{font-size:.82rem;color:#596579;margin-top:8px}
+@media(max-width:850px){.welcome-hero{grid-template-columns:1fr}.welcome-art{max-width:100%}.welcome-copy h1{font-size:2.8rem}}
+@media(max-width:520px){.welcome-nav{padding:9px 10px}.brand-lockup img{width:48px;height:48px}.nav-tag{max-width:145px;text-align:center}.welcome-copy h1{font-size:2.35rem}.classroom-image{aspect-ratio:4/3}}
