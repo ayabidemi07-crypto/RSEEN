@@ -1505,7 +1505,7 @@ function addPanelGuidance(panel) {
     const heading=document.createElement("h3");
     heading.textContent=portal==="admin"?"Official Monthly Marking Framework":"How Your Monthly Marks Are Calculated";
     const intro=document.createElement("p");
-    intro.textContent="Every student selects exactly 8 eligible subjects. Each subject has one assignment, one test, one examination and one course: 29 activities in total.";
+    intro.textContent="Every student selects exactly 8 eligible subjects. The monthly set contains 5 assignments across randomly selected subjects (2 theory questions each), 8 tests, 8 examinations and 8 course activities: 29 activities in total.";
     const weights=document.createElement("div");weights.className="monthly-marking-grid";
     const rows=[
       ["Assignments","5 random activities · 2 theory questions each","15%"],
@@ -1786,6 +1786,8 @@ function addPanelGuidance(panel) {
         await renderAdminPaymentPanel();
       } else if (panel.id === "results") {
         await renderAdminResultsPanel();
+      } else if (panel.id === "assessment-rules") {
+        renderMonthlyMarkingGuide("admin");
       } else if (panel.id === "add-leader") {
         await renderLeadershipAdmin("add");
       } else if (panel.id === "edit-leader") {
@@ -1801,7 +1803,9 @@ function addPanelGuidance(panel) {
         await renderAdminManager(panel);
       }
     } else if (portalKey === "student" && session?.user) {
-      if (panel.id === "overview") {
+      if (panel.id === "monthly-marking") {
+        renderMonthlyMarkingGuide("student");
+      } else if (panel.id === "overview") {
         panelContent.textContent = "Loading your student dashboard…";
         const result = await supabaseClient.rpc("get_rseen_student_dashboard");
         if (result.error) renderMessage("Your dashboard could not load: "+result.error.message);
