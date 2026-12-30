@@ -321,8 +321,65 @@
           card.append(number,caption);panelContent.append(card);
         });
         const note=document.createElement("p");note.textContent="Live counts from the protected RSEEN administrator database.";panelContent.append(note);
+      } else if (panel.id === "subscription") {
+        panelContent.innerHTML = "";
+        const heading=document.createElement("p");
+        heading.textContent="Pending student payments. Verify each payment before confirming it.";
+        panelContent.append(heading);
+        const response=await supabaseClient.from("payments").select("id,student_id,session_id,amount_ngn,provider_reference,proof_url,created_at").eq("status","pending").order("created_at",{ascending:false}).limit(100);
+        if(response.error){renderMessage("Unable to load pending payments: "+response.error.message);}
+        else if(!response.data.length){panelContent.append(document.createTextNode("No pending payments to review."));}
+        else response.data.forEach(payment=>{
+          const card=document.createElement("section");card.className="admin-record-card";
+          const amount=document.createElement("strong");amount.textContent="₦"+Number(payment.amount_ngn).toLocaleString("en-NG");card.append(amount);
+          const detail=document.createElement("p");detail.textContent="Student ID: "+payment.student_id+" | Session: "+payment.session_id;card.append(detail);
+          const ref=document.createElement("p");ref.textContent="Reference: "+(payment.provider_reference||"Not supplied");card.append(ref);
+          if(payment.proof_url){const link=document.createElement("a");link.href=payment.proof_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open payment proof";card.append(link);}
+          const status=document.createElement("p");status.setAttribute("role","status");
+          const actions=document.createElement("div");actions.className="admin-action-row";
+          ["confirmed","rejected"].forEach(decision=>{
+            const button=document.createElement("button");button.type="button";button.className="btn btn-primary";button.textContent=decision==="confirmed"?"Confirm":"Reject";
+            button.addEventListener("click",async()=>{
+              actions.querySelectorAll("button").forEach(item=>item.disabled=true);
+              status.textContent="Saving decision…";
+              const result=await supabaseClient.rpc("admin_review_rseen_payment",{p_payment_id:payment.id,p_decision:decision});
+              if(result.error){status.textContent="Not saved: "+result.error.message;actions.querySelectorAll("button").forEach(item=>item.disabled=false);}
+              else{status.textContent="Payment "+decision+".";card.dataset.reviewed="true";}
+            });
+            actions.append(button);
+          });
+          card.append(actions,status);panelContent.append(card);
+        });
+      } else if (panel.id === "students") {
+        const response=await supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name,user_id,created_at").order("created_at",{ascending:false}).limit(200);
+        if(response.error){renderMessage("Unable to load student records: "+response.error.message);}
+        else{
+          panelContent.innerHTML="";
+          const intro=document.createElement("p");intro.textContent=response.data.length+" student record(s).";panelContent.append(intro);
+          if(!response.data.length){panelContent.append(document.createTextNode("No students have registered yet."));}
+          response.data.forEach(student=>{
+            const card=document.createElement("section");card.className="admin-record-card";
+            const name=document.createElement("strong");name.textContent=student.student_code||"Student";card.append(name);
+            const level=document.createElement("p");level.textContent=student.class_level+(student.department?" — "+student.department:"");card.append(level);
+            const school=document.createElement("p");school.textContent=student.school_name||"School not supplied";card.append(school);
+            panelContent.append(card);
+          });
+        }
+      } else if (panel.id === "subjects") {
+        const response=await supabaseClient.from("subject_offerings").select("id,class_level,department,is_active,subjects(name),monthly_sessions(title)").order("class_level");
+        if(response.error){renderMessage("Unable to load subject offerings: "+response.error.message);}
+        else{
+          panelContent.innerHTML="";
+          const intro=document.createElement("p");intro.textContent=response.data.length+" subject offering(s) configured.";panelContent.append(intro);
+          if(!response.data.length)panelContent.append(document.createTextNode("No subject offerings configured yet."));
+          response.data.forEach(item=>{
+            const line=document.createElement("p");
+            line.textContent=(item.subjects?.name||"Subject")+" — "+item.class_level+(item.department?" / "+item.department:"")+" — "+(item.is_active?"Active":"Inactive")+" — "+(item.monthly_sessions?.title||"Session");
+            panelContent.append(line);
+          });
+        }
       } else {
-        renderMessage("This administrator panel's protected controls are being connected. The temporary access code is preview-only and cannot access student records or make changes.");
+        renderMessage("This administrator panel is not connected yet. The temporary access code remains preview-only and cannot access student records or make changes.");
       }
     } else if (sessionStorage.getItem(DEMO_SESSION_KEY) === portalKey) {
       const section = document.createElement("section");
