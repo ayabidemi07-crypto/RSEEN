@@ -2853,3 +2853,69 @@ html,body{min-height:100%;background:#f3f8f5}
 @media(max-width:760px){
  #dashboard-shell .main-content{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
 }
+
+
+/* RSEEN FINAL APPLICATION POLISH — consistent panels, forms and workspace */
+#dashboard-shell{background:#f4f8f5}
+#dashboard-shell .dashboard-header{min-height:68px;padding:10px clamp(14px,2.5vw,30px);background:#fff;border-bottom:1px solid #dcebe2;box-shadow:0 3px 14px rgba(8,91,59,.045)}
+#dashboard-shell .dashboard-brand{gap:10px}
+#dashboard-shell .dashboard-brand img{width:39px;height:39px;object-fit:contain}
+#dashboard-shell .portal-title{font-size:1rem;font-weight:850;letter-spacing:.015em;color:#075b39}
+#dashboard-shell .sidebar{background:#fff;border-right:1px solid #dcebe2}
+#dashboard-shell .sidebar-header{padding:17px 14px 13px;border-bottom:1px solid #edf3ef}
+#dashboard-shell .sidebar-title{color:#0b5b3d;font-weight:850;letter-spacing:-.015em}
+#dashboard-shell .sidebar-footer{background:#f7fbf8;border-top:1px solid #e6f0e9}
+#dashboard-shell .sidebar-notice{color:#718579;line-height:1.55}
+#dashboard-shell .main-content{background:#f4f8f5}
+#dashboard-shell .content-header{border-bottom:1px solid #dcebe2}
+#dashboard-shell .panel-title{color:#0b5b3d;font-weight:850;letter-spacing:-.025em}
+#dashboard-shell .panel-content{width:100%;max-width:1440px}
+#dashboard-shell .panel-content>p{color:#607669;line-height:1.65}
+#dashboard-shell .panel-content>section:not(.panel-guidance),
+#dashboard-shell .admin-record-card,
+#dashboard-shell .profile-summary,
+#dashboard-shell .profile-preview-notice,
+#dashboard-shell .demo-panel-notice{border-color:#dcebe2;border-radius:15px;box-shadow:0 8px 24px rgba(8,91,59,.045)}
+#dashboard-shell .admin-record-card{padding:19px;margin-bottom:15px}
+#dashboard-shell .admin-record-card h3,
+#dashboard-shell .admin-record-card h4{color:#0b5b3d}
+#dashboard-shell .admin-record-card strong{color:#14553b}
+#dashboard-shell .admin-stat-card{border:1px solid #dcebe2;border-radius:15px;background:#fff;box-shadow:0 8px 22px rgba(8,91,59,.045)}
+#dashboard-shell .admin-stat-card strong{color:#087b50}
+#dashboard-shell .panel-guidance{border-color:#dcebe2;border-radius:17px;background:linear-gradient(125deg,#fff 0%,#f1f8f3 100%);box-shadow:0 8px 24px rgba(8,91,59,.045)}
+#dashboard-shell .panel-guidance-kicker{color:#087b50}
+#dashboard-shell .panel-guidance h3{color:#0b5b3d}
+#dashboard-shell .panel-guidance>p{color:#526c5d}
+#dashboard-shell .panel-guidance-tip{border-left-color:#16835f;background:#f6fbf7}
+#dashboard-shell .panel-guidance-tip strong{color:#087b50}
+#dashboard-shell .panel-guidance-tip span{color:#526c5d}
+#dashboard-shell .btn{min-height:42px;border-radius:10px;font-weight:750;transition:transform .15s ease,box-shadow .15s ease,background .15s ease}
+#dashboard-shell .btn-primary,
+#dashboard-shell .auth-form .btn-primary,
+#dashboard-shell .admin-action-row .btn-primary{background:#087b50;border-color:#087b50;color:#fff}
+#dashboard-shell .btn-primary:hover,
+#dashboard-shell .auth-form .btn-primary:hover,
+#dashboard-shell .admin-action-row .btn-primary:hover{background:#075b39;box-shadow:0 5px 14px rgba(8,91,59,.14);transform:translateY(-1px)}
+#dashboard-shell .btn-secondary{background:#f0f7f2;border:1px solid #d6e9dc;color:#14553b}
+#dashboard-shell input:not([type=checkbox]):not([type=radio]),
+#dashboard-shell select,
+#dashboard-shell textarea{border:1px solid #d5e5da;border-radius:10px;background:#fff;color:#173b2b}
+#dashboard-shell input:focus,
+#dashboard-shell select:focus,
+#dashboard-shell textarea:focus{border-color:#16835f;outline:none;box-shadow:0 0 0 3px rgba(22,131,95,.12)}
+#dashboard-shell .panel-content table{border-color:#dcebe2;border-radius:13px;box-shadow:0 5px 18px rgba(8,91,59,.035)}
+#dashboard-shell .panel-content table th{background:#edf7f0;color:#24583c;border-bottom-color:#dcebe2}
+#dashboard-shell .panel-content table td{color:#456452;border-top-color:#edf3ef!important}
+#dashboard-shell .admin-table-search{min-height:45px;padding:10px 13px;border:1px solid #d5e5da;border-radius:11px;background:#fff}
+#dashboard-shell .admin-action-row{display:flex;flex-wrap:wrap;gap:9px;margin-top:13px}
+#dashboard-shell .back-home-btn{border-radius:10px;background:#087b50;border-color:#087b50;color:#fff}
+#dashboard-shell .logout-btn{border-radius:10px;background:#f1f8f3;color:#14553b;border-color:#dcebe2}
+@media(max-width:760px){
+ #dashboard-shell .dashboard-header{min-height:60px;padding:7px 10px}
+ #dashboard-shell .main-content{padding:14px 12px calc(24px + env(safe-area-inset-bottom))}
+ #dashboard-shell .admin-record-card{padding:15px}
+ #dashboard-shell .panel-guidance{margin-bottom:15px;padding:18px 16px}
+ #dashboard-shell .dashboard-footer{display:none}
+ #dashboard-shell .header-actions{gap:5px}
+}
+@media(prefers-reduced-motion:reduce){#dashboard-shell .btn{transition:none}}
