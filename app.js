@@ -815,7 +815,7 @@ function addPanelGuidance(panel) {
         ]
       : [
           ["Monthly payment", data.payment_status || "Not paid", data.payment_status !== "confirmed"],
-          ["Subject selection", String(data.selected_subject_count ?? 0) + " of 9 selected", Number(data.selected_subject_count || 0) !== 9],
+          ["Subject selection", String(data.selected_subject_count ?? 0) + " of 8 selected", Number(data.selected_subject_count || 0) !== 8],
           ["Academic level", data.class_level || "Not assigned", !data.class_level]
         ];
     items.forEach(([label, value, needsAttention]) => {
@@ -1006,6 +1006,9 @@ function addPanelGuidance(panel) {
         const warning=document.createElement("p");warning.className="panel-warning";warning.textContent="This activity is not ready: "+expectedQuestions+" approved questions are required, but "+questions.length+" are available. Please contact the RSEEN administrator.";card.append(warning);
       }else{
         const form=document.createElement("form");form.className="auth-form";
+        const timed=kind==="examination"||kind==="test";
+        const limitMinutes=kind==="examination"?27:kind==="test"?9:0;
+        form.hidden=timed;
         const answerFields=[];
         if(questions.length){
           questions.forEach((q,index)=>{
@@ -1039,6 +1042,28 @@ function addPanelGuidance(panel) {
           if(saved.error){status.textContent="Submission failed: "+saved.error.message;button.disabled=false;}
           else{status.textContent="Your answers have been submitted successfully.";await renderStudentAiContentPanel(panelId);}
         };
+        if(timed){
+          const startButton=document.createElement("button");startButton.type="button";startButton.className="btn btn-primary";
+          startButton.textContent=kind==="examination"?"Start 27-minute examination":"Start 9-minute test";
+          const timer=document.createElement("p");timer.className="assessment-countdown";timer.setAttribute("role","timer");
+          startButton.addEventListener("click",async()=>{
+            startButton.disabled=true;startButton.textContent="Starting securely…";
+            const begun=await supabaseClient.rpc("begin_rseen_activity",{p_activity_id:activity.id});
+            if(begun.error){timer.textContent="Could not start: "+begun.error.message;startButton.disabled=false;startButton.textContent="Try again";return;}
+            if(begun.data?.status==="submitted"){timer.textContent="This activity has already been submitted.";return;}
+            const expiresAt=new Date(begun.data.expires_at).getTime();
+            if(begun.data?.status==="expired"||Date.now()>=expiresAt){timer.textContent="Time is up. This activity is closed.";return;}
+            startButton.remove();form.hidden=false;card.append(timer);
+            const tick=()=>{
+              const remaining=Math.max(0,Math.ceil((expiresAt-Date.now())/1000));
+              const mm=Math.floor(remaining/60),ss=remaining%60;
+              timer.textContent="Time remaining: "+String(mm).padStart(2,"0")+":"+String(ss).padStart(2,"0");
+              if(remaining<=0){clearInterval(timerHandle);form.querySelectorAll("input,textarea,button").forEach(el=>el.disabled=true);timer.textContent="Time is up. Your answers can no longer be submitted.";}
+            };
+            tick();const timerHandle=setInterval(tick,1000);
+          });
+          card.append(startButton);
+        }
         card.append(form);
       }
       panelContent.append(card);
@@ -1246,7 +1271,7 @@ function addPanelGuidance(panel) {
     if(sessions.error||offerings.error){renderMessage("Activity setup could not load: "+(sessions.error?.message||offerings.error?.message));return;}
     panelContent.innerHTML="";
     const heading=document.createElement("h3");heading.textContent="Create and publish "+(kind==="all"?"monthly":kind)+" activities";panelContent.append(heading);
-    const note=document.createElement("p");note.textContent="Create one "+kind+" for each of the nine selected subject offerings in a student's class. Publishing makes the activity visible to eligible students.";panelContent.append(note);
+    const note=document.createElement("p");note.textContent="Create activities for eligible subject offerings. Tests are fixed at 9 minutes and examinations at 27 minutes. Publishing makes activities visible to eligible students.";panelContent.append(note);
     const form=document.createElement("form");form.className="auth-form";
     const field=(label,type,required=true)=>{const wrap=document.createElement("label");wrap.className="form-field";wrap.textContent=label;const input=document.createElement(type==="textarea"?"textarea":type==="select"?"select":"input");if(type!=="textarea"&&type!=="select")input.type=type;input.required=required;wrap.append(input);form.append(wrap);return input;};
     const sessionSelect=field("Monthly session","select");sessions.data.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.title;sessionSelect.append(o);});
@@ -1256,13 +1281,14 @@ function addPanelGuidance(panel) {
     const titleInput=field("Activity title","text");titleInput.maxLength=180;titleInput.placeholder="e.g. Monthly "+kind;
     const instructions=field("Instructions / task / course content","textarea");instructions.rows=5;instructions.required=false;
     const max=field("Maximum marks","number");max.min="1";max.max="1000";max.value="100";
-    const duration=field("Time limit in minutes (optional)","number",false);duration.min="1";
+    const duration=field("Time limit in minutes","number",false);duration.min="1";
+    const setFixedDuration=()=>{const fixed=typeSelect.value==="examination"?27:typeSelect.value==="test"?9:null;if(fixed!==null){duration.value=String(fixed);duration.readOnly=true;duration.required=true;}else{duration.readOnly=false;duration.required=false;}};typeSelect.addEventListener("change",setFixedDuration);setFixedDuration();
     const available=field("Available from (optional)","datetime-local",false);
     const due=field("Deadline (optional)","datetime-local",false);
     const publishedWrap=document.createElement("label");publishedWrap.className="form-field";const published=document.createElement("input");published.type="checkbox";publishedWrap.append(published,document.createTextNode(" Publish immediately"));form.append(publishedWrap);
     const save=document.createElement("button");save.type="submit";save.className="btn btn-primary";save.textContent="Save activity";const status=document.createElement("p");status.setAttribute("role","status");form.append(save,status);panelContent.append(form);
     form.onsubmit=async event=>{event.preventDefault();const maxValue=Number(max.value);if(!Number.isFinite(maxValue)||maxValue<=0){status.textContent="Enter a valid maximum mark.";return;}save.disabled=true;status.textContent="Saving activity…";
-      const payload={session_id:sessionSelect.value,subject_offering_id:offeringSelect.value,activity_type:typeSelect.value,title:titleInput.value.trim(),instructions:instructions.value.trim()||null,max_score:maxValue,duration_minutes:duration.value?Number(duration.value):null,available_from:available.value?new Date(available.value).toISOString():null,due_at:due.value?new Date(due.value).toISOString():null,is_published:published.checked};
+      const payload={session_id:sessionSelect.value,subject_offering_id:offeringSelect.value,activity_type:typeSelect.value,title:titleInput.value.trim(),instructions:instructions.value.trim()||null,max_score:maxValue,duration_minutes:typeSelect.value==="examination"?27:typeSelect.value==="test"?9:(duration.value?Number(duration.value):null),available_from:available.value?new Date(available.value).toISOString():null,due_at:due.value?new Date(due.value).toISOString():null,is_published:published.checked};
       const result=await supabaseClient.from("academic_activities").insert(payload);
       if(result.error){status.textContent="Activity not saved: "+result.error.message;save.disabled=false;}else{status.textContent="Activity saved successfully.";form.reset();max.value="100";await loadList();save.disabled=false;}
     };
@@ -1285,7 +1311,7 @@ function addPanelGuidance(panel) {
     if(sessions.error){renderMessage("Unable to load monthly sessions: "+sessions.error.message);return;}
     panelContent.innerHTML="";
     const title=document.createElement("h3");title.textContent="Monthly marking and result approval";panelContent.append(title);
-    const intro=document.createElement("p");intro.textContent="Grade submitted work. Marks are checked against the activity maximum. Results can only be published after the deadline and after each enrolled student has exactly eight subjects and 36 graded activities.";panelContent.append(intro);
+    const intro=document.createElement("p");intro.textContent="Grade submitted work. Marks are checked against the activity maximum. Results can only be published after the deadline and after each enrolled student has exactly eight subjects and 29 graded activities.";panelContent.append(intro);
     const select=document.createElement("select");select.className="form-control";
     sessions.data.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.title+" · "+s.status+" · closes "+s.ends_on;select.append(o);});
     if(!sessions.data.length){panelContent.append(document.createTextNode("No monthly sessions are available."));return;}
