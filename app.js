@@ -612,7 +612,7 @@ function addPanelGuidance(panel) {
           <h3>${title} Picture</h3>
           <div class="profile-photo-preview">
             ${avatarUrl
-              ? '<img id="profile-avatar-preview" src="' + safe(avatarUrl) + '" alt="Your profile picture">'
+              ? '<img id="profile-avatar-preview" class="profile-avatar" src="' + safe(avatarUrl) + '" alt="Your profile picture">'
               : '<div id="profile-avatar-placeholder" class="profile-avatar-placeholder" aria-label="No profile picture">Add Photo</div>'}
           </div>
           <div class="profile-photo-actions">
