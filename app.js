@@ -132,42 +132,54 @@
   }
 
   function renderAuthPanel(portalKey) {
-    panelTitle.textContent = portalKey === "admin" ? "Administrator Sign In" : "Student Sign In / Registration";
+    const isAdmin = portalKey === "admin";
+    panelTitle.textContent = isAdmin ? "Administrator Sign In" : "Student Sign In / Registration";
     panelContent.innerHTML = `
       <section class="profile-preview-notice">
-        <h3>${portalKey === "admin" ? "Authorised administrator access" : "Welcome to your RSEEN account"}</h3>
-        <p>${portalKey === "admin" ? "Sign in using the approved administrator email. New administrator access is restricted." : "Create an account or sign in to access your student dashboard and save your academic records."}</p>
+        <h3>${isAdmin ? "Authorised administrator access" : "Welcome to your RSEEN student account"}</h3>
+        <p>${isAdmin ? "Enter the approved administrator Gmail. A secure sign-in link will be sent to that inbox. Only the authorised account can enter the Admin Portal." : "Register with your name, Gmail and password. Use the same Gmail and password whenever you return."}</p>
         <form id="rseen-auth-form" class="auth-form">
-          <div class="form-field"><label for="rseen-auth-name">Full name (for new student accounts)</label><input id="rseen-auth-name" name="full_name" maxlength="120" autocomplete="name"></div>
-          <div class="form-field"><label for="rseen-auth-email">Email address</label><input id="rseen-auth-email" name="email" type="email" required autocomplete="email"></div>
-          <div class="form-field"><label for="rseen-auth-password">Password</label><input id="rseen-auth-password" name="password" type="password" required minlength="8" autocomplete="current-password"></div>
-          <button class="btn btn-primary" type="submit">Sign in</button>
-          ${portalKey === "student" ? '<button class="btn" id="rseen-register" type="button">Create student account</button>' : ''}
+          ${isAdmin ? "" : '<div class="form-field"><label for="rseen-auth-name">Full name (for registration)</label><input id="rseen-auth-name" name="full_name" maxlength="120" autocomplete="name"></div>'}
+          <div class="form-field"><label for="rseen-auth-email">Gmail address</label><input id="rseen-auth-email" name="email" type="email" required autocomplete="email" ${isAdmin ? 'value="ayabidemi428@gmail.com"' : ""}></div>
+          ${isAdmin ? "" : '<div class="form-field"><label for="rseen-auth-password">Password (minimum 8 characters)</label><input id="rseen-auth-password" name="password" type="password" required minlength="8" autocomplete="current-password"></div>'}
+          <button class="btn btn-primary" type="submit">${isAdmin ? "Send secure login link" : "Sign in"}</button>
+          ${isAdmin ? "" : '<button class="btn" id="rseen-register" type="button">Create student account</button>'}
           <p id="rseen-auth-status" role="status" aria-live="polite"></p>
         </form>
       </section>`;
-    const form=document.getElementById("rseen-auth-form");
-    const status=document.getElementById("rseen-auth-status");
-    let mode="signin";
-    const register=document.getElementById("rseen-register");
-    if(register) register.onclick=()=>{mode="signup";form.querySelector('button[type="submit"]').textContent="Create account";status.textContent="Enter your full name, email and a password of at least 8 characters.";};
-    form.onsubmit=async e=>{
-      e.preventDefault(); const values=Object.fromEntries(new FormData(form).entries());
-      const submit=form.querySelector('button[type="submit"]'); submit.disabled=true; status.textContent="Please wait…";
+    const form = document.getElementById("rseen-auth-form");
+    const status = document.getElementById("rseen-auth-status");
+    const submit = form.querySelector('button[type="submit"]');
+    let mode = "signin";
+    const register = document.getElementById("rseen-register");
+    if (register) register.onclick = () => { mode = "signup"; submit.textContent = "Create student account"; form.querySelector("#rseen-auth-password").autocomplete = "new-password"; status.textContent = "Enter your full name, Gmail and a password of at least 8 characters."; };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(form).entries());
+      const email = String(values.email || "").trim().toLowerCase();
+      submit.disabled = true; status.textContent = isAdmin ? "Sending secure sign-in link…" : "Please wait…";
       try {
-        let result;
-        if(mode==="signup") {
-          if(!values.full_name.trim()) throw new Error("Enter your full name before creating an account.");
-          result=await supabaseClient.auth.signUp({email:values.email.trim(),password:values.password,options:{data:{full_name:values.full_name.trim()}}});
-          if(result.error) throw result.error;
-          if(!result.data.session) { status.textContent="Account created. Check your email to confirm it, then return here to sign in."; return; }
-        } else {
-          result=await supabaseClient.auth.signInWithPassword({email:values.email.trim(),password:values.password});
-          if(result.error) throw result.error;
+        if (isAdmin) {
+          if (email !== "ayabidemi428@gmail.com") throw new Error("This Gmail address is not authorised for the RSEEN Admin Portal.");
+          const redirect = window.location.origin + window.location.pathname + "?portal=admin";
+          const result = await supabaseClient.auth.signInWithOtp({email,options:{emailRedirectTo:redirect,shouldCreateUser:true,data:{full_name:"RSEEN Administrator"}}});
+          if (result.error) throw result.error;
+          status.textContent = "Secure sign-in link sent. Open the message in ayabidemi428@gmail.com on this device. After verification, RSEEN will open the Admin Portal.";
+          return;
         }
-        await openPortal(portalKey);
-      } catch(err) { status.textContent=err.message || "Sign in failed. Please try again."; }
-      finally { submit.disabled=false; }
+        let result;
+        if (mode === "signup") {
+          if (!String(values.full_name || "").trim()) throw new Error("Enter your full name before registering.");
+          result = await supabaseClient.auth.signUp({email,password:values.password,options:{data:{full_name:String(values.full_name).trim()}}});
+          if (result.error) throw result.error;
+          if (!result.data.session) { status.textContent = "Registration successful. Check your Gmail and confirm your email, then return to RSEEN and sign in with the same Gmail and password."; return; }
+        } else {
+          result = await supabaseClient.auth.signInWithPassword({email,password:values.password});
+          if (result.error) throw result.error;
+        }
+        await openPortal("student");
+      } catch (err) { status.textContent = err.message || "Authentication failed. Please try again."; }
+      finally { submit.disabled = false; }
     };
   }
 
@@ -444,8 +456,12 @@
     // Secure email/password authentication for student and administrator portals.
     document.getElementById('student-portal-btn').onclick = () => { userData = null; openPortal('student'); };
     document.getElementById('admin-portal-btn').onclick = () => { userData = null; openPortal('admin'); };
-    supabaseClient.auth.onAuthStateChange((_event, session) => {
+    supabaseClient.auth.onAuthStateChange((event, session) => {
       if (!session && dashboardShell && !dashboardShell.hidden) renderAuthPanel(currentPortal===PORTALS.admin?"admin":"student");
+      if (event === "SIGNED_IN" && session && currentPortal) {
+        const key = currentPortal === PORTALS.admin ? "admin" : "student";
+        setTimeout(() => openPortal(key), 0);
+      }
     });
     
     const backBtns = document.querySelectorAll('#back-home-btn');
@@ -473,6 +489,8 @@
         backdrop.hidden = true;
       };
     }
+    const requestedPortal = new URLSearchParams(window.location.search).get("portal");
+    if (requestedPortal === "admin" || requestedPortal === "student") openPortal(requestedPortal);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
