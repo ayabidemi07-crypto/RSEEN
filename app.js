@@ -463,7 +463,7 @@
     section.append(form,status);
     async function renderAdminTableSectionRefresh(){
       list.innerHTML="Loading "+config.table+"…";
-      const response=await supabaseClient.from(config.table).select("*").order("created_at",{ascending:false}).limit(100);
+      const response=await supabaseClient.from(config.table).select("*").limit(100);
       if(response.error){list.textContent="Could not load records: "+response.error.message;return;}
       const rows=response.data||[];list.innerHTML="";
       const count=document.createElement("p");count.textContent=rows.length+" record(s)";list.append(count);
@@ -505,12 +505,15 @@
 
   async function renderAdminStudents() {
     panelContent.innerHTML="<p>Loading student accounts…</p>";
-    const result=await supabaseClient.from("student_profiles").select("user_id,student_code,class_level,department,school_name,created_at,profiles(full_name,phone,avatar_url,account_status)").order("created_at",{ascending:false}).limit(200);
+    const result=await supabaseClient.from("student_profiles").select("user_id,student_code,class_level,department,school_name,created_at").order("created_at",{ascending:false}).limit(200);
     if(result.error){renderMessage("Unable to load students: "+result.error.message);return;}
+    const profileResult=result.data.length?await supabaseClient.from("profiles").select("id,full_name,phone,avatar_url,account_status").in("id",result.data.map(x=>x.user_id)):{data:[],error:null};
+    if(profileResult.error){renderMessage("Unable to load student account details: "+profileResult.error.message);return;}
+    const profileMap=new Map((profileResult.data||[]).map(p=>[p.id,p]));
     panelContent.innerHTML="";
     const intro=document.createElement("p");intro.textContent=result.data.length+" student(s). Account suspension changes are applied to the student profile status; authentication account deletion is not exposed in this browser.";panelContent.append(intro);
     result.data.forEach(student=>{
-      const profile=student.profiles||{};
+      const profile=profileMap.get(student.user_id)||{};
       const card=document.createElement("article");card.className="admin-record-card";
       const name=document.createElement("strong");name.textContent=profile.full_name||student.student_code;card.append(name);
       const details=document.createElement("p");details.textContent=(student.student_code||"No code")+" · "+student.class_level+(student.department?" / "+student.department:"")+" · "+(student.school_name||"School not supplied");card.append(details);
@@ -670,21 +673,10 @@ function addPanelGuidance(panel) {
           card.append(actions,status);panelContent.append(card);
         });
       } else if (panel.id === "students") {
-        const response=await supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name,user_id,created_at").order("created_at",{ascending:false}).limit(200);
-        if(response.error){renderMessage("Unable to load student records: "+response.error.message);}
-        else{
-          panelContent.innerHTML="";
-          const intro=document.createElement("p");intro.textContent=response.data.length+" student record(s).";panelContent.append(intro);
-          if(!response.data.length){panelContent.append(document.createTextNode("No students have registered yet."));}
-          response.data.forEach(student=>{
-            const card=document.createElement("section");card.className="admin-record-card";
-            const name=document.createElement("strong");name.textContent=student.student_code||"Student";card.append(name);
-            const level=document.createElement("p");level.textContent=student.class_level+(student.department?" — "+student.department:"");card.append(level);
-            const school=document.createElement("p");school.textContent=student.school_name||"School not supplied";card.append(school);
-            panelContent.append(card);
-          });
-        }
+        await renderAdminStudents();
       } else if (panel.id === "subjects") {
+        await renderAdminManager({id:"levels"});
+
         const response=await supabaseClient.from("subject_offerings").select("id,class_level,department,is_active,subjects(name),monthly_sessions(title)").order("class_level");
         if(response.error){renderMessage("Unable to load subject offerings: "+response.error.message);}
         else{
@@ -698,7 +690,7 @@ function addPanelGuidance(panel) {
           });
         }
       } else {
-        renderMessage("This administrator panel is not connected yet. The temporary access code remains preview-only and cannot access student records or make changes.");
+        await renderAdminManager(panel);
       }
     } else if (portalKey === "student" && session?.user) {
       if (panel.id === "overview") {
