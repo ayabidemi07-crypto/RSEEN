@@ -1345,8 +1345,8 @@ function addPanelGuidance(panel) {
         await renderLeadershipAdmin("edit");
       } else if (panel.id === "question-bank") {
         await renderManualQuestionBankPanel();
-      } else if (["assignments","tests","examinations"].includes(panel.id)) {
-        const typeByPanel={assignments:"assignment",tests:"test",examinations:"examination"};
+      } else if (["assignments","tests","examinations","learning-centre"].includes(panel.id)) {
+        const typeByPanel={assignments:"assignment",tests:"test",examinations:"examination","learning-centre":"course"};
         await renderAdminActivitiesPanel(panel.id==="assignments"?"all":typeByPanel[panel.id]);
       } else if (panel.id === "students") {
         await renderAdminStudents();
