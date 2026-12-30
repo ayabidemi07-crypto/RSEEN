@@ -1806,3 +1806,80 @@ input::placeholder, textarea::placeholder { color: #718579 !important; }
 @media(max-width:560px){.admin-profile-card{padding:15px}.admin-profile-security-actions .btn{width:100%}.admin-profile-facts{grid-template-columns:1fr}}
 
 .admin-profile-quick-links{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.admin-profile-quick-links .btn{white-space:normal;text-align:left}
+
+
+/* RSEEN overview colour correction: remove blue from both student and admin overview panels */
+.overview-hero,
+.overview-hero-admin,
+.overview-hero-student {
+  background: linear-gradient(120deg,#075b39 0%,#087a45 100%) !important;
+  color:#fff !important;
+}
+.overview-hero :is(h1,h2,h3,p,.overview-eyebrow,.overview-live-status),
+.overview-hero-copy :is(h1,h2,p,.overview-eyebrow,.overview-live-status) {
+  color:#fff !important;
+}
+.overview-live-status {
+  background:rgba(255,255,255,.12)!important;
+  border-color:rgba(255,255,255,.28)!important;
+  color:#fff!important;
+}
+.overview-live-status::before,
+.overview-live-status::after {
+  background:#fff!important;
+  border-color:#fff!important;
+  box-shadow:0 0 0 3px rgba(255,255,255,.18)!important;
+}
+.overview-hero-mark {
+  background:rgba(255,255,255,.12)!important;
+  border-color:rgba(255,255,255,.3)!important;
+  color:#fff!important;
+}
+.overview-stat-card,
+.overview-feature-card,
+.overview-side-card {
+  background:#fff!important;
+  border-color:#dcebe0!important;
+  color:#173b2b!important;
+}
+.overview-stat-icon {
+  background:#e7f3e9!important;
+  color:#087a45!important;
+}
+.overview-stat-label,.overview-stat-detail,
+.overview-feature-card>p,.overview-check-copy small {
+  color:#607568!important;
+}
+.overview-stat-value,
+.overview-feature-card h3,.overview-side-card h3,
+.overview-check-copy strong {
+  color:#075b39!important;
+}
+.overview-stat-highlight {
+  border-color:#b9d9c2!important;
+  background:linear-gradient(145deg,#fff 0%,#f0f8f2 100%)!important;
+}
+.overview-stat-highlight .overview-stat-icon {
+  background:#e7f3e9!important;
+  color:#087a45!important;
+}
+.overview-section-kicker {
+  color:#087a45!important;
+}
+.overview-action-button,
+.overview-action-button:hover {
+  background:#e7f3e9!important;
+  border-color:#b9d9c2!important;
+  color:#075b39!important;
+}
+.overview-checklist li {border-color:#e3eee6!important}
+.overview-check-dot,
+.overview-check-dot.is-complete {
+  background:#087a45!important;
+  box-shadow:0 0 0 4px #e7f3e9!important;
+}
+.overview-check-dot.is-pending {
+  background:#16834b!important;
+  box-shadow:0 0 0 4px #e7f3e9!important;
+}
+.overview-data-note {color:#607568!important}
