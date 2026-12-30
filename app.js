@@ -674,21 +674,6 @@ function addPanelGuidance(panel) {
         });
       } else if (panel.id === "students") {
         await renderAdminStudents();
-      } else if (panel.id === "subjects") {
-        await renderAdminManager({id:"levels"});
-
-        const response=await supabaseClient.from("subject_offerings").select("id,class_level,department,is_active,subjects(name),monthly_sessions(title)").order("class_level");
-        if(response.error){renderMessage("Unable to load subject offerings: "+response.error.message);}
-        else{
-          panelContent.innerHTML="";
-          const intro=document.createElement("p");intro.textContent=response.data.length+" subject offering(s) configured.";panelContent.append(intro);
-          if(!response.data.length)panelContent.append(document.createTextNode("No subject offerings configured yet."));
-          response.data.forEach(item=>{
-            const line=document.createElement("p");
-            line.textContent=(item.subjects?.name||"Subject")+" — "+item.class_level+(item.department?" / "+item.department:"")+" — "+(item.is_active?"Active":"Inactive")+" — "+(item.monthly_sessions?.title||"Session");
-            panelContent.append(line);
-          });
-        }
       } else {
         await renderAdminManager(panel);
       }
