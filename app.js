@@ -62,9 +62,6 @@
   };
 
   const homeScreen = document.getElementById("home-screen");
-  const studentAuthScreen = document.getElementById("student-auth-screen");
-  const adminAuthScreen = document.getElementById("admin-auth-screen");
-  const accessDeniedScreen = document.getElementById("access-denied-screen");
   const dashboardShell = document.getElementById("dashboard-shell");
   const sidebarNav = document.getElementById("sidebar-nav");
   const sidebarPortal = document.getElementById("sidebar-portal");
@@ -92,56 +89,9 @@
   }
 
   function showScreen(screen) {
-    [homeScreen, studentAuthScreen, adminAuthScreen, accessDeniedScreen, dashboardShell].forEach(s => {
+    [homeScreen, dashboardShell].forEach(s => {
       if (s) s.hidden = (s !== screen);
     });
-  }
-
-  async function startGoogleSignIn(portalKey) {
-    const status = document.getElementById(portalKey === 'student' ? 'student-google-error' : 'admin-auth-error');
-    const button = document.getElementById(portalKey === 'student' ? 'student-google-btn' : 'admin-google-btn');
-    if (status) { status.hidden = true; status.textContent = ''; }
-    if (button) button.disabled = true;
-    try {
-      window.localStorage.setItem('rseen_login_portal', portalKey);
-      const callbackUrl = new URL(window.location.href);
-      callbackUrl.searchParams.set('rseen_portal', portalKey);
-      const { error } = await supabaseClient.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: callbackUrl.toString() }
-      });
-      if (error) throw error;
-    } catch (err) {
-      if (status) { status.textContent = err.message || 'Google sign-in could not start.'; status.hidden = false; }
-      if (button) button.disabled = false;
-    }
-  }
-
-  async function verifyAndEnterDashboard(portalKey, sessionUser = null) {
-    const user = sessionUser || (await supabaseClient.auth.getUser()).data.user;
-    if (!user) throw new Error('Google sign-in completed, but no active session was found. Please try again.');
-    if (portalKey === 'admin') {
-      const { data: membership, error } = await supabaseClient
-        .from('admin_memberships')
-        .select('role,is_active')
-        .eq('user_id', user.id)
-        .maybeSingle();
-      if (error) throw error;
-      if (!membership || membership.is_active !== true) {
-        await supabaseClient.auth.signOut();
-        window.localStorage.removeItem('rseen_login_portal');
-        document.getElementById('access-denied-message').textContent =
-          'This Google account is not yet approved as a RSEEN administrator. Ask the platform owner to activate its administrator membership.';
-        showScreen(accessDeniedScreen);
-        return;
-      }
-      userData = { user, role: membership.role };
-      openPortal('admin');
-      return;
-    }
-
-    userData = { user };
-    openPortal('student');
   }
 
   function openPortal(portalKey) {
@@ -151,7 +101,7 @@
     if (sidebarNotice) {
       sidebarNotice.textContent = portalKey === "admin"
         ? "Administrator access is restricted to approved RSEEN staff accounts."
-        : "Sign in to access your personal learning records and activities.";
+        : "Public student preview. Personal records are not available in preview mode.";
     }
     if (userEmail) {
       supabaseClient.auth.getSession().then(({data}) => {
@@ -233,7 +183,7 @@
       panelContent.innerHTML = `
         <div class="profile-summary">
           <p><strong>Student code:</strong> ${safe(student.student_code || "Not assigned yet")}</p>
-          <p><strong>Google account:</strong> ${safe(user.email || "Signed in")}</p>
+          <p><strong>Account:</strong> ${safe(user.email || "Signed in")}</p>
         </div>
         <form id="profile-form" class="auth-form">
           <div class="form-field"><label for="p-fullname">Full Name</label><input id="p-fullname" name="full_name" value="${safe(profile.full_name || user.user_metadata?.full_name || "")}" required maxlength="120"></div>
@@ -290,78 +240,14 @@
   function init() {
     if (footerYear) footerYear.textContent = new Date().getFullYear();
 
-    // Require Google authentication before either dashboard can be opened.
-    document.getElementById('student-portal-btn').onclick = () => {
-      window.localStorage.setItem('rseen_login_portal', 'student');
-      showScreen(studentAuthScreen);
-    };
-    document.getElementById('admin-portal-btn').onclick = () => {
-      window.localStorage.setItem('rseen_login_portal', 'admin');
-      showScreen(adminAuthScreen);
-    };
-    document.getElementById('student-auth-back-btn').onclick = () => showScreen(homeScreen);
-    document.getElementById('admin-auth-back-btn').onclick = () => showScreen(homeScreen);
-    document.getElementById('access-denied-back-btn').onclick = () => showScreen(homeScreen);
+    // Open dashboards directly in preview mode; no Google or other login screen.
+    document.getElementById('student-portal-btn').onclick = () => { userData = null; openPortal('student'); };
+    document.getElementById('admin-portal-btn').onclick = () => { userData = null; openPortal('admin'); };
     
     const backBtns = document.querySelectorAll('#back-home-btn');
     backBtns.forEach(btn => btn.onclick = () => showScreen(homeScreen));
 
-    document.getElementById('student-google-btn').onclick = () => startGoogleSignIn('student');
-    document.getElementById('admin-google-btn').onclick = () => startGoogleSignIn('admin');
-
-    if (signoutBtn) {
-      signoutBtn.onclick = async () => {
-        await supabaseClient.auth.signOut();
-        showScreen(homeScreen);
-      };
-    }
-
-    // Recover the selected portal from the OAuth return URL as well as localStorage.
-    const returnUrl = new URL(window.location.href);
-    const returnedPortal = returnUrl.searchParams.get('rseen_portal');
-    if (returnedPortal === 'student' || returnedPortal === 'admin') {
-      window.localStorage.setItem('rseen_login_portal', returnedPortal);
-      returnUrl.searchParams.delete('rseen_portal');
-      window.history.replaceState({}, document.title, returnUrl.pathname + returnUrl.search + returnUrl.hash);
-    }
-
-    let dashboardOpening = false;
-    async function finishPortalLogin(session) {
-      const portalKey = window.localStorage.getItem('rseen_login_portal');
-      if (!session || !portalKey || dashboardOpening) return;
-      dashboardOpening = true;
-      try {
-        await verifyAndEnterDashboard(portalKey, session.user);
-      } catch (err) {
-        console.error('RSEEN login error:', err);
-        const target = document.getElementById(portalKey === 'student' ? 'student-google-error' : 'admin-auth-error');
-        if (target) {
-          target.textContent = err.message || 'Unable to open your dashboard. Please try again.';
-          target.hidden = false;
-        }
-        dashboardOpening = false;
-      }
-    }
-
-    supabaseClient.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT') {
-        window.localStorage.removeItem('rseen_login_portal');
-        dashboardOpening = false;
-        if (signoutBtn) showScreen(homeScreen);
-        return;
-      }
-      if (event === 'SIGNED_IN' && session) {
-        // Defer database work until the auth callback has returned.
-        setTimeout(() => finishPortalLogin(session), 0);
-      }
-    });
-
-    (async () => {
-      const { data: { session }, error } = await supabaseClient.auth.getSession();
-      if (error) console.error('RSEEN session restore failed:', error);
-      if (session) await finishPortalLogin(session);
-    })();
-
+    // Authentication is intentionally disabled for this public preview build.\n
     const panelsBtn = document.getElementById('panels-btn');
     if (panelsBtn) {
       panelsBtn.onclick = () => {
