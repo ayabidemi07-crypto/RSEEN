@@ -10,24 +10,28 @@
     student: {
       label: "Student Portal",
       panels: [
-        { id: "overview", label: "Student Overview Dashboard", title: "Student Overview Dashboard", content: "Summary of the current learning session, upcoming assignments, and examination activity. This panel will connect to Supabase for real-time data." },
-        { id: "profile", label: "My Profile & Student ID", title: "My Profile & Student ID", content: "loading..." },
-        { id: "subject-selection", label: "Subject Selection", title: "Subject Selection", content: "Select the subjects available for your academic level and term. Subject selection and enrolment are part of the upcoming Supabase integration." },
-        { id: "my-subjects", label: "My Subjects", title: "My Subjects", content: "Subjects selected for this term. Subject details and enrolment will be synchronized with the backend." },
-        { id: "assignments", label: "Assignments", title: "Assignments", content: "Assigned practice tasks and their due dates. This panel is ready for Supabase-backed assignment data." },
-        { id: "tests", label: "Tests", title: "Tests", content: "Upcoming and completed tests with scores. Test scheduling and results will be connected through Supabase." },
-        { id: "examinations", label: "Examinations", title: "Examinations", content: "Scheduled and completed examinations. Examination scheduling will be connected through Supabase." },
-        { id: "learning-centre", label: "Learning Centre", title: "Learning Centre", content: "Course materials, lectures, and study resources accessible after Supabase integration." },
-        { id: "external-exam-preparation", label: "External Examination Preparation", title: "External Examination Preparation", content: "Preparation resources and guidance for external examinations. Content will be provided through Supabase." },
-        { id: "results", label: "Results & Performance", title: "Results & Performance", content: "View category marks, your weighted monthly score and verified performance." },
-        { id: "monthly-marking", label: "Monthly Marking & Ratings", title: "Monthly Marking & Ratings", content: "Understand the monthly assessment weights, deadline and overall score calculation." },
-        { id: "rewards", label: "Rewards & Achievements", title: "Rewards & Achievements", content: "Track your earned rewards, badges, and academic achievements. Rewards system will be managed by the backend." },
-        { id: "scholarships", label: "Scholarship Centre", title: "Scholarship Centre", content: "Information about available scholarships and your eligibility. Scholarship data will be provided through Supabase." },
-        { id: "certificates", label: "My Certificates", title: "My Certificates", content: "View and download your earned certificates and awards. Certificate issuance will be connected to the backend." },
-        { id: "announcements", label: "Notifications & Announcements", title: "Notifications & Announcements", content: "School announcements, notices, notifications, and important updates. Delivery will be connected to the backend." },
-        { id: "subscription", label: "Subscription & Payment", title: "Subscription & Payment", content: "Manage your subscription plan, invoices, and payment history. Payments will be processed through the backend." },
-        { id: "help", label: "Help & Support", title: "Help & Support", content: "Access help articles, FAQs, and support contacts. Support tools will be available after integration." },
-        { id: "settings", label: "Account Settings & Security", title: "Account Settings & Security", content: "Manage your account preferences, password, and security settings. Settings will be saved to the backend." }
+        { id: "overview", label: "Student Overview Dashboard", title: "Student Overview Dashboard", content: "Your academic command centre." },
+        { id: "profile", label: "My Profile & Student ID", title: "My Profile & Student ID", content: "Your student identity and ID card." },
+        { id: "subject-selection", label: "Subject Selection", title: "Subject Selection", content: "Choose exactly eight approved subjects." },
+        { id: "my-subjects", label: "My Subjects", title: "My Subjects", content: "Your eight selected subjects and learning progress." },
+        { id: "assignments", label: "Assignments", title: "Assignments", content: "Your monthly assignments and submissions." },
+        { id: "tests", label: "Tests", title: "Tests", content: "Your monthly timed tests." },
+        { id: "examinations", label: "Examinations", title: "Examinations", content: "Your monthly timed examinations." },
+        { id: "learning-centre", label: "Learning Centre", title: "Learning Centre", content: "Course activities, lessons and guided learning." },
+        { id: "learning-resources", label: "Learning Resources & Study Materials", title: "Learning Resources & Study Materials", content: "Published notes, PDFs, videos and study materials." },
+        { id: "external-exam-preparation", label: "External Examination Preparation", title: "External Examination Preparation", content: "WAEC, NECO, JAMB, BECE and other examination preparation." },
+        { id: "results", label: "Results & Performance", title: "Results & Performance", content: "Your official monthly results and performance analysis." },
+        { id: "monthly-progress", label: "Monthly Progress Tracker", title: "Monthly Progress Tracker", content: "Track your monthly activities and deadline." },
+        { id: "leaderboard", label: "Results & Rankings / Leaderboard", title: "Results & Rankings / Leaderboard", content: "See published rankings for your class level." },
+        { id: "rewards", label: "Rewards & Prizes", title: "Rewards & Prizes", content: "Your approved awards, prizes and payout details." },
+        { id: "scholarships", label: "Scholarship Centre", title: "Scholarship Centre", content: "Explore and apply for active RSEEN scholarships." },
+        { id: "certificates", label: "My Certificates", title: "My Certificates", content: "Your published and verifiable certificates." },
+        { id: "achievements", label: "My Achievements", title: "My Achievements", content: "Your academic milestones and badges." },
+        { id: "announcements", label: "Notifications & Announcements", title: "Notifications & Announcements", content: "Important RSEEN notices and messages." },
+        { id: "subscription", label: "Subscription & Payment", title: "Subscription & Payment", content: "Your monthly fee, payment receipts and status." },
+        { id: "help", label: "Help & Support", title: "Help & Support", content: "Send support requests and read administrator replies." },
+        { id: "settings", label: "Account Settings & Security", title: "Account Settings & Security", content: "Protect and manage your account." },
+        { id: "logout", label: "Logout", title: "Logout", content: "Securely sign out of your RSEEN student account." }
       ]
     },
     admin: {
@@ -1011,7 +1015,11 @@ profile:["Your student identity","Keep your name and school details accurate. Yo
 assignments:["Practice and demonstrate understanding","Read instructions and deadlines before submitting. Save your work and confirm its submission status."],
 tests:["Check what you have learned","Attempt tests in a quiet place with a stable connection. Use released feedback to improve."],
 examinations:["Your formal monthly assessment","Read the instructions and time limit before starting. Submit your own work and avoid refreshing during an exam."],
-"learning-centre":["Learn at your own pace","Search resources by class and subject. Study the materials before attempting assessments."],
+"learning-centre":["Learn at your own pace","Complete published course activities and review lessons and guided learning resources."],
+"learning-resources":["Your study library","Open published notes, PDFs, videos and study materials approved for your class."],
+"monthly-progress":["Your monthly activity tracker","Track your 5 assignments, 8 tests, 8 examinations and 8 course activities before the 20th."],
+leaderboard:["Your class leaderboard","View published rankings for your class using student codes rather than private account details."],
+achievements:["Your academic milestones","Review achievements earned through finalized results and awards published by RSEEN."],
 "external-exam-preparation":["Prepare for external examinations","Choose an examination, practise by subject and topic, then target areas where your scores are weakest."],
 results:["Understand your academic performance","Track the four category marks, your weighted overall monthly percentage and verified ranking. Open Monthly Marking & Ratings for the full formula."],
 "monthly-marking":["Understand the monthly marking system","Eight selected subjects produce 29 monthly activities: 5 assignments, 8 tests, 8 examinations and 8 course activities. Each test has 9 minutes and each examination has 27 minutes. Complete all activities between the 1st and 20th; your final score uses the approved 15/20/60/5 weights."],
@@ -2095,6 +2103,201 @@ function addPanelGuidance(panel) {
     });
   }
 
+  async function getStudentIdentity() {
+    const auth=await supabaseClient.auth.getSession();
+    const user=auth.data.session?.user;
+    if(!user) throw new Error("Please sign in to continue.");
+    const [profile,student]=await Promise.all([
+      supabaseClient.from("profiles").select("full_name,avatar_url,phone").eq("id",user.id).maybeSingle(),
+      supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name").eq("user_id",user.id).maybeSingle()
+    ]);
+    if(profile.error)throw profile.error;
+    if(student.error)throw student.error;
+    return {user,profile:profile.data||{},student:student.data||{}};
+  }
+
+  async function appendStudentResourceCards(mode, target=panelContent) {
+    const identity=await getStudentIdentity();
+    const result=await supabaseClient.from("learning_resources")
+      .select("id,resource_type,exam_name,class_level,department,title,description,content,resource_url,created_at")
+      .eq("is_published",true).order("created_at",{ascending:false}).limit(150);
+    if(result.error)throw result.error;
+    const level=identity.student.class_level, department=identity.student.department;
+    const rows=(result.data||[]).filter(item=>{
+      if(item.class_level&&level&&item.class_level!==level)return false;
+      if(item.department&&item.department!=="General"&&department&&item.department!==department)return false;
+      if(mode==="external")return Boolean(item.exam_name);
+      if(mode==="learning")return !item.exam_name&&["course","lesson"].includes(String(item.resource_type||"").toLowerCase());
+      return !item.exam_name;
+    });
+    const section=document.createElement("section");section.className="admin-record-card";
+    const heading=document.createElement("h3");
+    heading.textContent=mode==="external"?"Published external examination materials":mode==="learning"?"Lessons and guided learning resources":"Published study materials";
+    section.append(heading);
+    if(!rows.length){const empty=document.createElement("p");empty.textContent="No matching materials have been published for your class yet.";section.append(empty);}
+    rows.forEach(item=>{
+      const card=document.createElement("article");card.className="student-hub-card";
+      const title=document.createElement("h4");title.textContent=item.title||"Learning resource";
+      const meta=document.createElement("small");meta.textContent=[item.resource_type,item.exam_name,item.class_level,item.department].filter(Boolean).join(" · ");
+      card.append(title,meta);
+      if(item.description){const desc=document.createElement("p");desc.textContent=item.description;card.append(desc);}
+      if(item.content){const body=document.createElement("p");body.textContent=item.content;body.style.whiteSpace="pre-wrap";card.append(body);}
+      if(item.resource_url){
+        try{const url=new URL(item.resource_url);if(["https:","http:"].includes(url.protocol)){const link=document.createElement("a");link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open / Download resource";card.append(link);}}
+        catch(_){}
+      }
+      section.append(card);
+    });
+    target.append(section);
+    return rows.length;
+  }
+
+  async function renderStudentLearningCentrePanel() {
+    await renderStudentAiContentPanel("learning-centre");
+    try{await appendStudentResourceCards("learning");}
+    catch(error){const note=document.createElement("p");note.textContent="Learning resources could not be loaded: "+error.message;panelContent.append(note);}
+  }
+
+  async function renderStudentLearningResourcesPanel() {
+    panelContent.innerHTML="<p>Loading your study library…</p>";
+    try{panelContent.innerHTML="";await appendStudentResourceCards("general");}
+    catch(error){renderMessage("Study materials could not be loaded: "+error.message);}
+  }
+
+  async function renderStudentExternalExamPanel() {
+    panelContent.innerHTML="<p>Loading external examination preparation…</p>";
+    try{panelContent.innerHTML="";await appendStudentResourceCards("external");}
+    catch(error){renderMessage("External examination resources could not be loaded: "+error.message);}
+  }
+
+  async function renderStudentMonthlyProgressPanel() {
+    panelContent.innerHTML="<p>Loading your monthly progress…</p>";
+    try{
+      const identity=await getStudentIdentity();
+      const [sessionRes,selectionRes]=await Promise.all([
+        supabaseClient.from("monthly_sessions").select("id,title,starts_on,ends_on,monthly_fee_ngn").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle(),
+        supabaseClient.from("subject_selections").select("subject_offering_id").eq("student_id",identity.user.id)
+      ]);
+      if(sessionRes.error)throw sessionRes.error;
+      if(selectionRes.error)throw selectionRes.error;
+      panelContent.innerHTML="";
+      const session=sessionRes.data;
+      if(!session){const empty=document.createElement("p");empty.textContent="There is no active monthly session. Your tracker will appear when RSEEN opens the next session.";panelContent.append(empty);return;}
+      const selected=(selectionRes.data||[]).filter(x=>x.subject_offering_id);
+      const activitiesQuery=supabaseClient.from("academic_activities")
+        .select("id,activity_type,title,due_at,duration_minutes,subject_offering_id")
+        .eq("session_id",session.id).eq("is_published",true);
+      if(selected.length)activitiesQuery.in("subject_offering_id",selected.map(x=>x.subject_offering_id));
+      else activitiesQuery.limit(0);
+      const activitiesRes=await activitiesQuery;
+      if(activitiesRes.error)throw activitiesRes.error;
+      const activities=activitiesRes.data||[];
+      const ids=activities.map(x=>x.id);
+      let submissions=[];
+      if(ids.length){
+        const subRes=await supabaseClient.from("activity_submissions").select("activity_id,status,submitted_at,score").eq("student_id",identity.user.id).in("activity_id",ids);
+        if(subRes.error)throw subRes.error;
+        submissions=subRes.data||[];
+      }
+      const completed=new Set(submissions.filter(x=>x.submitted_at||["submitted","graded","returned"].includes(String(x.status||"").toLowerCase())).map(x=>x.activity_id));
+      const head=document.createElement("section");head.className="admin-record-card";
+      const title=document.createElement("h3");title.textContent=session.title||"Current monthly session";
+      const period=document.createElement("p");period.textContent="Monthly period: "+session.starts_on+" to "+session.ends_on+" · Monthly fee: ₦"+Number(session.monthly_fee_ngn||500).toLocaleString("en-NG");
+      const deadline=document.createElement("p");const end=new Date(session.ends_on+"T23:59:59");deadline.textContent="Deadline: "+end.toLocaleString("en-NG",{dateStyle:"full",timeStyle:"short"});
+      const selectedCount=document.createElement("p");selectedCount.textContent=selected.length+" of 8 subjects selected";
+      head.append(title,period,deadline,selectedCount);panelContent.append(head);
+      const categories=[["assignment","Assignments",5],["test","Tests",8],["examination","Examinations",8],["course","Course activities",8]];
+      categories.forEach(([type,label,target])=>{
+        const rows=activities.filter(x=>x.activity_type===type);
+        const done=rows.filter(x=>completed.has(x.id)).length;
+        const card=document.createElement("section");card.className="admin-record-card";
+        const h=document.createElement("h4");h.textContent=label+" · "+done+" of "+rows.length+" completed";
+        const bar=document.createElement("div");bar.style.height="9px";bar.style.background="#e7f1ea";bar.style.borderRadius="20px";bar.style.overflow="hidden";
+        const fill=document.createElement("span");fill.style.display="block";fill.style.height="100%";fill.style.width=(rows.length?Math.min(100,done/rows.length*100):0)+"%";fill.style.background="#087b50";bar.append(fill);
+        const note=document.createElement("p");note.textContent="Monthly target: "+target+" · Published: "+rows.length+" · Remaining: "+Math.max(0,rows.length-done);
+        card.append(h,bar,note);panelContent.append(card);
+      });
+      panelContent.append(renderMonthlyMarkingGuide("student"));
+    }catch(error){renderMessage("Your monthly progress could not be loaded: "+error.message);}
+  }
+
+  async function renderStudentLeaderboardPanel() {
+    panelContent.innerHTML="<p>Loading your class leaderboard…</p>";
+    const result=await supabaseClient.rpc("get_rseen_student_leaderboard",{p_limit:20});
+    if(result.error){renderMessage("Leaderboard could not be loaded: "+result.error.message);return;}
+    panelContent.innerHTML="";
+    const intro=document.createElement("p");intro.textContent="Published monthly rankings for your class level. Student codes are shown instead of private account details.";panelContent.append(intro);
+    if(!result.data?.length){const empty=document.createElement("p");empty.textContent="Your class leaderboard will appear after monthly results have been finalized and published.";panelContent.append(empty);return;}
+    const table=document.createElement("table");table.style.width="100%";table.style.borderCollapse="collapse";
+    const header=document.createElement("tr");
+    ["Class rank","Student code","Overall score","Overall position"].forEach(label=>{const th=document.createElement("th");th.textContent=label;th.style.textAlign="left";th.style.padding="10px";th.style.background="#087b50";th.style.color="#fff";header.append(th);});
+    table.append(header);
+    result.data.forEach((row,index)=>{const tr=document.createElement("tr");[String(row.level_position||index+1),row.student_code||"RSEEN Student",Number(row.overall_percent||0).toFixed(2)+"%",row.position?"#"+row.position:"—"].forEach(value=>{const td=document.createElement("td");td.textContent=value;td.style.padding="10px";td.style.borderBottom="1px solid #dcebe2";tr.append(td);});table.append(tr);});
+    const wrap=document.createElement("div");wrap.style.overflowX="auto";wrap.append(table);panelContent.append(wrap);
+    const session=document.createElement("p");session.textContent="Session: "+(result.data[0].session_title||"Published monthly session")+" · "+(result.data[0].class_level||"Your class");panelContent.append(session);
+  }
+
+  async function renderStudentRewardsPanel() {
+    const identity=await getStudentIdentity();
+    panelContent.innerHTML="<p>Loading your rewards…</p>";
+    const [rewardRes,bankRes]=await Promise.all([
+      supabaseClient.from("rewards").select("id,session_id,reward_type,position,amount_ngn,description,payout_status,created_at").eq("student_id",identity.user.id).order("created_at",{ascending:false}),
+      supabaseClient.from("student_bank_details").select("bank_name,account_name,account_number,updated_at").eq("student_id",identity.user.id).maybeSingle()
+    ]);
+    if(rewardRes.error||bankRes.error){renderMessage("Rewards information could not be loaded: "+(rewardRes.error||bankRes.error).message);return;}
+    panelContent.innerHTML="";
+    const heading=document.createElement("h3");heading.textContent="Your RSEEN Rewards & Prizes";panelContent.append(heading);
+    if(!rewardRes.data?.length){const empty=document.createElement("p");empty.textContent="No reward has been assigned to your account yet. Published awards will appear here.";panelContent.append(empty);}
+    (rewardRes.data||[]).forEach(reward=>{const card=document.createElement("section");card.className="admin-record-card";const h=document.createElement("h4");h.textContent=(reward.reward_type||"RSEEN award").replaceAll("_"," ").toUpperCase();const p=document.createElement("p");p.textContent=(reward.position?"Position: #"+reward.position+" · ":"")+(reward.amount_ngn?"Prize: ₦"+Number(reward.amount_ngn).toLocaleString("en-NG")+" · ":"")+(reward.payout_status||"pending").toUpperCase();const d=document.createElement("p");d.textContent=reward.description||"Congratulations on your achievement.";card.append(h,p,d);panelContent.append(card);});
+    const bankCard=document.createElement("section");bankCard.className="admin-record-card";const bankTitle=document.createElement("h3");bankTitle.textContent="Reward payout account";const bankNote=document.createElement("p");bankNote.textContent="Enter an account that belongs to you. Only RSEEN administrators can review it for approved reward payouts.";
+    const form=document.createElement("form");form.className="auth-form";
+    form.innerHTML='<div class="form-field"><label for="rseen-reward-bank">Bank name</label><input id="rseen-reward-bank" required maxlength="100"></div><div class="form-field"><label for="rseen-reward-name">Account name</label><input id="rseen-reward-name" required maxlength="120"></div><div class="form-field"><label for="rseen-reward-number">Account number</label><input id="rseen-reward-number" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10"></div><button class="btn btn-primary" type="submit">Save payout account</button><p role="status"></p>';
+    if(bankRes.data){form.querySelector("#rseen-reward-bank").value=bankRes.data.bank_name||"";form.querySelector("#rseen-reward-name").value=bankRes.data.account_name||"";form.querySelector("#rseen-reward-number").value=bankRes.data.account_number||"";}
+    form.onsubmit=async event=>{event.preventDefault();const button=form.querySelector("button"),status=form.querySelector('[role="status"]');button.disabled=true;status.textContent="Saving securely…";const saved=await supabaseClient.from("student_bank_details").upsert({student_id:identity.user.id,bank_name:form.querySelector("#rseen-reward-bank").value.trim(),account_name:form.querySelector("#rseen-reward-name").value.trim(),account_number:form.querySelector("#rseen-reward-number").value.trim(),updated_at:new Date().toISOString()},{onConflict:"student_id"});status.textContent=saved.error?"Account details could not be saved: "+saved.error.message:"Your reward payout account has been saved.";button.disabled=false;};
+    bankCard.append(bankTitle,bankNote,form);panelContent.append(bankCard);
+  }
+
+  async function renderStudentScholarshipsPanel() {
+    const identity=await getStudentIdentity();
+    panelContent.innerHTML="<p>Loading scholarships…</p>";
+    const [scholarships,applications]=await Promise.all([
+      supabaseClient.from("scholarships").select("id,title,description,eligibility,award_description,application_opens,application_closes").eq("is_active",true).order("created_at",{ascending:false}),
+      supabaseClient.from("scholarship_applications").select("id,scholarship_id,statement,status,created_at").eq("student_id",identity.user.id).order("created_at",{ascending:false})
+    ]);
+    if(scholarships.error||applications.error){renderMessage("Scholarship centre could not load: "+(scholarships.error||applications.error).message);return;}
+    panelContent.innerHTML="";
+    const heading=document.createElement("h3");heading.textContent="RSEEN Scholarship Centre";panelContent.append(heading);
+    const map=new Map((scholarships.data||[]).map(x=>[x.id,x]));
+    (scholarships.data||[]).forEach(item=>{const card=document.createElement("section");card.className="admin-record-card";const h=document.createElement("h4");h.textContent=item.title;const d=document.createElement("p");d.textContent=item.description||"Scholarship opportunity";const award=document.createElement("p");award.textContent=item.award_description||"Award details will be shared by RSEEN.";const dates=document.createElement("p");dates.textContent="Application period: "+(item.application_opens||"Open now")+" to "+(item.application_closes||"To be announced");card.append(h,d,award,dates);panelContent.append(card);});
+    const form=document.createElement("form");form.className="auth-form admin-record-card";const formTitle=document.createElement("h3");formTitle.textContent="Submit a scholarship application";form.append(formTitle);
+    const select=document.createElement("select");select.required=true;const first=document.createElement("option");first.value="";first.textContent="Choose an active scholarship";select.append(first);
+    (scholarships.data||[]).forEach(item=>{const o=document.createElement("option");o.value=item.id;o.textContent=item.title;select.append(o);});
+    const statement=document.createElement("textarea");statement.required=true;statement.rows=5;statement.maxLength=4000;statement.placeholder="Explain why you are applying and how this scholarship will support your education.";
+    const label1=document.createElement("label");label1.textContent="Scholarship";const label2=document.createElement("label");label2.textContent="Your statement";form.append(label1,select,label2,statement);
+    const submit=document.createElement("button");submit.type="submit";submit.className="btn btn-primary";submit.textContent="Submit application";const status=document.createElement("p");status.setAttribute("role","status");form.append(submit,status);panelContent.append(form);
+    form.onsubmit=async event=>{event.preventDefault();const scholarship=map.get(select.value);if(!scholarship)return;const today=new Date().toISOString().slice(0,10);if(scholarship.application_opens&&today<scholarship.application_opens||scholarship.application_closes&&today>scholarship.application_closes){status.textContent="Applications for this scholarship are not currently open.";return;}if((applications.data||[]).some(x=>x.scholarship_id===select.value)){status.textContent="You have already submitted an application for this scholarship.";return;}submit.disabled=true;status.textContent="Submitting application…";const saved=await supabaseClient.from("scholarship_applications").insert({scholarship_id:select.value,student_id:identity.user.id,statement:statement.value.trim()});if(saved.error){status.textContent="Application could not be submitted: "+saved.error.message;submit.disabled=false;return;}status.textContent="Your scholarship application has been submitted for administrator review.";form.reset();await renderStudentScholarshipsPanel();};
+    const history=document.createElement("section");history.className="admin-record-card";const histTitle=document.createElement("h3");histTitle.textContent="Your applications";history.append(histTitle);
+    if(!applications.data?.length){const p=document.createElement("p");p.textContent="You have not submitted any scholarship applications yet.";history.append(p);}
+    else applications.data.forEach(app=>{const row=document.createElement("p");row.textContent=(map.get(app.scholarship_id)?.title||"Scholarship")+" · "+String(app.status||"pending").toUpperCase()+" · "+new Date(app.created_at).toLocaleDateString("en-NG");history.append(row);});
+    panelContent.append(history);
+  }
+
+  async function renderStudentAchievementsPanel() {
+    const identity=await getStudentIdentity();
+    panelContent.innerHTML="<p>Loading your achievements…</p>";
+    const [results,rewards]=await Promise.all([
+      supabaseClient.from("student_results").select("overall_percent,rating_band,position,level_position,finalized_at,monthly_sessions(title)").eq("student_id",identity.user.id).eq("finalized",true).order("finalized_at",{ascending:false}).limit(20),
+      supabaseClient.from("rewards").select("reward_type,position,description,created_at").eq("student_id",identity.user.id).order("created_at",{ascending:false}).limit(30)
+    ]);
+    if(results.error||rewards.error){renderMessage("Achievements could not be loaded: "+(results.error||rewards.error).message);return;}
+    panelContent.innerHTML="";const heading=document.createElement("h3");heading.textContent="My RSEEN Achievements";const intro=document.createElement("p");intro.textContent="Your achievements are based on finalized results and awards published to your account.";panelContent.append(heading,intro);
+    const items=[];
+    (results.data||[]).forEach(row=>items.push({title:row.rating_band||"Monthly result finalized",detail:(row.monthly_sessions?.title||"Monthly session")+" · "+Number(row.overall_percent||0).toFixed(2)+"% overall"+(row.level_position?" · Level position #"+row.level_position:"")}));
+    (rewards.data||[]).forEach(row=>items.push({title:String(row.reward_type||"RSEEN award").replaceAll("_"," "),detail:(row.position?"Position #"+row.position+" · ":"")+(row.description||"Award recorded by RSEEN")}));
+    if(!items.length){const empty=document.createElement("p");empty.textContent="Your badges and achievements will appear here as RSEEN publishes results and awards.";panelContent.append(empty);return;}
+    items.forEach(item=>{const card=document.createElement("section");card.className="admin-record-card";const h=document.createElement("h4");h.textContent="✦ "+item.title;const p=document.createElement("p");p.textContent=item.detail;card.append(h,p);panelContent.append(card);});
+  }
+
   async function renderStudentSupportPanel() {
     const auth=await supabaseClient.auth.getSession(),user=auth.data.session?.user;
     if(!user)return renderAuthPanel("student");
@@ -2306,8 +2509,10 @@ function addPanelGuidance(panel) {
         await renderAdminManager(panel);
       }
     } else if (portalKey === "student" && session?.user) {
-      if (panel.id === "monthly-marking") {
-        renderMonthlyMarkingGuide("student");
+      if (panel.id === "logout") {
+        const signedOut=await supabaseClient.auth.signOut();
+        if(signedOut.error)renderMessage("Could not sign out safely: "+signedOut.error.message);
+        else {currentPortal=null;userData=null;showScreen(homeScreen);if(sidebarNav)sidebarNav.innerHTML="";if(panelTitle)panelTitle.textContent="";}
       } else if (panel.id === "overview") {
         panelContent.textContent = "Loading your student dashboard…";
         const result = await supabaseClient.rpc("get_rseen_student_dashboard");
@@ -2332,10 +2537,18 @@ function addPanelGuidance(panel) {
       else if (panel.id === "subject-selection") await renderSubjectSelectionPanel();
       else if (panel.id === "my-subjects") await renderMySubjectsPanel();
       else if (panel.id === "subscription") await renderStudentPaymentPanel();
-      else if(panel.id==="certificates"){if(await getPlatformSetting("certificates_enabled",true)===false)renderMessage("The certificate service is temporarily paused.");else await renderStudentCertificatesPanel();}
+      else if (panel.id === "certificates") {if(await getPlatformSetting("certificates_enabled",true)===false)renderMessage("The certificate service is temporarily paused.");else await renderStudentCertificatesPanel();}
       else if (panel.id === "help") await renderStudentSupportPanel();
       else if (panel.id === "announcements") await renderStudentNotificationsPanel();
-      else if (["assignments","tests","examinations","learning-centre"].includes(panel.id)) await renderStudentAiContentPanel(panel.id);
+      else if (panel.id === "rewards") await renderStudentRewardsPanel();
+      else if (panel.id === "scholarships") await renderStudentScholarshipsPanel();
+      else if (panel.id === "achievements") await renderStudentAchievementsPanel();
+      else if (panel.id === "monthly-progress") await renderStudentMonthlyProgressPanel();
+      else if (panel.id === "leaderboard") await renderStudentLeaderboardPanel();
+      else if (panel.id === "learning-resources") await renderStudentLearningResourcesPanel();
+      else if (panel.id === "external-exam-preparation") await renderStudentExternalExamPanel();
+      else if (panel.id === "learning-centre") await renderStudentLearningCentrePanel();
+      else if (["assignments","tests","examinations"].includes(panel.id)) await renderStudentAiContentPanel(panel.id);
       else await renderDataPanel(panel);
     } else {
       renderAuthPanel(portalKey);
