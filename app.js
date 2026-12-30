@@ -102,35 +102,29 @@
     showScreen(dashboardShell);
     const sidebarNotice = document.querySelector(".sidebar-notice");
     const { data: { session }, error } = await supabaseClient.auth.getSession();
-    if (error) {
-      if (sidebarNotice) sidebarNotice.textContent = "Public preview mode";
-      selectPanel(currentPortal.panels[0]);
-      return;
-    }
-    // Public preview: no login is required to open either dashboard.
-    // Supabase Row Level Security remains enabled; private records and write actions
-    // remain unavailable until a properly authenticated and authorised account is used.
-    if (!session?.user) {
-      if (sidebarNotice) sidebarNotice.textContent = "Public preview — personal records and management actions are protected";
-      selectPanel(currentPortal.panels[0]);
+    if (error || !session?.user) {
+      if (sidebarNotice) sidebarNotice.textContent = "Secure sign-in required";
+      renderAuthPanel(portalKey);
       return;
     }
     if (portalKey === "admin") {
       const { data: membership, error: roleError } = await supabaseClient
         .from("admin_memberships").select("role,is_active").eq("user_id", session.user.id).maybeSingle();
-      if (roleError || !membership?.is_active) {
-        if (sidebarNotice) sidebarNotice.textContent = "Public preview — administrator authorisation required for protected actions";
-        selectPanel(currentPortal.panels[0]);
+      if (roleError || !membership?.is_active || session.user.email?.toLowerCase() !== "ayabidemi428@gmail.com") {
+        await supabaseClient.auth.signOut();
+        if (sidebarNotice) sidebarNotice.textContent = "Administrator access is restricted";
+        renderMessage("This Google account is not authorised for RSEEN administration. Sign in with the approved administrator Google account.");
         return;
       }
     } else {
-      const { data: existing } = await supabaseClient.from("student_profiles")
+      const { data: existing, error: studentLookupError } = await supabaseClient.from("student_profiles")
         .select("user_id").eq("user_id", session.user.id).maybeSingle();
+      if (studentLookupError) return renderMessage("We could not verify your student profile. Please try again.");
       if (!existing) {
-        const fullName = session.user.user_metadata?.full_name || "";
+        const fullName = session.user.user_metadata?.full_name || session.user.user_metadata?.name || "";
         const { error: profileError } = await supabaseClient.from("student_profiles")
           .insert({user_id:session.user.id,class_level:"JSS 1"});
-        if (profileError) return renderMessage("Your student profile could not be initialised. Please contact RSEEN support.");
+        if (profileError) return renderMessage("Your student profile could not be initialised: " + profileError.message);
         await supabaseClient.from("profiles").upsert({id:session.user.id,full_name:fullName},{onConflict:"id"});
       }
     }
@@ -138,12 +132,76 @@
     selectPanel(currentPortal.panels[0]);
   }
 
+  function renderAuthPanel(portalKey) {
+    const isAdmin = portalKey === "admin";
+    panelContent.innerHTML = "";
+    const wrap = document.createElement("section");
+    wrap.className = "auth-form";
+    const heading = document.createElement("h3");
+    heading.textContent = isAdmin ? "Administrator secure sign-in" : "Student account";
+    const intro = document.createElement("p");
+    intro.textContent = isAdmin
+      ? "Continue with Google using the approved administrator account: ayabidemi428@gmail.com."
+      : "Create a student account or sign in with the email and password you registered with.";
+    wrap.append(heading,intro);
+
+    const status = document.createElement("p");
+    status.setAttribute("role","status");
+    status.setAttribute("aria-live","polite");
+    const setStatus = (message, bad=false) => { status.textContent=message; status.style.color=bad?"#b42318":"#166534"; };
+
+    if (isAdmin) {
+      const google = document.createElement("button");
+      google.type="button"; google.className="btn btn-primary"; google.textContent="Continue with Google";
+      google.onclick=async()=>{
+        google.disabled=true; setStatus("Opening Google sign-in…");
+        const {error}=await supabaseClient.auth.signInWithOAuth({
+          provider:"google",
+          options:{redirectTo:window.location.origin + "/?portal=admin",queryParams:{prompt:"select_account"}}
+        });
+        if(error){google.disabled=false;setStatus(error.message,true);}
+      };
+      wrap.append(google,status); panelContent.append(wrap); return;
+    }
+
+    const loginForm=document.createElement("form"); loginForm.className="auth-form";
+    loginForm.innerHTML='<div class="form-field"><label for="rseen-login-email">Email address</label><input id="rseen-login-email" name="email" type="email" autocomplete="email" required></div><div class="form-field"><label for="rseen-login-password">Password</label><input id="rseen-login-password" name="password" type="password" autocomplete="current-password" minlength="8" required></div><button class="btn btn-primary" type="submit">Sign in</button>';
+    loginForm.onsubmit=async event=>{
+      event.preventDefault(); const button=loginForm.querySelector("button"); button.disabled=true; setStatus("Signing in…");
+      const values=Object.fromEntries(new FormData(loginForm).entries());
+      const {error}=await supabaseClient.auth.signInWithPassword({email:values.email.trim(),password:values.password});
+      if(error){button.disabled=false;setStatus(error.message,true);return;}
+      await openPortal("student");
+    };
+
+    const divider=document.createElement("p"); divider.textContent="New to RSEEN? Create your student account below.";
+    const register=document.createElement("form"); register.className="auth-form";
+    register.innerHTML='<div class="form-field"><label for="rseen-reg-name">Full name</label><input id="rseen-reg-name" name="full_name" autocomplete="name" maxlength="120" required></div><div class="form-field"><label for="rseen-reg-email">Email address</label><input id="rseen-reg-email" name="email" type="email" autocomplete="email" required></div><div class="form-field"><label for="rseen-reg-password">Create password</label><input id="rseen-reg-password" name="password" type="password" autocomplete="new-password" minlength="8" required></div><div class="form-field"><label for="rseen-reg-class">Class level</label><select id="rseen-reg-class" name="class_level" required><option>JSS 1</option><option>JSS 2</option><option>JSS 3</option><option>SSS 1</option><option>SSS 2</option><option>SSS 3</option></select></div><div class="form-field"><label for="rseen-reg-dept">Department (SSS only)</label><select id="rseen-reg-dept" name="department"><option value="">Not applicable</option><option>Arts</option><option>Commercial</option><option>Science</option></select></div><button class="btn btn-primary" type="submit">Create student account</button>';
+    register.onsubmit=async event=>{
+      event.preventDefault(); const button=register.querySelector("button"); button.disabled=true; setStatus("Creating your account…");
+      const v=Object.fromEntries(new FormData(register).entries());
+      const {data,error}=await supabaseClient.auth.signUp({
+        email:v.email.trim(),password:v.password,
+        options:{data:{full_name:v.full_name.trim()},emailRedirectTo:window.location.origin + "/?portal=student"}
+      });
+      if(error){button.disabled=false;setStatus(error.message,true);return;}
+      if(!data.session){setStatus("Registration received. Check your email and confirm your address, then return here to sign in.");return;}
+      const {error:studentError}=await supabaseClient.from("student_profiles").upsert({
+        user_id:data.user.id,class_level:v.class_level,department:v.department||null
+      },{onConflict:"user_id"});
+      if(studentError){setStatus("Account created, but student profile setup failed: "+studentError.message,true);button.disabled=false;return;}
+      await supabaseClient.from("profiles").upsert({id:data.user.id,full_name:v.full_name.trim()},{onConflict:"id"});
+      await openPortal("student");
+    };
+    wrap.append(loginForm,divider,register,status);
+    panelContent.append(wrap);
+  }
   function renderMessage(message) {
     panelContent.innerHTML = "";
     const p=document.createElement("p"); p.textContent=message; panelContent.appendChild(p);
   }
 
-  // Login and registration UI removed for the temporary public-preview release.
+  // Secure student credentials and Google administrator sign-in are enabled.
 
   const PANEL_DATA = {
     overview:["monthly_sessions","session_id"], profile:["profiles","id"], "subject-selection":["subject_offerings","session_id"],
@@ -419,7 +477,7 @@
     const backBtns = document.querySelectorAll('#back-home-btn');
     backBtns.forEach(btn => btn.onclick = () => showScreen(homeScreen));
 
-    // Authentication is intentionally disabled for this public preview build.\n
+    // Authentication is enabled: student email/password; administrator Google OAuth.\n
     const panelsBtn = document.getElementById('panels-btn');
     if (panelsBtn) {
       panelsBtn.onclick = () => {
@@ -443,6 +501,12 @@
     }
     const requestedPortal = new URLSearchParams(window.location.search).get("portal");
     if (requestedPortal === "admin" || requestedPortal === "student") openPortal(requestedPortal);
+    const studentButton=document.getElementById("student-portal-btn");
+    if(studentButton) studentButton.onclick=()=>openPortal("student");
+    const adminButton=document.getElementById("admin-portal-btn");
+    if(adminButton) adminButton.onclick=()=>openPortal("admin");
+    const backHome=document.getElementById("back-home-btn");
+    if(backHome) backHome.onclick=async()=>{await supabaseClient.auth.signOut();showScreen(homeScreen);};
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
