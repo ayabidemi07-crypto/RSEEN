@@ -118,13 +118,6 @@
   async function verifyAndEnterDashboard(portalKey) {
     const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
     if (userError || !user) throw userError || new Error('Please sign in with Google again.');
-    const { error: profileError } = await supabaseClient.from('profiles').upsert({
-      id: user.id,
-      full_name: user.user_metadata?.full_name || user.user_metadata?.name || user.email,
-      avatar_url: user.user_metadata?.avatar_url || user.user_metadata?.picture || null
-    }, { onConflict: 'id', ignoreDuplicates: true });
-    if (profileError) throw profileError;
-
     if (portalKey === 'admin') {
       const { data: membership, error } = await supabaseClient
         .from('admin_memberships')
