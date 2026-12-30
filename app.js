@@ -749,6 +749,63 @@ function addPanelGuidance(panel) {
     });
     root.appendChild(statGrid);
 
+    if (!isAdmin) {
+      const selected = Math.max(0, Math.min(8, Number(data.selected_subject_count || 0)));
+      const progress = document.createElement("section");
+      progress.className = "student-progress-panel";
+      const progressHead = document.createElement("div");
+      progressHead.className = "student-progress-heading";
+      const progressTitle = document.createElement("div");
+      const kicker = document.createElement("span");
+      kicker.className = "overview-section-kicker";
+      kicker.textContent = "YOUR MONTHLY PROGRESS";
+      const title = document.createElement("h3");
+      title.textContent = "Your learning journey";
+      const summary = document.createElement("p");
+      summary.textContent = selected + " of 8 subjects selected";
+      progressTitle.append(kicker,title,summary);
+      const ring = document.createElement("div");
+      ring.className = "student-progress-ring";
+      ring.style.setProperty("--progress", String(selected / 8 * 100) + "%");
+      ring.setAttribute("role","img");
+      ring.setAttribute("aria-label", selected + " of 8 subjects selected");
+      const ringText = document.createElement("strong");
+      ringText.textContent = selected + "/8";
+      const ringLabel = document.createElement("small");
+      ringLabel.textContent = "subjects";
+      ring.append(ringText,ringLabel);
+      progressHead.append(progressTitle,ring);
+      const track = document.createElement("div");
+      track.className = "student-progress-track";
+      const fill = document.createElement("span");
+      fill.style.width = String(selected / 8 * 100) + "%";
+      track.append(fill);
+      const milestones = document.createElement("div");
+      milestones.className = "student-milestone-list";
+      const milestonesData = [
+        ["Student account", Boolean(data.student_code), "Your student identity"],
+        ["Monthly payment", data.payment_status === "confirmed", "Subscription verification"],
+        ["Subject selection", selected === 8, "Choose all 8 subjects"]
+      ];
+      milestonesData.forEach(([label,complete,detail]) => {
+        const item = document.createElement("div");
+        item.className = "student-milestone" + (complete ? " is-complete" : "");
+        const mark = document.createElement("span");
+        mark.className = "student-milestone-mark";
+        mark.textContent = complete ? "✓" : "○";
+        const copy = document.createElement("span");
+        const strong = document.createElement("strong");
+        strong.textContent = label;
+        const small = document.createElement("small");
+        small.textContent = detail;
+        copy.append(strong,small);
+        item.append(mark,copy);
+        milestones.append(item);
+      });
+      progress.append(progressHead,track,milestones);
+      root.appendChild(progress);
+    }
+
     const lower = document.createElement("div");
     lower.className = "overview-lower-grid";
     const focus = document.createElement("section");
@@ -1458,7 +1515,42 @@ function addPanelGuidance(panel) {
     if(result.error){renderMessage("Your results could not be loaded: "+result.error.message);return;}
     panelContent.innerHTML="";
     if(!result.data?.length){const empty=document.createElement("p");empty.textContent="Your approved monthly results will appear here after the administrator publishes them.";panelContent.append(empty);return;}
-    result.data.forEach(row=>{const card=document.createElement("section");card.className="admin-record-card";const heading=document.createElement("h3");heading.textContent=row.monthly_sessions?.title||"Monthly result";const score=document.createElement("strong");score.textContent=Number(row.overall_percent).toFixed(2)+"% overall";const rating=document.createElement("p");rating.textContent="Rating: "+(row.rating_band||"Not assigned");const rank=document.createElement("p");rank.textContent="Overall position: "+(row.position||"—")+" · Level position: "+(row.level_position||"—");const detail=document.createElement("p");detail.textContent="Assignments 15%: "+row.assignment_percent+"% · Tests 20%: "+row.test_percent+"% · Examinations 60%: "+row.examination_percent+"% · Courses 5%: "+row.course_percent+"%.";card.append(heading,score,rating,rank,detail);panelContent.append(card);});
+    result.data.forEach(row=>{
+      const card=document.createElement("section");card.className="student-result-card";
+      const head=document.createElement("div");head.className="student-result-head";
+      const identity=document.createElement("div");
+      const kicker=document.createElement("span");kicker.className="overview-section-kicker";kicker.textContent="OFFICIAL MONTHLY RESULT";
+      const heading=document.createElement("h3");heading.textContent=row.monthly_sessions?.title||"Monthly result";
+      identity.append(kicker,heading);
+      const scoreBox=document.createElement("div");scoreBox.className="student-result-score";
+      const score=document.createElement("strong");score.textContent=Number(row.overall_percent).toFixed(2)+"%";
+      const scoreLabel=document.createElement("small");scoreLabel.textContent="Overall score";
+      scoreBox.append(score,scoreLabel);head.append(identity,scoreBox);
+      const award=document.createElement("div");award.className="student-result-award";
+      const medal=document.createElement("span");medal.textContent="✦";
+      const ratingCopy=document.createElement("span");
+      const rating=document.createElement("strong");rating.textContent=row.rating_band||"Rating pending";
+      const ratingHint=document.createElement("small");ratingHint.textContent="Achievement level";
+      ratingCopy.append(rating,ratingHint);award.append(medal,ratingCopy);
+      const ranks=document.createElement("div");ranks.className="student-result-ranks";
+      [[ "Overall position",row.position ],[ "Level position",row.level_position ]].forEach(([label,value])=>{
+        const rank=document.createElement("div");const strong=document.createElement("strong");strong.textContent=value?("#"+value):"—";
+        const small=document.createElement("small");small.textContent=label;rank.append(strong,small);ranks.append(rank);
+      });
+      const categories=document.createElement("div");categories.className="student-result-categories";
+      [["Assignments",row.assignment_percent,15],["Tests",row.test_percent,20],["Examinations",row.examination_percent,60],["Courses",row.course_percent,5]].forEach(([label,value,weight])=>{
+        const line=document.createElement("div");line.className="student-result-category";
+        const top=document.createElement("div");top.className="student-result-category-top";
+        const name=document.createElement("strong");name.textContent=label+" · "+weight+"% weight";
+        const percent=document.createElement("span");percent.textContent=Number(value||0).toFixed(1)+"%";
+        top.append(name,percent);
+        const track=document.createElement("div");track.className="student-result-track";
+        const fill=document.createElement("span");fill.style.width=Math.max(0,Math.min(100,Number(value)||0))+"%";track.append(fill);
+        line.append(top,track);categories.append(line);
+      });
+      const footer=document.createElement("p");footer.className="student-result-footnote";footer.textContent="Published monthly result · Weighted assessment: Assignments 15%, Tests 20%, Examinations 60%, Courses 5%.";
+      card.append(head,award,ranks,categories,footer);panelContent.append(card);
+    });
   }
 
   async function renderStudentSupportPanel() {
