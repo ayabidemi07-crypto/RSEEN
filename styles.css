@@ -245,3 +245,27 @@ body {
 @media (min-width: 1024px) {
   .user-email { display: inline; }
 }
+
+
+/* Profile preview and status */
+.profile-preview-notice {
+  max-width: 680px;
+  padding: 22px;
+  border: 1px solid #d8e5eb;
+  border-radius: 10px;
+  background: #f8fbfc;
+  color: #344b5a;
+}
+.profile-preview-notice h3 { color: #12304a; margin-bottom: 10px; }
+.profile-preview-notice p + p { margin-top: 10px; }
+.profile-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  border-radius: 8px;
+  background: #f4f7f9;
+  color: #344b5a;
+}
+#profile-status { font-size: 0.9rem; margin-top: 4px; }
