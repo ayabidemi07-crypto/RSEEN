@@ -146,120 +146,156 @@
     const isAdmin = portalKey === "admin";
     panelContent.innerHTML = "";
     const wrap = document.createElement("section");
-      wrap.className = "auth-form";
-      const heading = document.createElement("h3");
-      heading.textContent = "Administrator Sign In";
-      const intro = document.createElement("p");
-      intro.textContent = "Continue with Google using the approved RSEEN administrator Gmail account. Only an account already authorised by RSEEN can enter the administrator dashboard.";
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "btn btn-primary";
-      button.textContent = "Continue with Google";
-      const status = document.createElement("p");
-      status.setAttribute("role", "status");
-      status.setAttribute("aria-live", "polite");
-      button.addEventListener("click", async () => {
-        button.disabled = true;
-        status.textContent = "Connecting to Google…";
-        const { error } = await supabaseClient.auth.signInWithOAuth({
-          provider: "google",
-          options: { redirectTo: window.location.origin + "/?portal=admin" }
-        });
-        if (error) {
-          status.textContent = "Google sign-in could not start: " + (error.message || "Please try again.");
-          status.style.color = "#b42318";
-          button.disabled = false;
-        }
-      });
-      wrap.append(heading, intro, button, status);
-      panelContent.append(wrap);
-      return;
-    }
-    const wrap = document.createElement("section");
     wrap.className = "auth-form";
+
     const heading = document.createElement("h3");
     heading.textContent = isAdmin ? "Administrator Sign In" : "Student Account Access";
     const intro = document.createElement("p");
     intro.textContent = isAdmin
-      ? "Sign in with the approved administrator email and password. Administrator access is granted only by the protected database after email confirmation."
-       : "Sign in using only the Gmail address and login code you created during registration. New students can create an account first; your class and department will be saved to your profile.";
+      ? "Sign in with the approved administrator Gmail address and password. Access is checked securely against the RSEEN administrator records."
+      : "Sign in with the Gmail address and personal login code you created during registration. New students can register here.";
+
     const form = document.createElement("form");
     form.className = "auth-form";
     const levelOptions = ["JSS 1","JSS 2","JSS 3","SSS 1","SSS 2","SSS 3"];
     form.innerHTML = `
-      <div class="form-field"><label for="rseen-email">Gmail address</label><input id="rseen-email" name="email" type="email" autocomplete="email" required></div>
-      <div class="form-field"><label for="rseen-password">${isAdmin ? "Password" : "Login code"}</label><input id="rseen-password" name="password" type="password" minlength="8" autocomplete="current-password" required placeholder="${isAdmin ? "Enter administrator password" : "Enter the code you created during registration"}"></div>
+      <div class="form-field"><label for="rseen-email">Gmail address</label><input id="rseen-email" name="email" type="email" autocomplete="username" required></div>
+      <div class="form-field"><label for="rseen-password">${isAdmin ? "Administrator password" : "Student login code"}</label><input id="rseen-password" name="password" type="password" minlength="8" autocomplete="current-password" required placeholder="${isAdmin ? "Enter administrator password" : "Enter the code you created during registration"}"></div>
       ${!isAdmin ? '<div id="rseen-register-fields" hidden><div class="form-field"><label for="rseen-fullname">Full name</label><input id="rseen-fullname" name="full_name" maxlength="120" autocomplete="name" placeholder="Enter your full name"></div><div class="form-field"><label for="rseen-level">Academic level</label><select id="rseen-level" name="class_level"><option value="">Select your class</option>'+levelOptions.map(x=>'<option value="'+x+'">'+x+'</option>').join("")+'</select></div><div class="form-field" id="rseen-dept-wrap" hidden><label for="rseen-dept">SSS department</label><select id="rseen-dept" name="department"><option value="">Select department</option><option>Science</option><option>Arts</option><option>Commercial</option></select></div></div>' : ""}
       <button class="btn btn-primary" type="submit">Sign In</button>
       ${!isAdmin ? '<button class="btn btn-secondary" id="rseen-register" type="button">New student? Create an account</button>' : ""}
-      <button class="btn btn-secondary" id="rseen-reset" type="button">Forgot password?</button>`;
+      <button class="btn btn-secondary" id="rseen-reset" type="button">Forgot ${isAdmin ? "password" : "login code"}?</button>`;
     const status = document.createElement("p");
     status.setAttribute("role","status");
     status.setAttribute("aria-live","polite");
-    const level=form.querySelector("#rseen-level");
-    const deptWrap=form.querySelector("#rseen-dept-wrap");
-    if(level) level.addEventListener("change",()=>{deptWrap.hidden=!level.value.startsWith("SSS");});
-    const email=form.querySelector("#rseen-email");
-    const password=form.querySelector("#rseen-password");
-    const setBusy=(busy)=>form.querySelectorAll("button").forEach(b=>b.disabled=busy);
+
+    const level = form.querySelector("#rseen-level");
+    const deptWrap = form.querySelector("#rseen-dept-wrap");
+    if (level) level.addEventListener("change", () => { deptWrap.hidden = !level.value.startsWith("SSS"); });
+    const email = form.querySelector("#rseen-email");
+    const password = form.querySelector("#rseen-password");
+    const setBusy = busy => form.querySelectorAll("button").forEach(button => button.disabled = busy);
+
     form.onsubmit = async event => {
       event.preventDefault();
-      setBusy(true); status.textContent="Signing in…";
+      setBusy(true);
+      status.textContent = "Signing in…";
       try {
-        const {data,error}=await supabaseClient.auth.signInWithPassword({email:email.value.trim(),password:password.value});
-        if(error) throw error;
-        if(isAdmin) {
-          const check=await supabaseClient.rpc("get_rseen_admin_overview");
-          if(check.error) { await supabaseClient.auth.signOut(); throw new Error("This account is not an authorised RSEEN administrator."); }
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+          email: email.value.trim(),
+          password: password.value
+        });
+        if (error) throw error;
+
+        if (isAdmin) {
+          const check = await supabaseClient.rpc("get_rseen_admin_overview");
+          if (check.error) {
+            await supabaseClient.auth.signOut();
+            throw new Error("This account is not an authorised RSEEN administrator.");
+          }
         } else {
-          const profile=await supabaseClient.from("student_profiles").select("user_id").eq("user_id",data.user.id).maybeSingle();
-          if(profile.error) throw profile.error;
-          if(!profile.data) { await supabaseClient.auth.signOut(); throw new Error("This account does not have a RSEEN student profile. Please register as a student."); }
+          const profile = await supabaseClient.from("student_profiles")
+            .select("user_id")
+            .eq("user_id", data.user.id)
+            .maybeSingle();
+          if (profile.error) throw profile.error;
+          if (!profile.data) {
+            await supabaseClient.auth.signOut();
+            throw new Error("This account does not have a RSEEN student profile. Please register as a student.");
+          }
+          const account = await supabaseClient.from("profiles")
+            .select("account_status")
+            .eq("id", data.user.id)
+            .maybeSingle();
+          if (account.error) throw account.error;
+          if (account.data?.account_status === "suspended") {
+            await supabaseClient.auth.signOut();
+            throw new Error("This student account is suspended. Please contact RSEEN support.");
+          }
         }
         await openPortal(portalKey);
-      } catch(error) { status.textContent=error.message||"Sign-in failed. Please check your details."; status.style.color="#b42318"; setBusy(false); }
+      } catch (error) {
+        status.textContent = error.message || "Sign-in failed. Please check your details.";
+        status.style.color = "#b42318";
+        setBusy(false);
+      }
     };
-    const register=form.querySelector("#rseen-register");
-    const registerFields=form.querySelector("#rseen-register-fields");
-    let registrationMode=false;
-    if(register) register.onclick=async()=>{
-      if(!registrationMode){
-        registrationMode=true;registerFields.hidden=false;register.textContent="Complete Student Registration";
-        form.querySelector('button[type="submit"]').hidden=true;
-        password.autocomplete="new-password";password.placeholder="Create a login code (at least 8 characters)";
-        form.querySelector("#rseen-fullname").required=true;level.required=true;
-        status.textContent="Enter your full name, Gmail, login code and class to register.";
+
+    const register = form.querySelector("#rseen-register");
+    const registerFields = form.querySelector("#rseen-register-fields");
+    let registrationMode = false;
+    if (register) register.onclick = async () => {
+      if (!registrationMode) {
+        registrationMode = true;
+        registerFields.hidden = false;
+        register.textContent = "Complete Student Registration";
+        form.querySelector('button[type="submit"]').hidden = true;
+        password.autocomplete = "new-password";
+        password.placeholder = "Create a login code (at least 8 characters)";
+        form.querySelector("#rseen-fullname").required = true;
+        level.required = true;
+        status.textContent = "Enter your full name, Gmail, login code and class to register.";
         return;
       }
-      const fullName=form.querySelector("#rseen-fullname").value.trim();
-      const classLevel=level.value;
-      const department=form.querySelector("#rseen-dept")?.value||"";
-      if(!fullName||!email.value.trim()||password.value.length<8||!classLevel||(classLevel.startsWith("SSS")&&!department)) {
-        status.textContent="Enter your full name, Gmail, login code (at least 8 characters), class and SSS department where applicable.";
-        status.style.color="#b42318"; return;
+      const fullName = form.querySelector("#rseen-fullname").value.trim();
+      const classLevel = level.value;
+      const department = form.querySelector("#rseen-dept")?.value || "";
+      if (!fullName || !email.value.trim() || password.value.length < 8 || !classLevel || (classLevel.startsWith("SSS") && !department)) {
+        status.textContent = "Enter your full name, Gmail, login code (at least 8 characters), class and SSS department where applicable.";
+        status.style.color = "#b42318";
+        return;
       }
-      setBusy(true);status.textContent="Creating your student account…";
-      try {
-        const {data,error}=await supabaseClient.auth.signUp({
-          email:email.value.trim(),password:password.value,
-          options:{emailRedirectTo:window.location.origin,data:{account_type:"student",full_name:fullName,class_level:classLevel,department:classLevel.startsWith("SSS")?department:null}}
-        });
-        if(error) throw error;
-        status.style.color="green";
-        status.textContent=data.session
-          ?"Student account created. You can now sign in with your Gmail and login code."
-          :"Registration received. Confirm your Gmail using the message sent to you, then sign in with your Gmail and login code.";
-      } catch(error){status.textContent=error.message||"Registration failed.";status.style.color="#b42318";}
-      finally{setBusy(false);}
-    };
-    form.querySelector("#rseen-reset").onclick=async()=>{
-      if(!email.value.trim()){status.textContent="Enter your email address first.";return;}
       setBusy(true);
-      try{const {error}=await supabaseClient.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:window.location.origin});if(error)throw error;status.textContent="If the account exists, a password-reset email has been sent.";status.style.color="green";}
-      catch(error){status.textContent=error.message||"Password reset could not be requested.";status.style.color="#b42318";}
-      finally{setBusy(false);}
+      status.textContent = "Creating your student account…";
+      try {
+        const { data, error } = await supabaseClient.auth.signUp({
+          email: email.value.trim(),
+          password: password.value,
+          options: {
+            emailRedirectTo: window.location.origin,
+            data: {
+              account_type: "student",
+              full_name: fullName,
+              class_level: classLevel,
+              department: classLevel.startsWith("SSS") ? department : null
+            }
+          }
+        });
+        if (error) throw error;
+        status.style.color = "green";
+        status.textContent = data.session
+          ? "Student account created. You can now sign in with your Gmail and login code."
+          : "Registration received. Confirm your Gmail using the message sent to you, then sign in with your Gmail and login code.";
+      } catch (error) {
+        status.textContent = error.message || "Registration failed.";
+        status.style.color = "#b42318";
+      } finally {
+        setBusy(false);
+      }
     };
-    wrap.append(heading,intro,form,status);
+
+    form.querySelector("#rseen-reset").onclick = async () => {
+      if (!email.value.trim()) {
+        status.textContent = "Enter your Gmail address first.";
+        return;
+      }
+      setBusy(true);
+      try {
+        const { error } = await supabaseClient.auth.resetPasswordForEmail(email.value.trim(), {
+          redirectTo: window.location.origin
+        });
+        if (error) throw error;
+        status.textContent = "If the account exists, a secure password-reset email has been sent.";
+        status.style.color = "green";
+      } catch (error) {
+        status.textContent = error.message || "Password reset could not be requested.";
+        status.style.color = "#b42318";
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    wrap.append(heading, intro, form, status);
     panelContent.append(wrap);
   }
 
