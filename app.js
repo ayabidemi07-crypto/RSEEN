@@ -1027,7 +1027,7 @@ function addPanelGuidance(panel) {
     const makeCard=(leader,isFeatured)=>{
       const card=document.createElement("article");card.className="leadership-card"+(isFeatured?" leadership-card-featured":"");
       const portrait=document.createElement("div");portrait.className="leadership-card-portrait";
-      const photos=[leader.photo_url,leader.second_photo_url].filter(Boolean);if(photos.length){photos.forEach((url,index)=>{const img=document.createElement("img");img.src=url;img.alt="Portrait "+(index+1)+" of "+leader.full_name;img.loading="lazy";portrait.append(img);});}else{const fallback=document.createElement("span");fallback.className="leadership-photo-placeholder";fallback.textContent="♙";portrait.append(fallback);}
+      const photos=[leader.photo_url,leader.second_photo_url].filter(Boolean);if(photos.length){if(photos.length>1)portrait.classList.add("has-two-photos");photos.forEach((url,index)=>{const img=document.createElement("img");img.src=url;img.alt="Portrait "+(index+1)+" of "+leader.full_name;img.loading="lazy";portrait.append(img);});}else{const fallback=document.createElement("span");fallback.className="leadership-photo-placeholder";fallback.textContent="♙";portrait.append(fallback);}
       if(isFeatured){const ribbon=document.createElement("span");ribbon.className="leadership-featured-ribbon";ribbon.textContent=/founder/i.test(leader.position_title||"")?"FOUNDER":"FEATURED LEADER";portrait.append(ribbon);}
       const body=document.createElement("div");body.className="leadership-card-body";
       const name=document.createElement("h3");name.textContent=leader.full_name;
@@ -1053,7 +1053,7 @@ function addPanelGuidance(panel) {
     const dialog=document.createElement("section");dialog.className="leadership-dialog";dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-label",leader.full_name+" profile");
     const close=document.createElement("button");close.type="button";close.className="leadership-dialog-close";close.textContent="×";close.setAttribute("aria-label","Close profile");close.onclick=()=>overlay.remove();
     const hero=document.createElement("div");hero.className="leadership-dialog-hero";
-    const photos=[leader.photo_url,leader.second_photo_url].filter(Boolean);photos.forEach((url,index)=>{const img=document.createElement("img");img.src=url;img.alt="Portrait "+(index+1)+" of "+leader.full_name;hero.append(img);});
+    const photos=[leader.photo_url,leader.second_photo_url].filter(Boolean);const photoGroup=document.createElement("div");photoGroup.className="leadership-dialog-photos"+(photos.length>1?" has-two-photos":"");photos.forEach((url,index)=>{const img=document.createElement("img");img.src=url;img.alt="Portrait "+(index+1)+" of "+leader.full_name;photoGroup.append(img);});if(photos.length)hero.append(photoGroup);
     const identity=document.createElement("div");identity.className="leadership-dialog-identity";
     const name=document.createElement("h2");name.textContent=leader.full_name;
     const role=document.createElement("p");role.textContent=leader.position_title;identity.append(name,role);hero.append(identity);
