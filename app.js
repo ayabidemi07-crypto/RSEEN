@@ -372,6 +372,156 @@
     records.forEach(row=>{const tr=document.createElement("tr");keys.forEach(k=>{const td=document.createElement("td");const v=row[k];td.textContent=v===null?"—":typeof v==="object"?JSON.stringify(v):String(v);td.style.padding="8px";td.style.borderTop="1px solid #ddd";tr.appendChild(td);});htmlTable.appendChild(tr);});
     tableEl.appendChild(htmlTable);panelContent.appendChild(tableEl);
   }
+  const ADMIN_MANAGER_CONFIG = {
+    levels: [{title:"Academic Levels",table:"academic_levels",fields:[["code","Level code","text",true],["name","Level name","text",true],["stage","Stage","select",true,["junior_secondary","senior_secondary"]],["sort_order","Display order","number",true],["is_active","Active","boolean",false]]},
+      {title:"Subjects",table:"subjects",fields:[["name","Subject name","text",true],["code","Subject code","text",true],["department","Department (optional)","select",false,["","Science","Arts","Commercial","General"]],["is_active","Active","boolean",false]]}],
+    assignments:[{title:"Assignments, Tests & Examinations",table:"academic_activities",fields:[["session_id","Monthly session ID","text",true],["subject_offering_id","Subject offering ID","text",true],["activity_type","Activity type","select",true,["assignment","test","examination"]],["title","Title","text",true],["instructions","Instructions","textarea",false],["duration_minutes","Duration (minutes)","number",false],["available_from","Available from","datetime-local",false],["due_at","Deadline","datetime-local",false],["max_score","Maximum score","number",true],["is_published","Published to students","boolean",false]]}],
+    "question-bank":[{title:"Question Bank",table:"question_bank_items",fields:[["session_id","Monthly session ID","text",true],["subject_offering_id","Subject offering ID","text",true],["activity_type","Assessment type","select",true,["assignment","test","examination"]],["question_text","Question","textarea",true],["question_type","Question type","select",true,["multiple_choice","short_answer","essay"]],["options","Options (JSON)","textarea",false],["answer_key","Answer key (JSON)","textarea",true],["explanation","Explanation","textarea",false],["difficulty","Difficulty","select",true,["easy","medium","hard"]],["marks","Marks","number",true],["is_approved","Approved","boolean",false],["is_active","Active","boolean",false]]}],
+    courses:[{title:"Courses & Learning Resources",table:"learning_resources",fields:[["resource_type","Resource type","select",true,["course","lesson","video","document","link"]],["exam_name","Exam (optional)","text",false],["class_level","Class level","select",false,["JSS1","JSS2","JSS3","SSS1","SSS2","SSS3"]],["department","Department (optional)","select",false,["","Science","Arts","Commercial","General"]],["subject_id","Subject ID (optional)","text",false],["title","Title","text",true],["description","Description","textarea",false],["content","Learning content","textarea",false],["resource_url","Resource URL","url",false],["is_published","Published","boolean",false]]}],
+    "external-exam-preparation":[{title:"External Examination Resources",table:"learning_resources",fields:[["resource_type","Resource type","select",true,["course","lesson","video","document","link"]],["exam_name","Examination name","select",true,["WAEC","NECO","JAMB","BECE","Other"]],["class_level","Class level","select",false,["JSS1","JSS2","JSS3","SSS1","SSS2","SSS3"]],["department","Department","select",false,["","Science","Arts","Commercial","General"]],["subject_id","Subject ID","text",false],["title","Title","text",true],["description","Description","textarea",false],["content","Content","textarea",false],["resource_url","Resource URL","url",false],["is_published","Published","boolean",false]]}],
+    results:[{title:"Student Results",table:"student_results",readOnly:true}],
+    rewards:[{title:"Rewards & Payouts",table:"rewards",fields:[["student_id","Student user ID","text",true],["session_id","Monthly session ID","text",true],["reward_type","Reward type","select",true,["cash","scholarship","gift","champion"]],["position","Position","number",false],["amount_ngn","Amount (₦)","number",false],["description","Description","textarea",false],["payout_status","Payout status","select",true,["pending","approved","paid","rejected"]]]}],
+    scholarships:[{title:"Scholarship Opportunities",table:"scholarships",fields:[["title","Scholarship title","text",true],["description","Description","textarea",false],["eligibility","Eligibility rules (JSON)","textarea",false],["award_description","Award description","textarea",false],["application_opens","Application opens","date",false],["application_closes","Application closes","date",false],["is_active","Active","boolean",false]},
+      {title:"Scholarship Applications",table:"scholarship_applications",readOnly:true}],
+    certificates:[{title:"Certificates",table:"certificates",readOnly:true}],
+    sessions:[{title:"Monthly Sessions",table:"monthly_sessions",fields:[["session_code","Session code","text",true],["title","Session title","text",true],["starts_on","Start date","date",true],["ends_on","End date","date",true],["monthly_fee_ngn","Monthly fee (₦)","number",true],["status","Status","select",true,["draft","published","active","closed","archived"]]]}],
+    announcements:[{title:"Student Announcements",table:"notifications",fields:[["recipient_id","Recipient user ID (blank = all students)","text",false],["title","Announcement title","text",true],["message","Message","textarea",true],["category","Category","select",true,["general","academic","payment","results","rewards","urgent"]]]}],
+    complaints:[{title:"Student Support Tickets",table:"support_tickets",readOnly:true}],
+    schools:[{title:"Schools",table:"schools",fields:[["name","School name","text",true],["address","Address","textarea",false],["state","State","text",false],["contact_name","Contact name","text",false],["contact_email","Contact email","email",false],["contact_phone","Contact phone","tel",false],["is_active","Active","boolean",false]},
+      {title:"CBT Centres",table:"cbt_centres",fields:[["school_id","Linked school ID (optional)","text",false],["name","Centre name","text",true],["address","Address","textarea",true],["state","State","text",true],["contact_phone","Contact phone","tel",false],["capacity","Capacity","number",false],["is_active","Active","boolean",false]}],
+    staff:[{title:"Administrator Memberships",table:"admin_memberships",readOnly:true}],
+    security:[{title:"Audit Logs",table:"audit_logs",readOnly:true},{title:"Security Events",table:"security_events",readOnly:true}],
+    settings:[{title:"System Settings",table:"system_settings",fields:[["setting_key","Setting key","text",true],["setting_value","Setting value (JSON)","textarea",true],["description","Description","textarea",false]]},
+      {title:"Website Content",table:"website_content",fields:[["content_key","Content key","text",true],["title","Title","text",true],["body","Content","textarea",false],["media_url","Media URL","url",false],["is_published","Published","boolean",false]]}]
+  };
+
+  function adminFieldControl(field, value) {
+    const [name,label,type,required,options=[]]=field;
+    let control;
+    if(type==="select"){
+      control=document.createElement("select");
+      options.forEach(option=>{const o=document.createElement("option");o.value=option;o.textContent=option||"None";control.append(o);});
+      control.value=value==null?"":String(value);
+    } else if(type==="textarea"){
+      control=document.createElement("textarea");control.rows=3;control.value=value==null?"":(typeof value==="object"?JSON.stringify(value):String(value));
+    } else {
+      control=document.createElement("input");control.type=type==="boolean"?"checkbox":type;
+      if(type==="boolean")control.checked=value==null?false:Boolean(value);
+      else control.value=value==null?"":String(value);
+    }
+    control.name=name;control.required=Boolean(required);control.style.width="100%";
+    return {control,label};
+  }
+
+  async function renderAdminTableSection(config) {
+    const section=document.createElement("section");section.className="admin-record-card";
+    const heading=document.createElement("h3");heading.textContent=config.title;section.append(heading);
+    const status=document.createElement("p");status.setAttribute("role","status");
+    let editingId=null;
+    const form=document.createElement("form");form.className="auth-form";
+    const fields=config.fields||[];
+    const renderForm=(record=null)=>{
+      form.innerHTML="";
+      editingId=record?.id||null;
+      if(config.readOnly){form.hidden=true;return;}
+      form.hidden=false;
+      fields.forEach(field=>{
+        const {control,label}=adminFieldControl(field,record?.[field[0]]);
+        const wrap=document.createElement("div");wrap.className="form-field";
+        const lab=document.createElement("label");lab.textContent=label;wrap.append(lab,control);form.append(wrap);
+      });
+      const save=document.createElement("button");save.type="submit";save.className="btn btn-primary";save.textContent=editingId?"Save changes":"Add new record";
+      const cancel=document.createElement("button");cancel.type="button";cancel.className="btn btn-secondary";cancel.textContent="Clear form";cancel.onclick=()=>renderForm();
+      form.append(save,cancel);
+    };
+    renderForm();
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const save=form.querySelector('button[type="submit"]');save.disabled=true;status.textContent="Saving…";
+      try{
+        const payload={};
+        for(const field of fields){
+          const [name,,type]=field;const el=form.elements.namedItem(name);
+          let value=type==="boolean"?el.checked:el.value.trim();
+          if(type==="number")value=value===""?null:Number(value);
+          else if(type==="boolean")value=Boolean(value);
+          else if(value==="")value=null;
+          else if(type==="textarea" && ["options","answer_key","eligibility","setting_value"].includes(name)){try{value=JSON.parse(value);}catch{throw new Error(name+" must contain valid JSON.");}}
+          if(field[3] && (value===null||value===""))throw new Error(field[1]+" is required.");
+          payload[name]=value;
+        }
+        const user=(await supabaseClient.auth.getSession()).data.session.user;
+        if(fields.some(f=>f[0]==="created_by")&&!editingId)payload.created_by=user.id;
+        if(fields.some(f=>f[0]==="updated_by"))payload.updated_by=user.id;
+        let result=editingId?await supabaseClient.from(config.table).update(payload).eq("id",editingId):await supabaseClient.from(config.table).insert(payload);
+        if(result.error)throw result.error;
+        status.textContent=editingId?"Record updated.":"Record added.";
+        await renderAdminTableSectionRefresh();
+      }catch(error){status.textContent="Could not save: "+(error.message||"Please check the fields.");}
+      finally{save.disabled=false;}
+    };
+    section.append(form,status);
+    async function renderAdminTableSectionRefresh(){
+      list.innerHTML="Loading "+config.table+"…";
+      const response=await supabaseClient.from(config.table).select("*").order("created_at",{ascending:false}).limit(100);
+      if(response.error){list.textContent="Could not load records: "+response.error.message;return;}
+      const rows=response.data||[];list.innerHTML="";
+      const count=document.createElement("p");count.textContent=rows.length+" record(s)";list.append(count);
+      if(!rows.length){const empty=document.createElement("p");empty.textContent="No records yet. Use the form above to add one.";list.append(empty);return;}
+      rows.forEach(row=>{
+        const card=document.createElement("article");card.className="admin-record-card";
+        const keys=Object.keys(row).filter(k=>!["answer_key","account_number","verification_code"].includes(k)).slice(0,6);
+        keys.forEach(key=>{const p=document.createElement("p");let value=row[key];p.textContent=key.replaceAll("_"," ")+": "+(value==null?"—":typeof value==="object"?JSON.stringify(value):String(value));card.append(p);});
+        if(!config.readOnly && row.id){
+          const actions=document.createElement("div");actions.className="admin-action-row";
+          const edit=document.createElement("button");edit.type="button";edit.className="btn btn-secondary";edit.textContent="Edit";
+          edit.onclick=()=>{renderForm(row);form.scrollIntoView({behavior:"smooth",block:"start"});};
+          actions.append(edit);
+          if(fields.some(f=>f[0]==="is_active")){
+            const toggle=document.createElement("button");toggle.type="button";toggle.className="btn btn-secondary";toggle.textContent=row.is_active?"Deactivate":"Activate";
+            toggle.onclick=async()=>{toggle.disabled=true;const update=await supabaseClient.from(config.table).update({is_active:!row.is_active}).eq("id",row.id);if(update.error){status.textContent="Update failed: "+update.error.message;toggle.disabled=false;}else await renderAdminTableSectionRefresh();};
+            actions.append(toggle);
+          }
+          card.append(actions);
+        }
+        list.append(card);
+      });
+    }
+    const list=document.createElement("div");section.append(list);
+    await renderAdminTableSectionRefresh();
+    return section;
+  }
+
+  async function renderAdminManager(panel) {
+    panelContent.innerHTML="";
+    const configs=ADMIN_MANAGER_CONFIG[panel.id];
+    if(!configs){renderMessage("This panel does not yet have a safe management workflow.");return;}
+    const intro=document.createElement("p");intro.textContent="Changes here are saved to the secure RSEEN database. Only authorised administrators can manage these records.";panelContent.append(intro);
+    for(const config of configs){
+      const section=await renderAdminTableSection(config);
+      panelContent.append(section);
+    }
+  }
+
+  async function renderAdminStudents() {
+    panelContent.innerHTML="<p>Loading student accounts…</p>";
+    const result=await supabaseClient.from("student_profiles").select("user_id,student_code,class_level,department,school_name,created_at,profiles(full_name,phone,avatar_url,account_status)").order("created_at",{ascending:false}).limit(200);
+    if(result.error){renderMessage("Unable to load students: "+result.error.message);return;}
+    panelContent.innerHTML="";
+    const intro=document.createElement("p");intro.textContent=result.data.length+" student(s). Account suspension changes are applied to the student profile status; authentication account deletion is not exposed in this browser.";panelContent.append(intro);
+    result.data.forEach(student=>{
+      const profile=student.profiles||{};
+      const card=document.createElement("article");card.className="admin-record-card";
+      const name=document.createElement("strong");name.textContent=profile.full_name||student.student_code;card.append(name);
+      const details=document.createElement("p");details.textContent=(student.student_code||"No code")+" · "+student.class_level+(student.department?" / "+student.department:"")+" · "+(student.school_name||"School not supplied");card.append(details);
+      const contact=document.createElement("p");contact.textContent=profile.phone||"No phone supplied";card.append(contact);
+      const state=document.createElement("p");state.textContent="Account status: "+(profile.account_status||"active");card.append(state);
+      const button=document.createElement("button");button.type="button";button.className="btn btn-secondary";button.textContent=profile.account_status==="suspended"?"Reactivate student":"Suspend student";
+      button.onclick=async()=>{button.disabled=true;const next=profile.account_status==="suspended"?"active":"suspended";const update=await supabaseClient.from("profiles").update({account_status:next}).eq("id",student.user_id);if(update.error){state.textContent="Could not update status: "+update.error.message;button.disabled=false;}else{state.textContent="Account status: "+next;button.textContent=next==="suspended"?"Reactivate student":"Suspend student";button.disabled=false;profile.account_status=next;}};
+      card.append(button);panelContent.append(card);
+    });
+  }
+
   function buildNav() {
     if (!sidebarNav) return;
     sidebarNav.innerHTML = "";
