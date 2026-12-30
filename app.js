@@ -95,25 +95,138 @@
     });
   }
 
-  function openPortal(portalKey) {
+  async function openPortal(portalKey) {
     currentPortal = PORTALS[portalKey];
     if (sidebarPortal) sidebarPortal.textContent = currentPortal.label;
-    const sidebarNotice = document.querySelector(".sidebar-notice");
-    if (sidebarNotice) {
-      sidebarNotice.textContent = portalKey === "admin"
-        ? "Administrator access is restricted to approved RSEEN staff accounts."
-        : "Public student preview. Personal records are not available in preview mode.";
-    }
-    if (userEmail) {
-      supabaseClient.auth.getSession().then(({data}) => {
-        userEmail.textContent = data.session?.user?.email || "";
-      });
-    }
     buildNav();
     showScreen(dashboardShell);
+    const { data: { session }, error } = await supabaseClient.auth.getSession();
+    if (error) return renderMessage("Could not check your sign-in. Please refresh and try again.");
+    if (!session?.user) return renderAuthPanel(portalKey);
+    if (portalKey === "admin") {
+      const { data: membership, error: roleError } = await supabaseClient
+        .from("admin_memberships").select("role,is_active").eq("user_id", session.user.id).maybeSingle();
+      if (roleError || !membership?.is_active) {
+        await supabaseClient.auth.signOut();
+        return renderMessage("This account is not authorised for the RSEEN Admin Portal. Please sign in with an approved administrator account.");
+      }
+    } else {
+      const { data: existing } = await supabaseClient.from("student_profiles")
+        .select("user_id").eq("user_id", session.user.id).maybeSingle();
+      if (!existing) {
+        const fullName = session.user.user_metadata?.full_name || "";
+        const { error: profileError } = await supabaseClient.from("student_profiles")
+          .insert({user_id:session.user.id,class_level:"JSS1"});
+        if (profileError) return renderMessage("Your student profile could not be initialised. Please contact RSEEN support.");
+        await supabaseClient.from("profiles").upsert({id:session.user.id,full_name:fullName},{onConflict:"id"});
+      }
+    }
+    const sidebarNotice = document.querySelector(".sidebar-notice");
+    if (sidebarNotice) sidebarNotice.textContent = "Signed in: " + (session.user.email || "");
     selectPanel(currentPortal.panels[0]);
   }
 
+  function renderMessage(message) {
+    panelContent.innerHTML = "";
+    const p=document.createElement("p"); p.textContent=message; panelContent.appendChild(p);
+  }
+
+  function renderAuthPanel(portalKey) {
+    panelTitle.textContent = portalKey === "admin" ? "Administrator Sign In" : "Student Sign In / Registration";
+    panelContent.innerHTML = `
+      <section class="profile-preview-notice">
+        <h3>${portalKey === "admin" ? "Authorised administrator access" : "Welcome to your RSEEN account"}</h3>
+        <p>${portalKey === "admin" ? "Sign in using the approved administrator email. New administrator access is restricted." : "Create an account or sign in to access your student dashboard and save your academic records."}</p>
+        <form id="rseen-auth-form" class="auth-form">
+          <div class="form-field"><label for="rseen-auth-name">Full name (for new student accounts)</label><input id="rseen-auth-name" name="full_name" maxlength="120" autocomplete="name"></div>
+          <div class="form-field"><label for="rseen-auth-email">Email address</label><input id="rseen-auth-email" name="email" type="email" required autocomplete="email"></div>
+          <div class="form-field"><label for="rseen-auth-password">Password</label><input id="rseen-auth-password" name="password" type="password" required minlength="8" autocomplete="current-password"></div>
+          <button class="btn btn-primary" type="submit">Sign in</button>
+          ${portalKey === "student" ? '<button class="btn" id="rseen-register" type="button">Create student account</button>' : ''}
+          <p id="rseen-auth-status" role="status" aria-live="polite"></p>
+        </form>
+      </section>`;
+    const form=document.getElementById("rseen-auth-form");
+    const status=document.getElementById("rseen-auth-status");
+    let mode="signin";
+    const register=document.getElementById("rseen-register");
+    if(register) register.onclick=()=>{mode="signup";form.querySelector('button[type="submit"]').textContent="Create account";status.textContent="Enter your full name, email and a password of at least 8 characters.";};
+    form.onsubmit=async e=>{
+      e.preventDefault(); const values=Object.fromEntries(new FormData(form).entries());
+      const submit=form.querySelector('button[type="submit"]'); submit.disabled=true; status.textContent="Please wait…";
+      try {
+        let result;
+        if(mode==="signup") {
+          if(!values.full_name.trim()) throw new Error("Enter your full name before creating an account.");
+          result=await supabaseClient.auth.signUp({email:values.email.trim(),password:values.password,options:{data:{full_name:values.full_name.trim()}}});
+          if(result.error) throw result.error;
+          if(!result.data.session) { status.textContent="Account created. Check your email to confirm it, then return here to sign in."; return; }
+        } else {
+          result=await supabaseClient.auth.signInWithPassword({email:values.email.trim(),password:values.password});
+          if(result.error) throw result.error;
+        }
+        await openPortal(portalKey);
+      } catch(err) { status.textContent=err.message || "Sign in failed. Please try again."; }
+      finally { submit.disabled=false; }
+    };
+  }
+
+  const PANEL_DATA = {
+    overview:["monthly_sessions","session_id"], profile:["profiles","id"], "subject-selection":["subject_offerings","session_id"],
+    "my-subjects":["subject_selections","student_id"], assignments:["academic_activities","activity_type"],
+    tests:["academic_activities","activity_type"], examinations:["academic_activities","activity_type"],
+    "learning-centre":["learning_resources","resource_type"], "external-exam-preparation":["learning_resources","exam_name"],
+    results:["student_results","student_id"], rewards:["rewards","student_id"], scholarships:["scholarships","is_active"],
+    certificates:["certificates","student_id"], announcements:["notifications","recipient_id"], subscription:["payments","student_id"],
+    help:["support_tickets","student_id"], settings:["profiles","id"],
+    students:["student_profiles","user_id"], levels:["academic_levels","id"], subjects:["subjects","id"],
+    assessments:["academic_activities","id"], "question-bank":["question_bank_items","id"], courses:["learning_resources","id"],
+    rankings:["student_results","id"], sessions:["monthly_sessions","id"], complaints:["support_tickets","id"],
+    schools:["schools","id"], staff:["admin_memberships","user_id"], logs:["audit_logs","id"],
+    security:["security_events","id"], reports:["student_results","id"], content:["website_content","id"]
+  };
+
+  async function renderDataPanel(panel) {
+    const sessionResult=await supabaseClient.auth.getSession();
+    const user=sessionResult.data.session?.user;
+    if(!user) return renderAuthPanel(currentPortal===PORTALS.admin?"admin":"student");
+    const config=PANEL_DATA[panel.id];
+    if(!config) return renderMessage("This panel is being prepared for its database connection.");
+    const table=config[0];
+    const admin=currentPortal===PORTALS.admin;
+    panelContent.innerHTML='<p>Loading live RSEEN records…</p>';
+    let query=supabaseClient.from(table).select("*").limit(100);
+    const studentScoped=["activity_submissions","student_results","rewards","certificates","payments","support_tickets","subject_selections","student_profiles","student_bank_details","scholarship_applications"];
+    if(!admin && studentScoped.includes(table)) {
+      const key=table==="student_profiles"?"user_id":table==="profiles"?"id":"student_id";
+      query=query.eq(key,user.id);
+    }
+    if(!admin && table==="profiles") query=query.eq("id",user.id);
+    if(!admin && table==="notifications") query=query.or("recipient_id.is.null,recipient_id.eq."+user.id);
+    if(!admin && table==="academic_activities") query=query.eq("is_published",true);
+    if(!admin && table==="learning_resources") query=query.eq("is_published",true);
+    if(!admin && table==="question_bank_items") return renderMessage("Question-bank answer keys are protected. Use the published assessment panels to attempt questions.");
+    const {data,error}=await query;
+    if(error) return renderMessage("Could not load this panel: "+error.message);
+    const records=data||[];
+    panelContent.innerHTML="";
+    const intro=document.createElement("p");
+    intro.textContent=records.length+" record(s) loaded from "+table+".";
+    panelContent.appendChild(intro);
+    if(admin) {
+      const create=document.createElement("details"); create.className="auth-form";
+      const summary=document.createElement("summary"); summary.textContent="Add a record (advanced JSON)";
+      const form=document.createElement("form"); form.innerHTML='<label>Record fields as JSON</label><textarea name="record" rows="5" style="width:100%" placeholder=\'{"title":"Example"}\'></textarea><button class="btn btn-primary" type="submit">Save record</button><p role="status"></p>';
+      form.onsubmit=async e=>{e.preventDefault();const out=form.querySelector('[role=status]');try{const obj=JSON.parse(new FormData(form).get("record"));const {error:insertError}=await supabaseClient.from(table).insert(obj);if(insertError)throw insertError;out.textContent="Record saved.";renderDataPanel(panel);}catch(err){out.textContent=err.message||"Invalid record.";}};create.append(summary,form);panelContent.appendChild(create);
+    }
+    if(!records.length) { const empty=document.createElement("p");empty.textContent="No records are available yet.";panelContent.appendChild(empty);return; }
+    const tableEl=document.createElement("div");tableEl.style.overflowX="auto";
+    const htmlTable=document.createElement("table");htmlTable.style.width="100%";htmlTable.style.borderCollapse="collapse";
+    const keys=Object.keys(records[0]).filter(k=>!["answer_key","verification_code","account_number"].includes(k)).slice(0,7);
+    const head=document.createElement("tr");keys.forEach(k=>{const th=document.createElement("th");th.textContent=k.replaceAll("_"," ");th.style.textAlign="left";th.style.padding="8px";head.appendChild(th);});htmlTable.appendChild(head);
+    records.forEach(row=>{const tr=document.createElement("tr");keys.forEach(k=>{const td=document.createElement("td");const v=row[k];td.textContent=v===null?"—":typeof v==="object"?JSON.stringify(v):String(v);td.style.padding="8px";td.style.borderTop="1px solid #ddd";tr.appendChild(td);});htmlTable.appendChild(tr);});
+    tableEl.appendChild(htmlTable);panelContent.appendChild(tableEl);
+  }
   function buildNav() {
     if (!sidebarNav) return;
     sidebarNav.innerHTML = "";
@@ -135,16 +248,10 @@
     if (!panelContent) return;
     panelContent.innerHTML = "";
     
-    if (panel.id === 'profile' && currentPortal === PORTALS.student) {
+    if (panel.id === "profile" && currentPortal === PORTALS.student) {
       renderProfilePanel();
     } else {
-      const p = document.createElement('p');
-      p.textContent = panel.content;
-      panelContent.appendChild(p);
-      const notice = document.createElement('p');
-      notice.className = "backend-notice";
-      notice.textContent = "Note: Backend integration is pending for this panel.";
-      panelContent.appendChild(notice);
+      renderDataPanel(panel);
     }
 
     if (sidebarNav) {
@@ -269,9 +376,12 @@
       if (installHelp) installHelp.hidden = true;
     });
 
-    // Open dashboards directly in preview mode; no Google or other login screen.
+    // Secure email/password authentication for student and administrator portals.
     document.getElementById('student-portal-btn').onclick = () => { userData = null; openPortal('student'); };
     document.getElementById('admin-portal-btn').onclick = () => { userData = null; openPortal('admin'); };
+    supabaseClient.auth.onAuthStateChange((_event, session) => {
+      if (!session && dashboardShell && !dashboardShell.hidden) renderAuthPanel(currentPortal===PORTALS.admin?"admin":"student");
+    });
     
     const backBtns = document.querySelectorAll('#back-home-btn');
     backBtns.forEach(btn => btn.onclick = () => showScreen(homeScreen));
