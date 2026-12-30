@@ -1972,9 +1972,11 @@ function addPanelGuidance(panel) {
     const portalKey = currentPortal === PORTALS.admin ? "admin" : "student";
     const auth = await supabaseClient.auth.getSession();
     const session = auth.data && auth.data.session;
+    let adminAccessVerified = false;
     if (portalKey === "admin" && session?.user) {
       panelContent.textContent = "Checking administrator access…";
       const result = await supabaseClient.rpc("get_rseen_admin_overview");
+      adminAccessVerified = !result.error;
       if (result.error) {
         renderMessage("Administrator access is not enabled for this signed-in account. The approved administrator account is required.");
       } else if (panel.id === "profile") {
@@ -2036,6 +2038,7 @@ function addPanelGuidance(panel) {
     } else {
       renderAuthPanel(portalKey);
     }
+    if (portalKey === "admin" && adminAccessVerified) decorateAdminPanel(panel);
     if (portalKey === "admin" && ["results","sessions"].includes(panel.id)) renderMonthlyMarkingGuide("admin");
     if (portalKey === "student" && panel.id === "results") renderMonthlyMarkingGuide("student");
     addPanelGuidance(panel);
