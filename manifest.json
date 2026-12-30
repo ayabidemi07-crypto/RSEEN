@@ -7,8 +7,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f7faf8",
-  "theme_color": "#087e65",
+  "background_color": "#f4f6fa",
+  "theme_color": "#071d49",
   "icons": [
     {
       "src": "/assets/rseen-logo.svg",
