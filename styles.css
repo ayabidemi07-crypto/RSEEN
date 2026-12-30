@@ -909,3 +909,6 @@ button{touch-action:manipulation}
 .admin-results-queue { display:grid; gap:14px; margin-top:16px; }
 .admin-results-queue .admin-record-card { margin:0; }
 @media(max-width:640px) { .admin-submission-row { grid-template-columns:1fr; } .admin-submission-row small { grid-column:auto; } }
+
+/* Clear, accessible assessment countdown */
+.assessment-countdown { margin: 14px 0; padding: 12px 16px; border: 1px solid #c8d9ee; border-radius: 12px; background: #eff6ff; color: #123b69; font-weight: 800; font-size: 1.05rem; text-align: center; font-variant-numeric: tabular-nums; }
