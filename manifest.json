@@ -11,9 +11,9 @@
   "theme_color": "#071d49",
   "icons": [
     {
-      "src": "/assets/rseen-logo.svg",
+      "src": "/assets/file_000000009e009210a5c4a2741a91a7b1.png",
       "sizes": "any",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
