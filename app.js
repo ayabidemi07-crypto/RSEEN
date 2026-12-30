@@ -1431,6 +1431,19 @@ function addPanelGuidance(panel) {
     const welcomeYear = document.getElementById('welcome-year');
     if (welcomeYear) welcomeYear.textContent = new Date().getFullYear();
     document.getElementById('admin-portal-btn').onclick = () => openPortal('admin');
+    const leadershipHome = document.querySelector('#home-screen .welcome-wrap');
+    const leadershipDashboard = document.getElementById('leadership-dashboard');
+    document.getElementById('open-leadership-dashboard')?.addEventListener('click', async () => {
+      if (leadershipHome) leadershipHome.hidden = true;
+      if (leadershipDashboard) leadershipDashboard.hidden = false;
+      await renderLeadershipCouncil();
+      window.scrollTo({top:0,behavior:'instant'});
+    });
+    document.getElementById('leadership-back-home')?.addEventListener('click', () => {
+      if (leadershipDashboard) leadershipDashboard.hidden = true;
+      if (leadershipHome) leadershipHome.hidden = false;
+      window.scrollTo({top:0,behavior:'instant'});
+    });
     const backBtns = document.querySelectorAll('#back-home-btn');
     backBtns.forEach(btn => btn.onclick = () => {
       sessionStorage.removeItem(DEMO_SESSION_KEY);
