@@ -97,8 +97,6 @@
     });
   }
 
-  const TEMP_ACCESS_CODE = "12345678";
-  const DEMO_SESSION_KEY = "rseen_temporary_demo_portal";
 
   async function openPortal(portalKey) {
     currentPortal = PORTALS[portalKey];
@@ -126,7 +124,6 @@
           if(accountState.error)throw accountState.error;
           if(accountState.data?.account_status==="suspended")throw new Error("This student account is suspended. Please contact RSEEN support.");
         }
-        sessionStorage.removeItem(DEMO_SESSION_KEY);
         const notice = document.querySelector(".sidebar-notice");
         if (notice) notice.textContent = "Secure account access";
         await selectPanel(currentPortal.panels[0]);
@@ -141,12 +138,6 @@
         }
         return;
       }
-    }
-    if (sessionStorage.getItem(DEMO_SESSION_KEY) === portalKey) {
-      const notice = document.querySelector(".sidebar-notice");
-      if (notice) notice.textContent = "Temporary demo preview — no private records or write access";
-      await selectPanel(currentPortal.panels[0]);
-      return;
     }
     renderAuthPanel(portalKey);
   }
@@ -171,7 +162,6 @@
       ${!isAdmin ? '<div id="rseen-register-fields" hidden><div class="form-field"><label for="rseen-fullname">Full name</label><input id="rseen-fullname" name="full_name" maxlength="120" autocomplete="name" placeholder="Enter your full name"></div><div class="form-field"><label for="rseen-level">Academic level</label><select id="rseen-level" name="class_level"><option value="">Select your class</option>'+levelOptions.map(x=>'<option value="'+x+'">'+x+'</option>').join("")+'</select></div><div class="form-field" id="rseen-dept-wrap" hidden><label for="rseen-dept">SSS department</label><select id="rseen-dept" name="department"><option value="">Select department</option><option>Science</option><option>Arts</option><option>Commercial</option></select></div></div>' : ""}
       <button class="btn btn-primary" type="submit">Sign In</button>
       ${!isAdmin ? '<button class="btn btn-secondary" id="rseen-register" type="button">New student? Create an account</button>' : ""}
-      <button class="btn btn-secondary" id="rseen-demo" type="button">Continue with temporary demo code</button>
       <button class="btn btn-secondary" id="rseen-reset" type="button">Forgot password?</button>`;
     const status = document.createElement("p");
     status.setAttribute("role","status");
@@ -196,7 +186,6 @@
           if(profile.error) throw profile.error;
           if(!profile.data) { await supabaseClient.auth.signOut(); throw new Error("This account does not have a RSEEN student profile. Please register as a student."); }
         }
-        sessionStorage.removeItem(DEMO_SESSION_KEY);
         await openPortal(portalKey);
       } catch(error) { status.textContent=error.message||"Sign-in failed. Please check your details."; status.style.color="#b42318"; setBusy(false); }
     };
@@ -239,13 +228,6 @@
       try{const {error}=await supabaseClient.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:window.location.origin});if(error)throw error;status.textContent="If the account exists, a password-reset email has been sent.";status.style.color="green";}
       catch(error){status.textContent=error.message||"Password reset could not be requested.";status.style.color="#b42318";}
       finally{setBusy(false);}
-    };
-    form.querySelector("#rseen-demo").onclick=()=>{
-      const code=document.createElement("input");
-      code.type="password";code.inputMode="numeric";code.maxLength=8;code.placeholder="Enter temporary 8-digit code";code.required=true;
-      const submit=document.createElement("button");submit.type="button";submit.className="btn btn-primary";submit.textContent="Verify demo code";
-      const demoBox=document.createElement("div");demoBox.className="form-field";demoBox.append(code,submit);form.append(demoBox);
-      submit.onclick=()=>{if(code.value.trim()!==TEMP_ACCESS_CODE){status.textContent="Incorrect temporary code.";status.style.color="#b42318";return;}sessionStorage.setItem(DEMO_SESSION_KEY,portalKey);openPortal(portalKey);};
     };
     wrap.append(heading,intro,form,status);
     panelContent.append(wrap);
@@ -1611,15 +1593,6 @@ function addPanelGuidance(panel) {
       else if (panel.id === "announcements") await renderStudentNotificationsPanel();
       else if (["assignments","tests","examinations","learning-centre"].includes(panel.id)) await renderStudentAiContentPanel(panel.id);
       else await renderDataPanel(panel);
-    } else if (sessionStorage.getItem(DEMO_SESSION_KEY) === portalKey) {
-      const section = document.createElement("section");
-      section.className = "demo-panel-notice";
-      const description = document.createElement("p");
-      description.textContent = panel.content || "This panel is included in the RSEEN dashboard.";
-      const note = document.createElement("p");
-      note.textContent = "Temporary demo preview only. Live records and management actions require secure account sign-in; the shared demo code does not grant database permissions.";
-      section.append(description,note);
-      panelContent.append(section);
     } else {
       renderAuthPanel(portalKey);
     }
@@ -1832,7 +1805,6 @@ function addPanelGuidance(panel) {
     });
     const backBtns = document.querySelectorAll('#back-home-btn');
     backBtns.forEach(btn => btn.onclick = () => {
-      sessionStorage.removeItem(DEMO_SESSION_KEY);
       showScreen(homeScreen);
     });
     const logoutButton = document.getElementById('logout-btn');
@@ -1842,7 +1814,6 @@ function addPanelGuidance(panel) {
       try {
         const { error } = await supabaseClient.auth.signOut();
         if (error) throw error;
-        sessionStorage.removeItem(DEMO_SESSION_KEY);
         currentPortal = null;
         userData = null;
         const sidebar = document.getElementById('sidebar');
