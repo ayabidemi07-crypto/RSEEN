@@ -635,7 +635,8 @@ tests:["Check what you have learned","Attempt tests in a quiet place with a stab
 examinations:["Your formal monthly assessment","Read the instructions and time limit before starting. Submit your own work and avoid refreshing during an exam."],
 "learning-centre":["Learn at your own pace","Search resources by class and subject. Study the materials before attempting assessments."],
 "external-exam-preparation":["Prepare for external examinations","Choose an examination, practise by subject and topic, then target areas where your scores are weakest."],
-results:["Understand your academic performance","Track the four category marks, your weighted overall monthly percentage and verified ranking. Open Monthly Marking & Ratings for the full formula."],\n"monthly-marking":["Understand the monthly marking system","Nine subjects produce 36 activities. Complete all activities between the 1st and 20th; your final score uses the approved 15/20/60/5 weights."],
+results:["Understand your academic performance","Track the four category marks, your weighted overall monthly percentage and verified ranking. Open Monthly Marking & Ratings for the full formula."],
+"monthly-marking":["Understand the monthly marking system","Nine subjects produce 36 activities. Complete all activities between the 1st and 20th; your final score uses the approved 15/20/60/5 weights."],
 rewards:["Celebrate your academic progress","Check ranking and eligibility. Share bank details only through the secure platform when requested."],
 scholarships:["Explore scholarship opportunities","Read eligibility rules and deadlines before applying. Submit accurate information and keep your application reference."],
 certificates:["Your verified achievements","Check your name, class and session. Use the certificate verification details when sharing an issued certificate."],
@@ -653,7 +654,8 @@ assignments:["Manage assignments and assessments","Set instructions, marks, sche
 "add-leader":["Welcome a new member of the RSEEN Leadership Council","Add a clear portrait, official position, biography, vision and responsibilities. Preview the profile before publishing."],
 "edit-leader":["Keep the leadership directory accurate","Update appointments, photographs, biographies and videos. Unpublish a profile before removing it when a leader leaves office."],
 courses:["Organise learning materials","Use clear titles, objectives and class/subject tags. Check links and files before publishing."],
-results:["Review results before release","Check missing submissions, marking consistency and the approved 15/20/60/5 weighting. Verify scores before publishing rankings."],\n"assessment-rules":["Protect the approved marking framework","Keep the 15/20/60/5 weighting, nine subjects and 1st–20th monthly period consistent across student activities and result calculations."],
+results:["Review results before release","Check missing submissions, marking consistency and the approved 15/20/60/5 weighting. Verify scores before publishing rankings."],
+"assessment-rules":["Protect the approved marking framework","Keep the 15/20/60/5 weighting, nine subjects and 1st–20th monthly period consistent across student activities and result calculations."],
 rewards:["Manage awards and payouts transparently","Confirm eligibility and payout details securely. Record each approval and payment outcome."],
 scholarships:["Oversee scholarship applications","Publish transparent criteria and deadlines. Review applications consistently and document decisions."],
 certificates:["Issue trustworthy certificates","Verify student identity, approved results and eligibility before issuing a unique certificate."],
@@ -1339,7 +1341,8 @@ function addPanelGuidance(panel) {
           card.append(actions,status);panelContent.append(card);
         });
       } else if (panel.id === "results") {
-        await renderAdminResultsPanel();\n      } else if (panel.id === "add-leader") {
+        await renderAdminResultsPanel();
+      } else if (panel.id === "add-leader") {
         await renderLeadershipAdmin("add");
       } else if (panel.id === "edit-leader") {
         await renderLeadershipAdmin("edit");
