@@ -1198,6 +1198,46 @@ function addPanelGuidance(panel) {
     panelContent.append(section);
   }
 
+  async function renderAdminActivitiesPanel(kind) {
+    panelContent.innerHTML="<p>Loading activity setup…</p>";
+    const [sessions,offerings]=await Promise.all([
+      supabaseClient.from("monthly_sessions").select("id,title").order("starts_on",{ascending:false}).limit(24),
+      supabaseClient.from("subject_offerings").select("id,class_level,department,subjects(name)").eq("is_active",true).limit(1000)
+    ]);
+    if(sessions.error||offerings.error){renderMessage("Activity setup could not load: "+(sessions.error?.message||offerings.error?.message));return;}
+    panelContent.innerHTML="";
+    const heading=document.createElement("h3");heading.textContent="Create and publish "+kind+" activities";panelContent.append(heading);
+    const note=document.createElement("p");note.textContent="Create one "+kind+" for each of the nine selected subject offerings in a student's class. Publishing makes the activity visible to eligible students.";panelContent.append(note);
+    const form=document.createElement("form");form.className="auth-form";
+    const field=(label,type,required=true)=>{const wrap=document.createElement("label");wrap.className="form-field";wrap.textContent=label;const input=document.createElement(type==="textarea"?"textarea":"input");if(type!=="textarea")input.type=type;input.required=required;wrap.append(input);form.append(wrap);return input;};
+    const sessionSelect=field("Monthly session","select");sessions.data.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.title;sessionSelect.append(o);});
+    const offeringSelect=field("Class and subject offering","select");offerings.data.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.class_level+(x.department?" · "+x.department:"")+" · "+(x.subjects?.name||"Subject");offeringSelect.append(o);});
+    const titleInput=field("Activity title","text");titleInput.maxLength=180;titleInput.placeholder="e.g. Monthly "+kind;
+    const instructions=field("Instructions / task / course content","textarea");instructions.rows=5;instructions.required=false;
+    const max=field("Maximum marks","number");max.min="1";max.max="1000";max.value="100";
+    const duration=field("Time limit in minutes (optional)","number",false);duration.min="1";
+    const available=field("Available from (optional)","datetime-local",false);
+    const due=field("Deadline (optional)","datetime-local",false);
+    const publishedWrap=document.createElement("label");publishedWrap.className="form-field";const published=document.createElement("input");published.type="checkbox";publishedWrap.append(published,document.createTextNode(" Publish immediately"));form.append(publishedWrap);
+    const save=document.createElement("button");save.type="submit";save.className="btn btn-primary";save.textContent="Save activity";const status=document.createElement("p");status.setAttribute("role","status");form.append(save,status);panelContent.append(form);
+    form.onsubmit=async event=>{event.preventDefault();const maxValue=Number(max.value);if(!Number.isFinite(maxValue)||maxValue<=0){status.textContent="Enter a valid maximum mark.";return;}save.disabled=true;status.textContent="Saving activity…";
+      const payload={session_id:sessionSelect.value,subject_offering_id:offeringSelect.value,activity_type:kind,title:titleInput.value.trim(),instructions:instructions.value.trim()||null,max_score:maxValue,duration_minutes:duration.value?Number(duration.value):null,available_from:available.value?new Date(available.value).toISOString():null,due_at:due.value?new Date(due.value).toISOString():null,is_published:published.checked};
+      const result=await supabaseClient.from("academic_activities").insert(payload);
+      if(result.error){status.textContent="Activity not saved: "+result.error.message;save.disabled=false;}else{status.textContent="Activity saved successfully.";form.reset();max.value="100";await loadList();save.disabled=false;}
+    };
+    const listHeading=document.createElement("h3");listHeading.textContent="Activities already created";panelContent.append(listHeading);
+    const list=document.createElement("div");list.className="admin-results-queue";panelContent.append(list);
+    async function loadList(){
+      list.innerHTML="<p>Loading activities…</p>";
+      const rows=await supabaseClient.from("academic_activities").select("id,title,is_published,max_score,subject_offering_id,subject_offerings(class_level,department,subjects(name))").eq("session_id",sessionSelect.value).eq("activity_type",kind).order("created_at",{ascending:false}).limit(200);
+      if(rows.error){list.textContent="Could not load activities: "+rows.error.message;return;}
+      list.innerHTML="";
+      if(!rows.data?.length){list.textContent="No "+kind+" activities have been created for this session yet.";return;}
+      rows.data.forEach(row=>{const card=document.createElement("article");card.className="admin-record-card";const name=document.createElement("strong");name.textContent=row.title;const meta=document.createElement("p");meta.textContent=(row.subject_offerings?.class_level||"Class")+" · "+(row.subject_offerings?.subjects?.name||"Subject")+" · Max "+row.max_score+" · "+(row.is_published?"Published":"Draft");const toggle=document.createElement("button");toggle.type="button";toggle.className="btn btn-secondary";toggle.textContent=row.is_published?"Unpublish":"Publish";toggle.onclick=async()=>{toggle.disabled=true;const update=await supabaseClient.from("academic_activities").update({is_published:!row.is_published}).eq("id",row.id);if(update.error){meta.textContent="Update failed: "+update.error.message;toggle.disabled=false;}else await loadList();};card.append(name,meta,toggle);list.append(card);});
+    }
+    sessionSelect.onchange=loadList;await loadList();
+  }
+
   async function renderAdminResultsPanel() {
     panelContent.innerHTML="<p>Loading monthly sessions and submitted work…</p>";
     const sessions=await supabaseClient.from("monthly_sessions").select("id,title,starts_on,ends_on,status").order("starts_on",{ascending:false}).limit(24);
@@ -1304,7 +1344,7 @@ function addPanelGuidance(panel) {
         await renderManualQuestionBankPanel();
       } else if (["assignments","tests","examinations"].includes(panel.id)) {
         const typeByPanel={assignments:"assignment",tests:"test",examinations:"examination"};
-        await renderManualQuestionBankPanel(typeByPanel[panel.id]);
+        await renderAdminActivitiesPanel(typeByPanel[panel.id]);
       } else if (panel.id === "students") {
         await renderAdminStudents();
       } else {
