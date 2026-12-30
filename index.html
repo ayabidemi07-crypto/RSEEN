@@ -41,42 +41,14 @@
 <div class="auth-container">
 <header class="auth-header">
 <h2 class="auth-title">Student Portal Sign In</h2>
-<p class="auth-subtitle">Sign in with your registered email and password, or create a new student account.</p>
+<p class="auth-subtitle">Sign in or create your student account securely with Google.</p>
 </header>
-<div class="auth-tabs" role="tablist" aria-label="Authentication mode">
-<button id="auth-tab-signin" class="auth-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="student-signin-form">Sign In</button>
-<button id="auth-tab-signup" class="auth-tab" type="button" role="tab" aria-selected="false" aria-controls="student-signup-form">Sign Up</button>
-</div>
 <div id="auth-status" class="auth-status" role="status" aria-live="polite" hidden></div>
-<form id="student-signin-form" class="auth-form" novalidate>
-<div class="form-field">
-<label for="signin-email">Email address</label>
-<input id="signin-email" name="email" type="email" autocomplete="email" required>
-</div>
-<div class="form-field">
-<label for="signin-password">Password</label>
-<input id="signin-password" name="password" type="password" autocomplete="current-password" required>
-</div>
-<button id="signin-submit-btn" class="btn btn-primary" type="submit">Sign In</button>
-<p id="signin-error" class="form-error" role="alert" hidden></p>
-</form>
-<form id="student-signup-form" class="auth-form" novalidate hidden>
-<div class="form-field">
-<label for="signup-fullname">Full name</label>
-<input id="signup-fullname" name="full_name" type="text" autocomplete="name" required>
-</div>
-<div class="form-field">
-<label for="signup-email">Email address</label>
-<input id="signup-email" name="email" type="email" autocomplete="email" required>
-</div>
-<div class="form-field">
-<label for="signup-password">Password</label>
-<input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="6" required>
-</div>
-<button id="signup-submit-btn" class="btn btn-primary" type="submit">Create Account</button>
-<p id="signup-error" class="form-error" role="alert" hidden></p>
-<p class="auth-hint">If Supabase does not return an active session after sign-up, your account requires email verification. Check your inbox and confirm your email address before signing in.</p>
-</form>
+<button id="student-google-btn" class="btn btn-google" type="button">
+<span class="google-icon" aria-hidden="true">G</span>
+<span>Continue with Google</span>
+</button>
+<p id="student-google-error" class="form-error" role="alert" hidden></p>
 <button id="student-auth-back-btn" class="btn btn-ghost" type="button">← Back to Home</button>
 </div>
 </section>
@@ -86,7 +58,7 @@
 <div class="auth-container">
 <header class="auth-header">
 <h2 class="auth-title">Administrator Portal</h2>
-<p class="auth-subtitle">Administrators must sign in with Google. Access is granted only after approval by the RSEEN admin verification service.</p>
+<p class="auth-subtitle">Administrators sign in with their approved Google account. Only authorised administrators can enter the admin dashboard.</p>
 </header>
 <div id="admin-auth-status" class="auth-status" role="status" aria-live="polite" hidden></div>
 <button id="admin-google-btn" class="btn btn-google" type="button">
