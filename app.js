@@ -1008,7 +1008,7 @@ function addPanelGuidance(panel) {
     if (!root) return;
     root.innerHTML = '<p class="leadership-loading">Loading the RSEEN Leadership Council…</p>';
     const result = await supabaseClient.from("leadership_profiles")
-      .select("id,full_name,position_title,biography,education_background,vision,responsibilities,student_message,achievements,photo_url,intro_video_url,lesson_video_url,social_links,appointed_on,display_order,is_featured")
+      .select("id,full_name,position_title,biography,education_background,vision,responsibilities,student_message,achievements,photo_url,second_photo_url,intro_video_url,lesson_video_url,social_links,appointed_on,display_order,is_featured")
       .eq("is_published", true).order("is_featured", {ascending:false}).order("display_order").order("full_name");
     root.innerHTML = "";
     if (result.error) {
@@ -1027,8 +1027,7 @@ function addPanelGuidance(panel) {
     const makeCard=(leader,isFeatured)=>{
       const card=document.createElement("article");card.className="leadership-card"+(isFeatured?" leadership-card-featured":"");
       const portrait=document.createElement("div");portrait.className="leadership-card-portrait";
-      if(leader.photo_url){const img=document.createElement("img");img.src=leader.photo_url;img.alt="Portrait of "+leader.full_name;img.loading="lazy";portrait.append(img);}
-      else{const fallback=document.createElement("span");fallback.className="leadership-photo-placeholder";fallback.textContent="♙";portrait.append(fallback);}
+      const photos=[leader.photo_url,leader.second_photo_url].filter(Boolean);if(photos.length){photos.forEach((url,index)=>{const img=document.createElement("img");img.src=url;img.alt="Portrait "+(index+1)+" of "+leader.full_name;img.loading="lazy";portrait.append(img);});}else{const fallback=document.createElement("span");fallback.className="leadership-photo-placeholder";fallback.textContent="♙";portrait.append(fallback);}
       if(isFeatured){const ribbon=document.createElement("span");ribbon.className="leadership-featured-ribbon";ribbon.textContent=/founder/i.test(leader.position_title||"")?"FOUNDER":"FEATURED LEADER";portrait.append(ribbon);}
       const body=document.createElement("div");body.className="leadership-card-body";
       const name=document.createElement("h3");name.textContent=leader.full_name;
@@ -1054,7 +1053,7 @@ function addPanelGuidance(panel) {
     const dialog=document.createElement("section");dialog.className="leadership-dialog";dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-label",leader.full_name+" profile");
     const close=document.createElement("button");close.type="button";close.className="leadership-dialog-close";close.textContent="×";close.setAttribute("aria-label","Close profile");close.onclick=()=>overlay.remove();
     const hero=document.createElement("div");hero.className="leadership-dialog-hero";
-    if(leader.photo_url){const img=document.createElement("img");img.src=leader.photo_url;img.alt="Portrait of "+leader.full_name;hero.append(img);}
+    const photos=[leader.photo_url,leader.second_photo_url].filter(Boolean);photos.forEach((url,index)=>{const img=document.createElement("img");img.src=url;img.alt="Portrait "+(index+1)+" of "+leader.full_name;hero.append(img);});
     const identity=document.createElement("div");identity.className="leadership-dialog-identity";
     const name=document.createElement("h2");name.textContent=leader.full_name;
     const role=document.createElement("p");role.textContent=leader.position_title;identity.append(name,role);hero.append(identity);
@@ -1063,7 +1062,7 @@ function addPanelGuidance(panel) {
     const content=document.createElement("div");content.className="leadership-dialog-content";
     fields.forEach(([label,value])=>{if(!value)return;const section=document.createElement("section");const h=document.createElement("h3");h.textContent=label;const p=document.createElement("p");p.textContent=value;section.append(h,p);content.append(section);});
     if(leader.appointed_on){const p=document.createElement("p");p.className="leadership-appointed";p.textContent="Appointed: "+new Date(leader.appointed_on+"T00:00:00").toLocaleDateString();content.append(p);}
-    [leader.intro_video_url,leader.lesson_video_url].forEach((url,index)=>{if(!url)return;const section=document.createElement("section");const h=document.createElement("h3");h.textContent=index===0?"Leader introduction":"Leadership lesson / video";const video=document.createElement("video");video.controls=true;video.preload="metadata";video.src=url;video.className="leadership-profile-video";section.append(h,video);content.append(section);});
+    const videoUrl=leader.intro_video_url||leader.lesson_video_url;if(videoUrl){const section=document.createElement("section");const h=document.createElement("h3");h.textContent="Leadership video";const video=document.createElement("video");video.controls=true;video.preload="metadata";video.src=videoUrl;video.className="leadership-profile-video";section.append(h,video);content.append(section);}
     const links=leader.social_links||{};Object.entries(links).forEach(([label,url])=>{if(typeof url!=="string"||!/^https?:\/\//i.test(url))return;const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=label;content.append(a);});
     dialog.append(content);overlay.append(dialog);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});document.body.append(overlay);close.focus();
   }
@@ -1096,13 +1095,9 @@ function addPanelGuidance(panel) {
       });
     };
     const fields=[
-      ["full_name","Full name","text",true],["position_title","Official position / title","text",true],
-      ["biography","Biography","textarea"],["education_background","Education & background","textarea"],
-      ["vision","Vision & leadership philosophy","textarea"],["responsibilities","Responsibilities","textarea"],
-      ["student_message","Message to RSEEN students","textarea"],["achievements","Achievements & contributions","textarea"],
-      ["photo_url","Portrait image URL (or upload below)","url"],["intro_video_url","Introduction video URL (or upload below)","url"],
-      ["lesson_video_url","Lesson / other video URL (or upload below)","url"],["appointed_on","Appointment date","date"],
-      ["display_order","Display order (lower number appears first)","number"],["social_links","Social/contact links (JSON)","textarea"]
+      ["full_name","Leader full name","text",true],["position_title","Leadership position / title","text",true],
+      ["biography","Short biography","textarea"],["vision","Vision for RSEEN","textarea"],
+      ["responsibilities","Main responsibilities","textarea"],["student_message","Message to students (optional)","textarea"]
     ];
     function buildForm(leader=null){
       editing=leader;
@@ -1116,6 +1111,10 @@ function addPanelGuidance(panel) {
         input.name=key;input.value=key==="social_links"?JSON.stringify(leader?.[key]||{},null,2):safeText(leader?.[key]);if(required)input.required=true;
         wrap.append(input);form.append(wrap);
       });
+      const mediaHeading=document.createElement("h4");mediaHeading.textContent="Leader photos (maximum 2)";form.append(mediaHeading);
+      const photoInputs=[];[1,2].forEach((number)=>{const wrap=document.createElement("label");wrap.className="leadership-form-field";wrap.textContent="Photo "+number+(number===1?" (main photo)":" (optional second photo)");const input=document.createElement("input");input.type="file";input.name=number===1?"photo_file":"second_photo_file";input.accept="image/jpeg,image/png,image/webp,image/gif";input.addEventListener("change",()=>{if(input.files?.[0]&&input.files[0].size>10*1024*1024){status.textContent="Each photo must be 10 MB or smaller.";input.value="";}});wrap.append(input);form.append(wrap);photoInputs.push(input);});
+      const videoHeading=document.createElement("h4");videoHeading.textContent="Leader video (maximum 1)";form.append(videoHeading);
+      const videoWrap=document.createElement("label");videoWrap.className="leadership-form-field";videoWrap.textContent="Upload one introduction / leadership video";const videoInput=document.createElement("input");videoInput.type="file";videoInput.name="intro_video_file";videoInput.accept="video/mp4,video/webm,video/quicktime";videoInput.addEventListener("change",()=>{if(videoInput.files?.[0]&&videoInput.files[0].size>50*1024*1024){status.textContent="The video must be 50 MB or smaller.";videoInput.value="";}});videoWrap.append(videoInput);form.append(videoWrap);
       const featuredLabel=document.createElement("label");featuredLabel.className="leadership-check-field";
       const featured=document.createElement("input");featured.type="checkbox";featured.name="is_featured";featured.checked=!!leader?.is_featured;featuredLabel.append(featured,document.createTextNode(" Feature this leader (special large profile at the top)"));form.append(featuredLabel);
       const publishedLabel=document.createElement("label");publishedLabel.className="leadership-check-field";
@@ -1130,17 +1129,17 @@ function addPanelGuidance(panel) {
       event.preventDefault();const save=form.querySelector('button[type="submit"]');save.disabled=true;status.textContent="Saving leader profile…";
       try{
         const payload={};
-        fields.forEach(([key,,type])=>{const input=form.elements.namedItem(key);let value=input.value.trim();if(key==="display_order")value=value===""?100:Number(value);if(key==="social_links"){value=value?JSON.parse(value):{};if(!value||typeof value!=="object"||Array.isArray(value))throw new Error("Social/contact links must be a JSON object.");}if(value==="")value=null;payload[key]=value;});
+        fields.forEach(([key])=>{const input=form.elements.namedItem(key);let value=input.value.trim();if(value==="")value=null;payload[key]=value;});
         payload.is_featured=form.elements.namedItem("is_featured").checked;payload.is_published=form.elements.namedItem("is_published").checked;
         const session=(await supabaseClient.auth.getSession()).data.session;if(!session?.user)throw new Error("Please sign in again as an administrator.");
         const uploadFile=async(inputName,kind)=>{
-          const file=form.elements.namedItem(inputName).files?.[0];if(!file)return null;
+          const file=form.elements.namedItem(inputName)?.files?.[0];if(!file)return null;
           const path=kind+"/"+Date.now()+"-"+Math.random().toString(36).slice(2)+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
           const upload=await supabaseClient.storage.from("rseen-leadership").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});if(upload.error)throw upload.error;
           return supabaseClient.storage.from("rseen-leadership").getPublicUrl(path).data.publicUrl;
         };
-        const [photo,intro,lesson]=await Promise.all([uploadFile("photo_file","portraits"),uploadFile("intro_video_file","introductions"),uploadFile("lesson_video_file","videos")]);
-        if(photo)payload.photo_url=photo;if(intro)payload.intro_video_url=intro;if(lesson)payload.lesson_video_url=lesson;
+        const [photo,secondPhoto,intro]=await Promise.all([uploadFile("photo_file","portraits"),uploadFile("second_photo_file","portraits"),uploadFile("intro_video_file","videos")]);
+        if(photo)payload.photo_url=photo;if(secondPhoto)payload.second_photo_url=secondPhoto;if(intro)payload.intro_video_url=intro;
         payload.updated_by=session.user.id;payload.updated_at=new Date().toISOString();
         let result;
         if(editing){result=await supabaseClient.from("leadership_profiles").update(payload).eq("id",editing.id);}
