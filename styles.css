@@ -2313,3 +2313,21 @@ a{color:#087b50}
  .leadership-motto{font-size:.83rem}
  .leadership-footer{padding:18px}
 }
+
+
+/* Welcome page: make the second hero action green with white lettering */
+.graduation-hero .graduation-hero-actions .hero-watch-btn{
+ background:#087a45!important;
+ background-color:#087a45!important;
+ color:#fff!important;
+ -webkit-text-fill-color:#fff!important;
+ border:1px solid #087a45!important;
+ box-shadow:0 4px 0 #075b39!important;
+}
+.graduation-hero .graduation-hero-actions .hero-watch-btn:hover,
+.graduation-hero .graduation-hero-actions .hero-watch-btn:focus-visible{
+ background:#075b39!important;
+ background-color:#075b39!important;
+ color:#fff!important;
+ -webkit-text-fill-color:#fff!important;
+}
