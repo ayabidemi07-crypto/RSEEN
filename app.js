@@ -260,7 +260,13 @@
   function init() {
     if (footerYear) footerYear.textContent = new Date().getFullYear();
 
-    document.getElementById('student-portal-btn').onclick = () => showScreen(studentAuthScreen);
+    // Temporary public student preview: bypass Google login and open the student dashboard.
+    document.getElementById('student-portal-btn').onclick = () => {
+      window.localStorage.removeItem('rseen_login_portal');
+      userData = null;
+      openPortal('student');
+    };
+    // Keep administrator access protected by Google sign-in.
     document.getElementById('admin-portal-btn').onclick = () => showScreen(adminAuthScreen);
     document.getElementById('student-auth-back-btn').onclick = () => showScreen(homeScreen);
     document.getElementById('admin-auth-back-btn').onclick = () => showScreen(homeScreen);
