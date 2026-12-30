@@ -40,6 +40,8 @@
         { id: "tests", label: "Tests", title: "Tests", content: "Generate, review and publish class tests for students." },
         { id: "examinations", label: "Examinations", title: "Examinations", content: "Generate, review and publish examinations for students." },
         { id: "question-bank", label: "Manual Question Bank", title: "Manual Question Bank", content: "Create, review, approve and manage administrator-written questions for student assessments." },
+        { id: "add-leader", label: "Add Leader", title: "Add a RSEEN Leader", content: "Create and publish an official leadership profile." },
+        { id: "edit-leader", label: "Edit Leader", title: "Edit RSEEN Leaders", content: "Update, publish, archive or remove leadership profiles and media." },
 
         { id: "courses", label: "Courses & Learning Resources", title: "Courses & Learning Resources", content: "Manage course content, study materials and learning resources." },
         { id: "results", label: "Results & Rankings", title: "Results & Rankings", content: "Review scores, approve results, calculate rankings and recognise champions." },
@@ -646,6 +648,8 @@ students:["Manage student records responsibly","Verify identity and class placem
 levels:["Configure levels and subjects","Maintain JSS1–JSS3, SSS1–SSS3, SSS departments and subject offerings. Check class and session before publishing."],
 assignments:["Manage assignments and assessments","Set instructions, marks, schedules, durations and grading rules. Test the student experience before release."],
 "question-bank":["Maintain a reliable question bank","Tag questions by class, subject, topic, difficulty and session. Review accuracy and answer keys before approval."],
+"add-leader":["Welcome a new member of the RSEEN Leadership Council","Add a clear portrait, official position, biography, vision and responsibilities. Preview the profile before publishing."],
+"edit-leader":["Keep the leadership directory accurate","Update appointments, photographs, biographies and videos. Unpublish a profile before removing it when a leader leaves office."],
 courses:["Organise learning materials","Use clear titles, objectives and class/subject tags. Check links and files before publishing."],
 results:["Review results before release","Check missing submissions, marking consistency and the approved 15/20/60/5 weighting."],
 rewards:["Manage awards and payouts transparently","Confirm eligibility and payout details securely. Record each approval and payment outcome."],
@@ -995,6 +999,160 @@ function addPanelGuidance(panel) {
     }
   }
 
+
+  function safeText(value) { return value == null ? "" : String(value); }
+
+  async function renderLeadershipCouncil() {
+    const root = document.getElementById("leadership-public-content");
+    if (!root) return;
+    root.innerHTML = '<p class="leadership-loading">Loading the RSEEN Leadership Council…</p>';
+    const result = await supabaseClient.from("leadership_profiles")
+      .select("id,full_name,position_title,biography,education_background,vision,responsibilities,student_message,achievements,photo_url,intro_video_url,lesson_video_url,social_links,appointed_on,display_order,is_featured")
+      .eq("is_published", true).order("is_featured", {ascending:false}).order("display_order").order("full_name");
+    root.innerHTML = "";
+    if (result.error) {
+      const note=document.createElement("p");note.className="leadership-loading";note.textContent="Leadership profiles are being prepared. Please check again soon.";root.append(note);return;
+    }
+    const leaders=result.data||[];
+    if (!leaders.length) {
+      const empty=document.createElement("div");empty.className="leadership-empty";
+      const icon=document.createElement("span");icon.textContent="♛";
+      const title=document.createElement("h3");title.textContent="Meet the RSEEN Leadership Team";
+      const message=document.createElement("p");message.textContent="Official leadership profiles will appear here when they are published by the administrator.";
+      empty.append(icon,title,message);root.append(empty);return;
+    }
+    const featured=leaders.filter(x=>x.is_featured);
+    const others=leaders.filter(x=>!x.is_featured);
+    const makeCard=(leader,isFeatured)=>{
+      const card=document.createElement("article");card.className="leadership-card"+(isFeatured?" leadership-card-featured":"");
+      const portrait=document.createElement("div");portrait.className="leadership-card-portrait";
+      if(leader.photo_url){const img=document.createElement("img");img.src=leader.photo_url;img.alt="Portrait of "+leader.full_name;img.loading="lazy";portrait.append(img);}
+      else{const fallback=document.createElement("span");fallback.className="leadership-photo-placeholder";fallback.textContent="♙";portrait.append(fallback);}
+      if(isFeatured){const ribbon=document.createElement("span");ribbon.className="leadership-featured-ribbon";ribbon.textContent="FOUNDER / FEATURED LEADER";portrait.append(ribbon);}
+      const body=document.createElement("div");body.className="leadership-card-body";
+      const name=document.createElement("h3");name.textContent=leader.full_name;
+      const role=document.createElement("p");role.className="leadership-card-role";role.textContent=leader.position_title;
+      const bio=document.createElement("p");bio.className="leadership-card-bio";bio.textContent=leader.biography||"A dedicated member of the RSEEN leadership team.";
+      const button=document.createElement("button");button.type="button";button.className="leadership-view-btn";button.textContent="View full profile →";
+      button.onclick=()=>openLeadershipProfile(leader);
+      body.append(name,role,bio,button);card.append(portrait,body);return card;
+    };
+    if(featured.length){
+      const featureWrap=document.createElement("div");featureWrap.className="leadership-featured-wrap";
+      featured.forEach(leader=>featureWrap.append(makeCard(leader,true)));root.append(featureWrap);
+    }
+    if(others.length){
+      const grid=document.createElement("div");grid.className="leadership-card-grid";
+      others.forEach(leader=>grid.append(makeCard(leader,false)));root.append(grid);
+    }
+  }
+
+  function openLeadershipProfile(leader) {
+    const existing=document.getElementById("leadership-profile-dialog");if(existing)existing.remove();
+    const overlay=document.createElement("div");overlay.id="leadership-profile-dialog";overlay.className="leadership-dialog-backdrop";
+    const dialog=document.createElement("section");dialog.className="leadership-dialog";dialog.setAttribute("role","dialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-label",leader.full_name+" profile");
+    const close=document.createElement("button");close.type="button";close.className="leadership-dialog-close";close.textContent="×";close.setAttribute("aria-label","Close profile");close.onclick=()=>overlay.remove();
+    const hero=document.createElement("div");hero.className="leadership-dialog-hero";
+    if(leader.photo_url){const img=document.createElement("img");img.src=leader.photo_url;img.alt="Portrait of "+leader.full_name;hero.append(img);}
+    const identity=document.createElement("div");identity.className="leadership-dialog-identity";
+    const name=document.createElement("h2");name.textContent=leader.full_name;
+    const role=document.createElement("p");role.textContent=leader.position_title;identity.append(name,role);hero.append(identity);
+    dialog.append(close,hero);
+    const fields=[["Biography",leader.biography],["Education & Background",leader.education_background],["Vision & Leadership Philosophy",leader.vision],["Responsibilities",leader.responsibilities],["Message to RSEEN Students",leader.student_message],["Achievements & Contributions",leader.achievements]];
+    const content=document.createElement("div");content.className="leadership-dialog-content";
+    fields.forEach(([label,value])=>{if(!value)return;const section=document.createElement("section");const h=document.createElement("h3");h.textContent=label;const p=document.createElement("p");p.textContent=value;section.append(h,p);content.append(section);});
+    if(leader.appointed_on){const p=document.createElement("p");p.className="leadership-appointed";p.textContent="Appointed: "+new Date(leader.appointed_on+"T00:00:00").toLocaleDateString();content.append(p);}
+    [leader.intro_video_url,leader.lesson_video_url].forEach((url,index)=>{if(!url)return;const section=document.createElement("section");const h=document.createElement("h3");h.textContent=index===0?"Leader introduction":"Leadership lesson / video";const video=document.createElement("video");video.controls=true;video.preload="metadata";video.src=url;video.className="leadership-profile-video";section.append(h,video);content.append(section);});
+    const links=leader.social_links||{};Object.entries(links).forEach(([label,url])=>{if(typeof url!=="string"||!/^https?:\/\//i.test(url))return;const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=label;content.append(a);});
+    dialog.append(content);overlay.append(dialog);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});document.body.append(overlay);close.focus();
+  }
+
+  async function renderLeadershipAdmin(mode) {
+    panelContent.innerHTML="";
+    const intro=document.createElement("p");intro.className="leadership-admin-intro";
+    intro.textContent=mode==="add"?"Create an official profile for a selected RSEEN leader. You can save it privately and publish it when ready.":"Select a leader to edit their details, update media, change publication status or remove the profile.";
+    panelContent.append(intro);
+    const status=document.createElement("p");status.className="leadership-admin-status";status.setAttribute("role","status");panelContent.append(status);
+    const list=document.createElement("div");list.className="leadership-admin-list";panelContent.append(list);
+    const form=document.createElement("form");form.className="leadership-admin-form";form.hidden=true;panelContent.append(form);
+    let editing=null;
+    const loadList=async()=>{
+      list.textContent="Loading leadership profiles…";
+      const response=await supabaseClient.from("leadership_profiles").select("*").order("display_order").order("full_name");
+      if(response.error){list.textContent="Could not load leaders: "+response.error.message;return;}
+      list.innerHTML="";
+      if(!response.data?.length){const p=document.createElement("p");p.textContent="No leaders have been added yet.";list.append(p);}
+      (response.data||[]).forEach(leader=>{
+        const card=document.createElement("article");card.className="leadership-admin-card";
+        const title=document.createElement("strong");title.textContent=leader.full_name;
+        const meta=document.createElement("p");meta.textContent=leader.position_title+" · "+(leader.is_published?"Published":"Draft");
+        const actions=document.createElement("div");actions.className="leadership-admin-actions";
+        const edit=document.createElement("button");edit.type="button";edit.className="btn btn-secondary";edit.textContent="Edit";edit.onclick=()=>buildForm(leader);
+        const publish=document.createElement("button");publish.type="button";publish.className="btn btn-secondary";publish.textContent=leader.is_published?"Unpublish":"Publish";
+        publish.onclick=async()=>{publish.disabled=true;const update=await supabaseClient.from("leadership_profiles").update({is_published:!leader.is_published,updated_at:new Date().toISOString()}).eq("id",leader.id);if(update.error){status.textContent="Could not update publication: "+update.error.message;publish.disabled=false;}else{status.textContent="Publication status updated.";await loadList();await renderLeadershipCouncil();}};
+        const remove=document.createElement("button");remove.type="button";remove.className="btn btn-secondary";remove.textContent="Delete";remove.onclick=async()=>{if(!window.confirm("Delete the profile for "+leader.full_name+"? This cannot be undone."))return;remove.disabled=true;const del=await supabaseClient.from("leadership_profiles").delete().eq("id",leader.id);if(del.error){status.textContent="Could not delete profile: "+del.error.message;remove.disabled=false;}else{status.textContent="Leader profile deleted.";await loadList();await renderLeadershipCouncil();}};
+        actions.append(edit,publish,remove);card.append(title,meta,actions);list.append(card);
+      });
+    };
+    const fields=[
+      ["full_name","Full name","text",true],["position_title","Official position / title","text",true],
+      ["biography","Biography","textarea"],["education_background","Education & background","textarea"],
+      ["vision","Vision & leadership philosophy","textarea"],["responsibilities","Responsibilities","textarea"],
+      ["student_message","Message to RSEEN students","textarea"],["achievements","Achievements & contributions","textarea"],
+      ["photo_url","Portrait image URL (or upload below)","url"],["intro_video_url","Introduction video URL (or upload below)","url"],
+      ["lesson_video_url","Lesson / other video URL (or upload below)","url"],["appointed_on","Appointment date","date"],
+      ["display_order","Display order (lower number appears first)","number"],["social_links","Social/contact links (JSON)","textarea"]
+    ];
+    function buildForm(leader=null){
+      editing=leader;
+      form.innerHTML="";
+      const heading=document.createElement("h3");heading.textContent=leader?"Edit leader profile":"New leader profile";form.append(heading);
+      fields.forEach(([key,label,type,required])=>{
+        const wrap=document.createElement("label");wrap.className="leadership-form-field";wrap.textContent=label;
+        let input;
+        if(type==="textarea"){input=document.createElement("textarea");input.rows=3;}
+        else{input=document.createElement("input");input.type=type;}
+        input.name=key;input.value=key==="social_links"?JSON.stringify(leader?.[key]||{},null,2):safeText(leader?.[key]);if(required)input.required=true;
+        wrap.append(input);form.append(wrap);
+      });
+      const featuredLabel=document.createElement("label");featuredLabel.className="leadership-check-field";
+      const featured=document.createElement("input");featured.type="checkbox";featured.name="is_featured";featured.checked=!!leader?.is_featured;featuredLabel.append(featured,document.createTextNode(" Feature this leader (special large profile at the top)"));form.append(featuredLabel);
+      const publishedLabel=document.createElement("label");publishedLabel.className="leadership-check-field";
+      const published=document.createElement("input");published.type="checkbox";published.name="is_published";published.checked=!!leader?.is_published;publishedLabel.append(published,document.createTextNode(" Publish this profile publicly"));form.append(publishedLabel);
+      [["photo_file","Upload portrait image","image/*"],["intro_video_file","Upload introduction video","video/*"],["lesson_video_file","Upload lesson / other video","video/*"]].forEach(([name,label,accept])=>{const wrap=document.createElement("label");wrap.className="leadership-form-field";wrap.textContent=label;const input=document.createElement("input");input.type="file";input.name=name;input.accept=accept;wrap.append(input);form.append(wrap);});
+      const actions=document.createElement("div");actions.className="leadership-admin-actions";
+      const save=document.createElement("button");save.type="submit";save.className="btn btn-primary";save.textContent=leader?"Save changes":"Add leader";
+      const cancel=document.createElement("button");cancel.type="button";cancel.className="btn btn-secondary";cancel.textContent="Cancel";cancel.onclick=()=>{form.hidden=true;editing=null;};
+      actions.append(save,cancel);form.append(actions);form.hidden=false;form.scrollIntoView({behavior:"smooth",block:"start"});
+    }
+    form.onsubmit=async event=>{
+      event.preventDefault();const save=form.querySelector('button[type="submit"]');save.disabled=true;status.textContent="Saving leader profile…";
+      try{
+        const payload={};
+        fields.forEach(([key,,type])=>{const input=form.elements.namedItem(key);let value=input.value.trim();if(key==="display_order")value=value===""?100:Number(value);if(key==="social_links"){value=value?JSON.parse(value):{};if(!value||typeof value!=="object"||Array.isArray(value))throw new Error("Social/contact links must be a JSON object.");}if(value==="")value=null;payload[key]=value;});
+        payload.is_featured=form.elements.namedItem("is_featured").checked;payload.is_published=form.elements.namedItem("is_published").checked;
+        const session=(await supabaseClient.auth.getSession()).data.session;if(!session?.user)throw new Error("Please sign in again as an administrator.");
+        const uploadFile=async(inputName,kind)=>{
+          const file=form.elements.namedItem(inputName).files?.[0];if(!file)return null;
+          const path=kind+"/"+Date.now()+"-"+Math.random().toString(36).slice(2)+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+          const upload=await supabaseClient.storage.from("rseen-leadership").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});if(upload.error)throw upload.error;
+          return supabaseClient.storage.from("rseen-leadership").getPublicUrl(path).data.publicUrl;
+        };
+        const [photo,intro,lesson]=await Promise.all([uploadFile("photo_file","portraits"),uploadFile("intro_video_file","introductions"),uploadFile("lesson_video_file","videos")]);
+        if(photo)payload.photo_url=photo;if(intro)payload.intro_video_url=intro;if(lesson)payload.lesson_video_url=lesson;
+        payload.updated_by=session.user.id;payload.updated_at=new Date().toISOString();
+        let result;
+        if(editing){result=await supabaseClient.from("leadership_profiles").update(payload).eq("id",editing.id);}
+        else{payload.created_by=session.user.id;result=await supabaseClient.from("leadership_profiles").insert(payload);}
+        if(result.error)throw result.error;
+        status.textContent=editing?"Leader profile updated.":"Leader profile added.";
+        form.hidden=true;editing=null;await loadList();await renderLeadershipCouncil();
+      }catch(error){status.textContent="Could not save: "+(error.message||"Please try again.");}
+      finally{save.disabled=false;}
+    };
+    if(mode==="add")buildForm();else await loadList();
+  }
+
   async function selectPanel(panel) {
     if (panelTitle) panelTitle.textContent = panel.title;
     if (!panelContent) return;
@@ -1041,7 +1199,7 @@ function addPanelGuidance(panel) {
           });
           card.append(actions,status);panelContent.append(card);
         });
-      } else if (panel.id === "question-bank") {
+      } else if (panel.id === "add-leader") {\n        await renderLeadershipAdmin("add");\n      } else if (panel.id === "edit-leader") {\n        await renderLeadershipAdmin("edit");\n      } else if (panel.id === "question-bank") {
         await renderManualQuestionBankPanel();
       } else if (["assignments","tests","examinations"].includes(panel.id)) {
         const typeByPanel={assignments:"assignment",tests:"test",examinations:"examination"};
@@ -1319,7 +1477,7 @@ function addPanelGuidance(panel) {
         backdrop.hidden = true;
       };
     }
-    const requestedPortal = new URLSearchParams(window.location.search).get("portal");
+    await renderLeadershipCouncil();\n    const requestedPortal = new URLSearchParams(window.location.search).get("portal");
     if (requestedPortal === "admin" || requestedPortal === "student") openPortal(requestedPortal);
 
   }
