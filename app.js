@@ -1019,28 +1019,57 @@ function addPanelGuidance(panel) {
                 const label=document.createElement("label");label.className="question-option";
                 const input=document.createElement("input");input.type="radio";input.name="answer_"+q.id;input.value=String(option);input.required=optionIndex===0;
                 label.append(input,document.createTextNode(String.fromCharCode(65+optionIndex)+". "+String(option)));group.append(label);
-                if(optionIndex===0)answerFields.push({id:q.id,read:()=>form.querySelector('input[name="answer_'+q.id+'"]:checked')?.value||""});
+                if(optionIndex===0)answerFields.push({id:q.id,read:()=>form.querySelector('input[name="answer_'+q.id+'"]:checked')?.value||"",write:value=>{const target=Array.from(form.querySelectorAll('input[name="answer_'+q.id+'"]')).find(el=>el.value===value);if(target)target.checked=true;}});
               });
             }else{
               const answer=document.createElement("textarea");answer.required=true;answer.rows=q.question_type==="essay"?5:2;answer.maxLength=12000;answer.placeholder="Write your answer here…";group.append(answer);
-              answerFields.push({id:q.id,read:()=>answer.value.trim()});
+              answerFields.push({id:q.id,read:()=>answer.value.trim(),write:value=>{answer.value=value||"";}});
             }
             form.append(group);
           });
         }else{
-          const answer=document.createElement("textarea");answer.required=true;answer.rows=5;answer.maxLength=20000;answer.placeholder="Type your completed course work here…";form.append(answer);answerFields.push({id:"course",read:()=>answer.value.trim()});
+          const answer=document.createElement("textarea");answer.required=true;answer.rows=5;answer.maxLength=20000;answer.placeholder="Type your completed course work here…";form.append(answer);answerFields.push({id:"course",read:()=>answer.value.trim(),write:value=>{answer.value=value||"";}});
         }
         const button=document.createElement("button");button.type="submit";button.className="btn btn-primary";button.textContent="Submit activity";
         const status=document.createElement("p");status.setAttribute("role","status");form.append(button,status);
+        const buildResponse=()=>answerFields.map((field,index)=>"Q"+(index+1)+": "+field.read()).join("\\n\\n");
+        let autosaveHandle=null,saveInProgress=false,lastSaved="";
+        const saveDraft=async()=>{
+          if(saveInProgress)return;
+          const response=buildResponse();
+          if(response===lastSaved)return;
+          saveInProgress=true;
+          const saved=await supabaseClient.rpc("save_rseen_activity_draft",{p_activity_id:activity.id,p_response_text:response});
+          if(!saved.error){lastSaved=response;status.textContent="Answers saved automatically.";}
+          else if(!/Time has expired|already been submitted/.test(saved.error.message||""))status.textContent="Autosave will retry when connected.";
+          saveInProgress=false;
+        };
+        form.addEventListener("input",()=>{if(!form.hidden)saveDraft();});
+        async function startAttempt(){
+          const begun=await supabaseClient.rpc("begin_rseen_activity",{p_activity_id:activity.id});
+          if(begun.error)throw begun.error;
+          if(begun.data?.status==="submitted")return {submitted:true};
+          const expiresAt=new Date(begun.data.expires_at).getTime();
+          if(begun.data?.status==="expired"||Date.now()>=expiresAt)return {expired:true};
+          const draft=await supabaseClient.rpc("get_rseen_activity_draft",{p_activity_id:activity.id});
+          if(!draft.error&&draft.data?.response_draft){
+            const lines=draft.data.response_draft.split(/\\n\\n/);
+            lines.forEach((line,index)=>{
+              const match=line.match(/^Q\\d+:\\s*([\\s\\S]*)$/);
+              if(match&&answerFields[index])answerFields[index].write(match[1]);
+            });
+            lastSaved=draft.data.response_draft;
+          }
+          return {expiresAt};
+        }
         form.onsubmit=async event=>{
           event.preventDefault();
           const missing=answerFields.find(field=>!field.read());
           if(missing){status.textContent="Please answer every question before submitting.";return;}
-          const response=answerFields.map((field,index)=>"Q"+(index+1)+": "+field.read()).join("\\n\\n");
           button.disabled=true;status.textContent="Submitting your work…";
-          const saved=await supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:response});
+          const saved=await supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:buildResponse()});
           if(saved.error){status.textContent="Submission failed: "+saved.error.message;button.disabled=false;}
-          else{status.textContent="Your answers have been submitted successfully.";await renderStudentAiContentPanel(panelId);}
+          else{if(autosaveHandle)clearInterval(autosaveHandle);status.textContent="Your answers have been submitted successfully.";await renderStudentAiContentPanel(panelId);}
         };
         if(timed){
           const startButton=document.createElement("button");startButton.type="button";startButton.className="btn btn-primary";
@@ -1048,19 +1077,43 @@ function addPanelGuidance(panel) {
           const timer=document.createElement("p");timer.className="assessment-countdown";timer.setAttribute("role","timer");
           startButton.addEventListener("click",async()=>{
             startButton.disabled=true;startButton.textContent="Starting securely…";
-            const begun=await supabaseClient.rpc("begin_rseen_activity",{p_activity_id:activity.id});
-            if(begun.error){timer.textContent="Could not start: "+begun.error.message;startButton.disabled=false;startButton.textContent="Try again";return;}
-            if(begun.data?.status==="submitted"){timer.textContent="This activity has already been submitted.";return;}
-            const expiresAt=new Date(begun.data.expires_at).getTime();
-            if(begun.data?.status==="expired"||Date.now()>=expiresAt){timer.textContent="Time is up. This activity is closed.";return;}
-            startButton.remove();form.hidden=false;card.append(timer);
-            const tick=()=>{
-              const remaining=Math.max(0,Math.ceil((expiresAt-Date.now())/1000));
-              const mm=Math.floor(remaining/60),ss=remaining%60;
-              timer.textContent="Time remaining: "+String(mm).padStart(2,"0")+":"+String(ss).padStart(2,"0");
-              if(remaining<=0){clearInterval(timerHandle);form.querySelectorAll("input,textarea,button").forEach(el=>el.disabled=true);timer.textContent="Time is up. Your answers can no longer be submitted.";}
-            };
-            tick();const timerHandle=setInterval(tick,1000);
+            try{
+              const attempt=await startAttempt();
+              if(attempt.submitted){timer.textContent="This activity has already been submitted.";return;}
+              if(attempt.expired){timer.textContent="Time is up. This activity is closed.";return;}
+              const expiresAt=attempt.expiresAt;
+              startButton.remove();form.hidden=false;card.append(timer);
+              autosaveHandle=setInterval(saveDraft,5000);
+              let timerHandle=null;
+              const tick=()=>{
+                const remaining=Math.max(0,Math.ceil((expiresAt-Date.now())/1000));
+                const mm=Math.floor(remaining/60),ss=remaining%60;
+                timer.textContent="Time remaining: "+String(mm).padStart(2,"0")+":"+String(ss).padStart(2,"0");
+                if(remaining<=0){
+                  clearInterval(timerHandle);if(autosaveHandle)clearInterval(autosaveHandle);
+                  form.querySelectorAll("input,textarea,button").forEach(el=>el.disabled=true);
+                  timer.textContent="Time is up. Submitting your saved answers…";
+                  supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:""}).then(async result=>{
+                    if(result.error){timer.textContent="Time is up. Your saved answers could not be submitted: "+result.error.message;}
+                    else{timer.textContent="Time is up. Your saved answers were submitted.";await renderStudentAiContentPanel(panelId);}
+                  });
+                }
+              };
+              tick();timerHandle=setInterval(tick,1000);
+            }catch(error){timer.textContent="Could not start: "+error.message;startButton.disabled=false;startButton.textContent="Try again";}
+          });
+          card.append(startButton);
+        }else{
+          const startButton=document.createElement("button");startButton.type="button";startButton.className="btn btn-primary";startButton.textContent="Open activity";
+          startButton.addEventListener("click",async()=>{
+            startButton.disabled=true;startButton.textContent="Opening securely…";
+            try{
+              const attempt=await startAttempt();
+              if(attempt.submitted){status.textContent="This activity has already been submitted.";return;}
+              if(attempt.expired){status.textContent="The activity deadline has passed.";return;}
+              startButton.remove();form.hidden=false;autosaveHandle=setInterval(saveDraft,5000);
+              status.textContent="Your work is saved automatically as you go.";
+            }catch(error){status.textContent="Could not open: "+error.message;startButton.disabled=false;startButton.textContent="Try again";}
           });
           card.append(startButton);
         }
