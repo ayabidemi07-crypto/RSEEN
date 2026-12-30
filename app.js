@@ -99,6 +99,7 @@
 
 
   async function openPortal(portalKey) {
+    if(portalKey==="student"){try{await applyStudentEngineControls();}catch(error){showScreen(dashboardShell);renderMessage(error.message);return;}}
     currentPortal = PORTALS[portalKey];
     if (!currentPortal) return;
     if (sidebarPortal) sidebarPortal.textContent = currentPortal.label;
@@ -236,6 +237,7 @@
 
     const register = form.querySelector("#rseen-register");
     const registerFields = form.querySelector("#rseen-register-fields");
+    if(register) getPlatformSetting("registration_enabled",true).then(enabled=>{if(enabled===false){register.disabled=true;register.textContent="Registration temporarily paused";}});
     let registrationMode = false;
     if (register) register.onclick = async () => {
       if (!registrationMode) {
@@ -1410,6 +1412,7 @@ function addPanelGuidance(panel) {
   }
 
   async function renderStudentAiContentPanel(panelId) {
+    if(await getPlatformSetting("assessments_enabled",true)===false)return renderMessage("Student assessments are temporarily paused by RSEEN. Please check again later.");
     panelContent.innerHTML="<p>Loading your published monthly activities…</p>";
     const auth=await supabaseClient.auth.getSession();const user=auth.data.session?.user;
     if(!user){renderMessage("Please sign in to view your monthly activities.");return;}
@@ -1994,6 +1997,7 @@ function addPanelGuidance(panel) {
   }
 
     async function renderStudentPaymentPanel() {
+    if(await getPlatformSetting("payments_enabled",true)===false)return renderMessage("The RSEEN payment service is temporarily paused. Please check again later.");
     const auth=await supabaseClient.auth.getSession(),user=auth.data.session?.user;if(!user)return renderAuthPanel("student");panelContent.innerHTML="<p>Loading payment details…</p>";
     const [bankRes,sessionRes,payRes]=await Promise.all([supabaseClient.from("payment_bank_details").select("bank_name,account_name,account_number,payment_instructions").eq("id",true).maybeSingle(),supabaseClient.from("monthly_sessions").select("id,title,monthly_fee_ngn,starts_on,ends_on").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle(),supabaseClient.from("payments").select("id,session_id,amount_ngn,status,rejection_reason,created_at").eq("student_id",user.id).order("created_at",{ascending:false}).limit(10)]);
     if(bankRes.error||sessionRes.error||payRes.error)return renderMessage("Unable to load payment information: "+(bankRes.error||sessionRes.error||payRes.error).message);
@@ -2115,6 +2119,10 @@ function addPanelGuidance(panel) {
         await renderAdminActivitiesPanel(panel.id==="assignments"?"all":typeByPanel[panel.id]);
       } else if (panel.id === "students") {
         await renderAdminStudents();
+      } else if(panel.id==="certificates"){
+        await renderAdminCertificatesPanel();
+      } else if(panel.id==="settings"){
+        await renderAdminSystemSettings();
       } else {
         await renderAdminManager(panel);
       }
@@ -2144,7 +2152,8 @@ function addPanelGuidance(panel) {
       else if (panel.id === "profile") await renderProfilePanel(false);
       else if (panel.id === "subject-selection") await renderSubjectSelectionPanel();
       else if (panel.id === "my-subjects") await renderMySubjectsPanel();
-      else if (panel.id === "subscription") await renderStudentPaymentPanel();\n      else if(panel.id==="certificates"){if(await getPlatformSetting("certificates_enabled",true)===false)renderMessage("The certificate service is temporarily paused.");else await renderStudentCertificatesPanel();}
+      else if (panel.id === "subscription") await renderStudentPaymentPanel();
+      else if(panel.id==="certificates"){if(await getPlatformSetting("certificates_enabled",true)===false)renderMessage("The certificate service is temporarily paused.");else await renderStudentCertificatesPanel();}
       else if (panel.id === "help") await renderStudentSupportPanel();
       else if (panel.id === "announcements") await renderStudentNotificationsPanel();
       else if (["assignments","tests","examinations","learning-centre"].includes(panel.id)) await renderStudentAiContentPanel(panel.id);
