@@ -10,7 +10,7 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" href="/assets/file_000000009e009210a5c4a2741a91a7b1.png">
 <link rel="apple-touch-icon" href="/assets/file_000000009e009210a5c4a2741a91a7b1.png">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=discreet-staff-access-1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -21,6 +21,7 @@
 <header class="welcome-nav">
   <a class="brand-lockup" href="#home-screen" aria-label="RSEEN home"><img src="assets/file_000000009e009210a5c4a2741a91a7b1.png" alt="RSEEN logo"><span><strong>RSEEN</strong><small>Student Education & Examination Nation</small></span></a>
   <span class="nav-tag">A Nigerian student learning and examination community</span>
+  <button id="admin-portal-btn" class="quiet-access-btn" type="button" aria-label="Authorised staff access" title="Authorised access">⋯</button>
 </header>
 <div class="welcome-hero">
   <div class="welcome-copy">
@@ -29,7 +30,6 @@
     <p class="welcome-lead">Supporting students across Nigeria with structured learning, monthly assessments and preparation for important examinations.</p>
     <div class="portal-buttons">
       <button id="student-portal-btn" class="portal-btn student-btn" type="button"><span class="btn-text">Enter Student Portal <span aria-hidden="true">→</span></span><span class="btn-description">Learn, practise and track your progress</span></button>
-      <button id="admin-portal-btn" class="portal-btn admin-btn" type="button"><span class="btn-text">Admin Portal <span aria-hidden="true">→</span></span><span class="btn-description">Authorised school administration</span></button>
     </div>
     <button id="install-app-btn" class="install-app-btn" type="button" hidden>＋ Install RSEEN on your device</button>
     <p id="install-help" class="install-help" hidden>To install, open your browser menu and choose “Install app” or “Add to Home screen”.</p>
@@ -68,36 +68,20 @@
 </header>
 
 <div class="dashboard-content">
-<!-- Sidebar Navigation -->
 <aside id="sidebar" class="sidebar">
 <div class="sidebar-header">
 <h3 class="sidebar-title">Navigation</h3>
-<button id="sidebar-close-btn" class="sidebar-close-btn" type="button" aria-label="Close navigation">
-<span class="close-icon">✕</span>
-</button>
+<button id="sidebar-close-btn" class="sidebar-close-btn" type="button" aria-label="Close navigation"><span class="close-icon">✕</span></button>
 </div>
-<nav id="sidebar-nav" class="sidebar-nav" role="navigation">
-<!-- Navigation items will be populated by app.js -->
-</nav>
-<div class="sidebar-footer">
-<p class="sidebar-notice">Public preview. Personal records are not available yet.</p>
-</div>
+<nav id="sidebar-nav" class="sidebar-nav" role="navigation"></nav>
+<div class="sidebar-footer"><p class="sidebar-notice">Public preview. Personal records are not available yet.</p></div>
 </aside>
-
-<!-- Sidebar Backdrop for mobile -->
 <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
-
-<!-- Main Content Area -->
 <main class="main-content">
-<div class="content-header">
-<h2 id="panel-title" class="panel-title"></h2>
-</div>
-<div id="panel-content" class="panel-content">
-<!-- Panel content will be populated by app.js -->
-</div>
+<div class="content-header"><h2 id="panel-title" class="panel-title"></h2></div>
+<div id="panel-content" class="panel-content"></div>
 </main>
 </div>
-
 <footer class="dashboard-footer">
 <p>&amp;copy; <span id="footer-year"></span> RSEEN - Rulconder Student Educational Examination Nation</p>
 <p class="footer-notice">Secure student and authorised administrator access.</p>
