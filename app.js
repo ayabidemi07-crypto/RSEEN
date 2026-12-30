@@ -332,6 +332,65 @@
       };
     } catch (err) { renderMessage(err.message || "Unable to load subject selection."); }
   }
+  async function renderMySubjectsPanel() {
+    const auth = await supabaseClient.auth.getSession();
+    const user = auth.data.session?.user;
+    if (!user) return renderAuthPanel("student");
+    panelContent.textContent = "Loading your selected subjects…";
+    try {
+      const sessionResult = await supabaseClient.from("monthly_sessions")
+        .select("id,title,starts_on,ends_on").eq("status","active")
+        .order("starts_on",{ascending:false}).limit(1).maybeSingle();
+      if (sessionResult.error) throw sessionResult.error;
+      if (!sessionResult.data) {
+        panelContent.innerHTML = "";
+        const empty = document.createElement("section"); empty.className = "admin-record-card";
+        const title = document.createElement("h3"); title.textContent = "No active monthly session";
+        const copy = document.createElement("p"); copy.textContent = "Your selected subjects will appear here when RSEEN opens the next monthly session.";
+        empty.append(title,copy); panelContent.append(empty); return;
+      }
+      const active = sessionResult.data;
+      const result = await supabaseClient.from("subject_selections")
+        .select("id,selected_at,subject_offerings!inner(class_level,department,subjects(name,code))")
+        .eq("student_id",user.id).eq("session_id",active.id).order("selected_at",{ascending:true});
+      if (result.error) throw result.error;
+      const records = result.data || [];
+      panelContent.innerHTML = "";
+      const header = document.createElement("section"); header.className = "admin-record-card";
+      const heading = document.createElement("h3"); heading.textContent = active.title;
+      const count = document.createElement("p"); count.textContent = records.length + " of 9 selected subjects";
+      const dates = document.createElement("p"); dates.textContent = "Monthly period: " + active.starts_on + " to " + active.ends_on;
+      header.append(heading,count,dates); panelContent.append(header);
+      const progress = document.createElement("div"); progress.style.background = "#e8edf3";
+      progress.style.borderRadius = "999px"; progress.style.overflow = "hidden";
+      const fill = document.createElement("span"); fill.style.display = "block"; fill.style.height = "8px";
+      fill.style.width = Math.min(100,records.length / 9 * 100) + "%";
+      fill.style.background = "#b88a35"; progress.append(fill); panelContent.append(progress);
+      if (!records.length) {
+        const empty = document.createElement("p");
+        empty.textContent = "You have not selected subjects for this session yet. Open Subject Selection to choose exactly nine subjects after your payment is confirmed.";
+        panelContent.append(empty);
+      } else {
+        const list = document.createElement("div"); list.className = "student-subject-grid";
+        records.forEach((record,index) => {
+          const offering = record.subject_offerings || {}; const subject = offering.subjects || {};
+          const card = document.createElement("article"); card.className = "admin-record-card";
+          const number = document.createElement("span"); number.className = "overview-eyebrow"; number.textContent = "SUBJECT " + String(index+1).padStart(2,"0");
+          const name = document.createElement("h3"); name.textContent = subject.name || "Subject";
+          const code = document.createElement("p"); code.textContent = (subject.code || "No subject code") + " · " + (offering.class_level || "Class not set") + (offering.department ? " · " + offering.department : "");
+          card.append(number,name,code); list.append(card);
+        });
+        panelContent.append(list);
+      }
+      const action = document.createElement("button"); action.type = "button"; action.className = "btn btn-secondary";
+      action.textContent = "Refresh selected subjects"; action.onclick = () => renderMySubjectsPanel();
+      panelContent.append(action);
+    } catch (error) {
+      console.error("RSEEN My Subjects load failed:",error);
+      renderMessage("Your selected subjects could not be loaded. " + (error.message || "Please refresh and try again."));
+    }
+  }
+
   async function renderDataPanel(panel) {
     const sessionResult=await supabaseClient.auth.getSession();
     const user=sessionResult.data.session?.user;
@@ -837,6 +896,7 @@ function addPanelGuidance(panel) {
         }
       } else if (panel.id === "profile") await renderProfilePanel(false);
       else if (panel.id === "subject-selection") await renderSubjectSelectionPanel();
+      else if (panel.id === "my-subjects") await renderMySubjectsPanel();
       else await renderDataPanel(panel);
     } else if (sessionStorage.getItem(DEMO_SESSION_KEY) === portalKey) {
       const section = document.createElement("section");
