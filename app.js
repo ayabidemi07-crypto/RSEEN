@@ -157,7 +157,7 @@
         google.disabled=true; setStatus("Opening Google sign-in…");
         const {error}=await supabaseClient.auth.signInWithOAuth({
           provider:"google",
-          options:{redirectTo:window.location.origin + "/?portal=admin",queryParams:{prompt:"select_account"}}
+          options:{redirectTo:"https://rseen-flax.vercel.app/?portal=admin",queryParams:{prompt:"select_account"}}
         });
         if(error){google.disabled=false;setStatus(error.message,true);}
       };
@@ -182,7 +182,7 @@
       const v=Object.fromEntries(new FormData(register).entries());
       const {data,error}=await supabaseClient.auth.signUp({
         email:v.email.trim(),password:v.password,
-        options:{data:{full_name:v.full_name.trim()},emailRedirectTo:window.location.origin + "/?portal=student"}
+        options:{data:{full_name:v.full_name.trim()},emailRedirectTo:"https://rseen-flax.vercel.app/?portal=student"}
       });
       if(error){button.disabled=false;setStatus(error.message,true);return;}
       if(!data.session){setStatus("Registration received. Check your email and confirm your address, then return here to sign in.");return;}
