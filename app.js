@@ -1916,7 +1916,69 @@ function addPanelGuidance(panel) {
     }
   }
 
+  function renderRecoveryForm() {
+    currentPortal = null;
+    userData = null;
+    showScreen(dashboardShell);
+    if (panelTitle) panelTitle.textContent = "Secure Account Recovery";
+    if (panelContent) panelContent.innerHTML = "";
+    const wrap = document.createElement("section");
+    wrap.className = "auth-form";
+    const heading = document.createElement("h3");
+    heading.textContent = "Set a new login credential";
+    const intro = document.createElement("p");
+    intro.textContent = "Choose a new password or student login code with at least 8 characters. This will replace the old credential for this account.";
+    const form = document.createElement("form");
+    form.className = "auth-form";
+    form.innerHTML = '<div class="form-field"><label for="rseen-new-credential">New password / login code</label><input id="rseen-new-credential" type="password" minlength="8" autocomplete="new-password" required></div><div class="form-field"><label for="rseen-confirm-credential">Confirm new password / login code</label><input id="rseen-confirm-credential" type="password" minlength="8" autocomplete="new-password" required></div><button class="btn btn-primary" type="submit">Save new credential</button>';
+    const status = document.createElement("p");
+    status.setAttribute("role","status");
+    status.setAttribute("aria-live","polite");
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const first = form.querySelector("#rseen-new-credential");
+      const second = form.querySelector("#rseen-confirm-credential");
+      const button = form.querySelector('button[type="submit"]');
+      if (first.value.length < 8) { status.textContent = "Your new credential must contain at least 8 characters."; status.style.color = "#b42318"; return; }
+      if (first.value !== second.value) { status.textContent = "The two entries do not match. Please try again."; status.style.color = "#b42318"; return; }
+      button.disabled = true;
+      status.textContent = "Saving your new credential…";
+      try {
+        const { error } = await supabaseClient.auth.updateUser({ password: first.value });
+        if (error) throw error;
+        form.hidden = true;
+        status.style.color = "green";
+        status.textContent = "Your new credential has been saved. Return to the welcome page and sign in using it.";
+        const back = document.createElement("button");
+        back.type = "button";
+        back.className = "btn btn-secondary";
+        back.textContent = "Return to welcome page";
+        back.onclick = async () => {
+          await supabaseClient.auth.signOut();
+          currentPortal = null;
+          userData = null;
+          showScreen(homeScreen);
+          window.history.replaceState({}, document.title, window.location.pathname);
+        };
+        wrap.appendChild(back);
+        first.value = "";
+        second.value = "";
+      } catch (error) {
+        status.style.color = "#b42318";
+        status.textContent = error.message || "The new credential could not be saved. Please request another recovery email.";
+        button.disabled = false;
+      }
+    };
+    wrap.append(heading,intro,form,status);
+    panelContent.append(wrap);
+  }
+
   async function init() {
+    supabaseClient.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        window.setTimeout(() => renderRecoveryForm(), 0);
+      }
+    });
     if (footerYear) footerYear.textContent = new Date().getFullYear();
 
     // Register the offline-capable install service worker.
