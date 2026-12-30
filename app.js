@@ -2051,6 +2051,7 @@ function addPanelGuidance(panel) {
   };
 
   function decorateAdminPanel(panel) {
+    if (panel.id === "overview") return;
     if (!panelContent || panelContent.querySelector("[data-admin-panel-banner]")) return;
     const banner = document.createElement("section");
     banner.className = "admin-panel-banner";
@@ -2083,7 +2084,9 @@ function addPanelGuidance(panel) {
   }
 
   async function selectPanel(panel) {
-    if (panelTitle) panelTitle.textContent = panel.title;
+    const contentHeader = panelTitle?.closest(".content-header");
+    if (contentHeader) contentHeader.hidden = currentPortal === PORTALS.admin && panel.id === "overview";
+    if (panelTitle) panelTitle.textContent = currentPortal === PORTALS.admin && panel.id === "overview" ? "" : panel.title;
     if (!panelContent) return;
     panelContent.innerHTML = "";
     const portalKey = currentPortal === PORTALS.admin ? "admin" : "student";
