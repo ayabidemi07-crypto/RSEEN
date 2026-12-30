@@ -1386,7 +1386,7 @@ function addPanelGuidance(panel) {
     }
   }
 
-  function init() {
+  async function init() {
     if (footerYear) footerYear.textContent = new Date().getFullYear();
 
     // Register the offline-capable install service worker.
