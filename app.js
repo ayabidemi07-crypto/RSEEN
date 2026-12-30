@@ -1086,23 +1086,23 @@ function addPanelGuidance(panel) {
     const isAdmin = portal === "admin";
     panelContent.innerHTML = "";
     const root = document.createElement("div");
-    root.className = "dashboard-overview";
+    root.className = "dashboard-overview" + (isAdmin ? " admin-overview-v2" : "");
     const hero = document.createElement("section");
     hero.className = "overview-hero " + (isAdmin ? "overview-hero-admin" : "overview-hero-student");
     const copy = document.createElement("div");
     copy.className = "overview-hero-copy";
     const eyebrow = document.createElement("span");
     eyebrow.className = "overview-eyebrow";
-    eyebrow.textContent = isAdmin ? "RSEEN CONTROL CENTRE" : "YOUR LEARNING SPACE";
+    eyebrow.textContent = isAdmin ? "RSEEN • ADMINISTRATOR COMMAND CENTRE" : "YOUR LEARNING SPACE";
     const heading = document.createElement("h2");
-    heading.textContent = isAdmin ? "Good to see you, Administrator." : "Welcome to your learning journey.";
+    heading.textContent = isAdmin ? "Lead with clarity. Build with purpose." : "Welcome to your learning journey.";
     const description = document.createElement("p");
     description.textContent = isAdmin
-      ? "Your platform at a glance. Monitor students, payments, academic sessions and the work that needs attention."
+      ? "Welcome to your RSEEN control room. Keep students supported, learning on track and every important decision moving forward."
       : "Your learning progress, monthly activity and academic information in one clear place. Take your next step with confidence.";
     const status = document.createElement("span");
     status.className = "overview-live-status";
-    status.textContent = "● Secure account connected";
+    status.textContent = isAdmin ? "● Protected administrator session" : "● Secure account connected";
     copy.append(eyebrow, heading, description, status);
     const mark = document.createElement("div");
     mark.className = "overview-hero-mark";
@@ -1226,7 +1226,7 @@ function addPanelGuidance(panel) {
     const actionRow = document.createElement("div");
     actionRow.className = "overview-action-row";
     const actions = isAdmin
-      ? [["students","Student records"],["subscription","Review payments"],["sessions","Monthly sessions"],["courses","Learning resources"]]
+      ? [["students","Student records"],["subscription","Review payments"],["sessions","Monthly sessions"],["question-bank","Question bank"],["results","Review results"],["complaints","Support inbox"]]
       : [["subject-selection","Choose subjects"],["assignments","Assignments"],["tests","Tests"],["results","My results"]];
     actions.forEach(([id, label]) => {
       const button = document.createElement("button");
