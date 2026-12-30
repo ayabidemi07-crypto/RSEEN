@@ -212,7 +212,7 @@
       try {
         const {data,error}=await supabaseClient.auth.signUp({
           email:email.value.trim(),password:password.value,
-          options:{emailRedirectTo:window.location.origin,data:{full_name:fullName,class_level:classLevel,department:classLevel.startsWith("SSS")?department:null}}
+          options:{emailRedirectTo:window.location.origin,data:{account_type:"student",full_name:fullName,class_level:classLevel,department:classLevel.startsWith("SSS")?department:null}}
         });
         if(error) throw error;
         status.style.color="green";
