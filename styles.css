@@ -900,3 +900,12 @@ button{touch-action:manipulation}
 .monthly-marking-grid .overview-stat-card strong:last-child { color: #9b6b13; font-size: 1.35rem; }
 .monthly-marking-grid .overview-stat-card p { color: #64748b; font-size: .9rem; }
 @media (max-width: 680px) { .monthly-marking-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .monthly-marking-guide { padding: 16px; } }
+
+
+/* Monthly submission and result review */
+.admin-submission-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(110px,150px) auto; gap:10px; align-items:center; padding:12px 0; border-top:1px solid #e6edf3; }
+.admin-submission-row p { margin:0; overflow-wrap:anywhere; }
+.admin-submission-row small { grid-column:1/-1; color:#526477; }
+.admin-results-queue { display:grid; gap:14px; margin-top:16px; }
+.admin-results-queue .admin-record-card { margin:0; }
+@media(max-width:640px) { .admin-submission-row { grid-template-columns:1fr; } .admin-submission-row small { grid-column:auto; } }
