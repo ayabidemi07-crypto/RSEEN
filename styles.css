@@ -2586,3 +2586,90 @@ a{color:#087b50}
  .admin-overview-v2 .overview-hero-mark{display:none}
  .admin-overview-v2 .overview-stat-card{min-height:120px}
 }
+
+
+/* RSEEN APPLICATION SHELL — unified student and administrator workspace */
+#dashboard-shell:not([hidden]){
+  min-height:100dvh;background:#f3f8f5;color:#173d2a;
+}
+#dashboard-shell .dashboard-header{
+  position:sticky;top:0;z-index:60;min-height:70px;padding:10px clamp(14px,2.5vw,30px);
+  display:flex;align-items:center;gap:18px;background:rgba(255,255,255,.96);
+  border-bottom:1px solid #dcebe1;box-shadow:0 5px 20px rgba(6,73,39,.055);
+  backdrop-filter:blur(14px);
+}
+#dashboard-shell .dashboard-brand{display:flex;align-items:center;gap:11px;min-width:0}
+#dashboard-shell .dashboard-brand img{width:42px;height:42px;object-fit:contain;border-radius:12px}
+#dashboard-shell .portal-title{margin:0;color:#075b39;font-size:1.05rem;font-weight:850;letter-spacing:-.02em}
+#dashboard-shell .panels-btn{
+  min-height:42px;padding:9px 13px;border:1px solid #cfe4d6;border-radius:12px;
+  background:#edf8f0;color:#075b39;font-weight:800;display:flex;align-items:center;gap:9px
+}
+#dashboard-shell .header-actions{margin-left:auto;display:flex;align-items:center;gap:9px}
+#dashboard-shell .logout-btn,#dashboard-shell .back-home-btn{
+  min-height:40px;padding:9px 13px;border-radius:11px;font-weight:750
+}
+#dashboard-shell .logout-btn{border:1px solid #cfe4d6;background:#fff;color:#075b39}
+#dashboard-shell .back-home-btn{border:1px solid #087a49;background:#087a49;color:#fff}
+#dashboard-shell .dashboard-content{
+  min-height:calc(100dvh - 126px);display:grid;grid-template-columns:278px minmax(0,1fr);
+  align-items:stretch;gap:0;max-width:1800px;margin:0 auto
+}
+#dashboard-shell .sidebar{
+  position:sticky;top:70px;height:calc(100dvh - 70px);overflow-y:auto;overscroll-behavior:contain;
+  padding:22px 15px 18px;background:#fff;border-right:1px solid #dcebe1;
+}
+#dashboard-shell .sidebar-header{display:flex;align-items:center;justify-content:space-between;padding:0 9px 13px}
+#dashboard-shell .sidebar-title{margin:0;color:#789082;font-size:.7rem;font-weight:850;letter-spacing:.15em;text-transform:uppercase}
+#dashboard-shell .sidebar-close-btn{display:none}
+#dashboard-shell .sidebar-nav{display:grid;gap:5px}
+#dashboard-shell .sidebar-nav .nav-item{
+  width:100%;min-height:43px;padding:10px 12px;border:1px solid transparent;border-radius:11px;
+  background:transparent;color:#526c5c;font-size:.84rem;font-weight:680;
+  text-align:left;display:flex;align-items:center;gap:10px;transition:background .16s,border-color .16s,color .16s;
+}
+#dashboard-shell .sidebar-nav .nav-item:hover{background:#f1f8f3;border-color:#e0eee4;color:#075b39}
+#dashboard-shell .sidebar-nav .nav-item[aria-current="page"]{
+  background:#e8f6ed;border-color:#c9e5d2;color:#075b39;font-weight:850;
+  box-shadow:inset 3px 0 #0b8750;
+}
+#dashboard-shell .sidebar-footer{margin:18px 4px 0;padding:13px;border:1px solid #e1eee5;border-radius:13px;background:#f7fbf8}
+#dashboard-shell .sidebar-notice{margin:0;color:#789082;font-size:.72rem;line-height:1.6}
+#dashboard-shell .main-content{min-width:0;padding:clamp(17px,2.8vw,34px);background:#f5f9f6}
+#dashboard-shell .content-header{margin:0 0 18px;padding:0 0 14px;border-bottom:1px solid #e1ece4}
+#dashboard-shell .panel-title{margin:0;color:#174b30;font-size:clamp(1.25rem,2vw,1.65rem);font-weight:850;letter-spacing:-.035em}
+#dashboard-shell .panel-content{width:100%;max-width:1500px;margin:0 auto}
+#dashboard-shell .dashboard-footer{
+  margin:0;padding:13px 22px;border-top:1px solid #e1ece4;background:#fff;
+  display:flex;justify-content:space-between;gap:12px;color:#829387;font-size:.72rem
+}
+#dashboard-shell .dashboard-footer p{margin:0}
+#dashboard-shell .sidebar-backdrop{display:none}
+@media(max-width:900px){
+  #dashboard-shell .dashboard-content{grid-template-columns:minmax(0,1fr)}
+  #dashboard-shell .sidebar{
+    position:fixed;z-index:90;top:0;left:0;width:min(320px,88vw);height:100dvh;
+    padding:20px 15px;background:#fff;box-shadow:18px 0 45px rgba(6,54,30,.15);
+    transform:translateX(-105%);transition:transform .22s ease;
+  }
+  #dashboard-shell .sidebar.is-open{transform:translateX(0)}
+  #dashboard-shell .sidebar-close-btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid #dcebe1;border-radius:10px;background:#fff;color:#075b39}
+  #dashboard-shell .sidebar-backdrop:not([hidden]){
+    display:block;position:fixed;z-index:80;inset:0;background:rgba(9,35,21,.42);backdrop-filter:blur(2px)
+  }
+  #dashboard-shell .main-content{padding:20px 16px 28px}
+}
+@media(max-width:560px){
+  #dashboard-shell .dashboard-header{min-height:62px;padding:8px 11px;gap:9px}
+  #dashboard-shell .dashboard-brand img{width:35px;height:35px}
+  #dashboard-shell .portal-title{font-size:.9rem}
+  #dashboard-shell .panels-btn{min-height:39px;padding:8px 10px}
+  #dashboard-shell .panels-text{font-size:.78rem}
+  #dashboard-shell .logout-btn,#dashboard-shell .back-home-btn{min-height:37px;padding:8px 9px;font-size:.72rem}
+  #dashboard-shell .back-text{display:none}
+  #dashboard-shell .main-content{padding:16px 12px 24px}
+  #dashboard-shell .dashboard-footer{padding:12px;flex-direction:column;text-align:center}
+}
+@media(prefers-reduced-motion:reduce){
+  #dashboard-shell .sidebar,#dashboard-shell .sidebar-nav .nav-item{transition:none}
+}
