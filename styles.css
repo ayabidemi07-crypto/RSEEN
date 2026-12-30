@@ -2331,3 +2331,87 @@ a{color:#087b50}
  color:#fff!important;
  -webkit-text-fill-color:#fff!important;
 }
+
+
+/* RSEEN ADMIN OVERVIEW REBUILD — green executive dashboard */
+.dashboard-overview:has(.overview-hero-admin){gap:20px;padding:0 0 22px}
+.dashboard-overview .overview-hero-admin{
+  min-height:196px;padding:clamp(24px,4vw,40px);
+  border:0;border-radius:22px;
+  background:linear-gradient(120deg,#064b2e 0%,#087a49 58%,#13a05d 100%);
+  box-shadow:0 16px 36px rgba(7,91,57,.16);color:#fff
+}
+.dashboard-overview .overview-hero-admin:before,
+.dashboard-overview .overview-hero-admin:after{border-color:rgba(255,255,255,.18)}
+.dashboard-overview .overview-hero-admin .overview-eyebrow{color:#c9f4d9;letter-spacing:.18em}
+.dashboard-overview .overview-hero-admin h2{font-size:clamp(1.65rem,3.3vw,2.45rem);letter-spacing:-.045em}
+.dashboard-overview .overview-hero-admin p{color:#e2f5e9;max-width:650px}
+.dashboard-overview .overview-hero-admin .overview-live-status{
+  border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff
+}
+.dashboard-overview .overview-hero-admin .overview-hero-mark{
+  width:100px;height:100px;flex-basis:100px;border:1px solid rgba(255,255,255,.28);
+  border-radius:30px;background:rgba(255,255,255,.13);color:#fff;box-shadow:none
+}
+.dashboard-overview .overview-stat-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.dashboard-overview .overview-stat-card{
+  position:relative;min-height:142px;padding:18px 18px 17px;
+  border:1px solid #d9ebdf;border-radius:17px;background:#fff;
+  box-shadow:0 8px 22px rgba(7,91,57,.055);overflow:hidden
+}
+.dashboard-overview .overview-stat-card:before{
+  content:"";position:absolute;inset:0 auto 0 0;width:4px;background:#13864e
+}
+.dashboard-overview .overview-stat-top{gap:10px}
+.dashboard-overview .overview-stat-icon{
+  background:#eaf7ee;color:#087a49;border-radius:11px
+}
+.dashboard-overview .overview-stat-label{color:#587364;font-size:.77rem}
+.dashboard-overview .overview-stat-value{color:#075b39;font-size:clamp(1.55rem,2.5vw,2.05rem)}
+.dashboard-overview .overview-stat-detail{color:#718779}
+.dashboard-overview .overview-stat-highlight{border-color:#b9e1c7;background:linear-gradient(145deg,#f2fbf5,#fff)}
+.dashboard-overview .overview-stat-highlight .overview-stat-icon{background:#d9f3e2;color:#087a49}
+.dashboard-overview .overview-lower-grid{grid-template-columns:minmax(0,1.3fr) minmax(260px,.8fr);gap:16px}
+.dashboard-overview .overview-feature-card,
+.dashboard-overview .overview-side-card{
+  padding:23px;border:1px solid #d9ebdf;border-radius:18px;
+  box-shadow:0 8px 22px rgba(7,91,57,.045)
+}
+.dashboard-overview .overview-section-kicker{color:#12804a}
+.dashboard-overview .overview-feature-card h3,
+.dashboard-overview .overview-side-card h3{color:#075b39}
+.dashboard-overview .overview-feature-card>p{color:#5c7566}
+.dashboard-overview .overview-action-button{
+  border-color:#cfe5d6;background:#edf8f0;color:#075b39
+}
+.dashboard-overview .overview-action-button:hover{border-color:#8ccba1;background:#e0f3e6}
+.dashboard-overview .overview-check-dot.is-complete{background:#12804a}
+.dashboard-overview .overview-check-dot.is-pending{background:#d99a28}
+.dashboard-overview .overview-data-note{color:#718779}
+.dashboard-overview .admin-overview-operations{
+  margin-top:0;padding:22px;border:1px solid #d9ebdf;border-radius:18px;
+  background:linear-gradient(180deg,#fff 0%,#f8fcf9 100%);
+  box-shadow:0 8px 22px rgba(7,91,57,.045)
+}
+.dashboard-overview .admin-overview-operations-head h3,
+.dashboard-overview .admin-activity-feed h3{color:#075b39}
+.dashboard-overview .admin-operation-card{
+  border-color:#d9ebdf;border-radius:15px;background:#f4faf6
+}
+.dashboard-overview .admin-operation-label{color:#315d43}
+.dashboard-overview .admin-operation-value{color:#087a49}
+.dashboard-overview .admin-activity-list li{border-left-color:#13864e;background:#f3faf5}
+.dashboard-overview .admin-activity-list li strong{color:#145b35}
+@media(max-width:760px){
+  .dashboard-overview .overview-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .dashboard-overview .overview-lower-grid{grid-template-columns:1fr}
+  .dashboard-overview .overview-hero-admin{min-height:176px;padding:22px}
+  .dashboard-overview .overview-hero-admin .overview-hero-mark{width:68px;height:68px;flex-basis:68px;font-size:2.5rem;border-radius:20px}
+  .dashboard-overview .overview-stat-card{min-height:128px;padding:15px 13px}
+  .dashboard-overview .overview-feature-card,.dashboard-overview .overview-side-card{padding:18px}
+  .dashboard-overview .admin-overview-operations{padding:17px}
+}
+@media(max-width:390px){
+  .dashboard-overview .overview-hero-admin .overview-hero-mark{display:none}
+  .dashboard-overview .overview-stat-label{font-size:.7rem}
+}
