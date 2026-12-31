@@ -3736,7 +3736,7 @@ async function renderStudentNotificationsPanel() {
       printPanel.className = "btn btn-secondary";
       printPanel.textContent = "Print / Save";
       printPanel.addEventListener("click", () => window.print());
-      toolsActions.append(refreshPanel, printPanel);
+      toolsActions.append(refreshPanel);\n      if (!["profile","certificates"].includes(panel.id)) toolsActions.append(printPanel);
       toolsBar.append(toolsInfo, toolsActions);
       panelContent.appendChild(toolsBar);
     }
