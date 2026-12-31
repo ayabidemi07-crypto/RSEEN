@@ -1667,7 +1667,7 @@ function addPanelGuidance(panel) {
         const existing=await supabaseClient.from("academic_activities").select("id,is_published").eq("session_id",sessionSelect.value).eq("subject_offering_id",offeringId).eq("activity_type",kind).order("created_at",{ascending:false}).limit(1).maybeSingle();
         if(existing.error){failed.push(subjectLabel(offeringId)+" "+kind+": "+existing.error.message);continue;}
         if(existing.data?.is_published){skipped++;continue;}
-        const payload={session_id:sessionSelect.value,subject_offering_id:offeringId,activity_type:kind,title:"Monthly "+kindNames[kind]+" — "+subjectLabel(offeringId),instructions:kind==="assignment"?"Answer both questions clearly and submit your work before the monthly deadline.":"Answer all questions within the allocated time. Your work will be saved and submitted according to RSEEN assessment rules.",duration_minutes:durationMinutes[kind],available_from:new Date().toISOString(),due_at:session.ends_on?new Date(session.ends_on+"T23:59:59").toISOString():null,max_score:items.reduce((sum,q)=>sum+Number(q.marks||0),0),is_published:true,created_by:userId};
+        const payload={session_id:sessionSelect.value,subject_offering_id:offeringId,activity_type:kind,title:"Monthly "+kindNames[kind]+" — "+subjectLabel(offeringId),instructions:kind==="assignment"?"Answer both questions clearly and submit your work before the monthly deadline.":"Answer all questions within the allocated time. Your work will be saved and submitted according to RSEEN assessment rules.",duration_minutes:durationMinutes[kind],available_from:session.starts_on?new Date(session.starts_on+"T00:00:00").toISOString():new Date().toISOString(),due_at:session.ends_on?new Date(session.ends_on+"T23:59:59").toISOString():null,max_score:items.reduce((sum,q)=>sum+Number(q.marks||0),0),is_published:true,created_by:userId};
         const saved=existing.data?await supabaseClient.from("academic_activities").update(payload).eq("id",existing.data.id):await supabaseClient.from("academic_activities").insert(payload);
         if(saved.error){failed.push(subjectLabel(offeringId)+" "+kind+": "+saved.error.message);continue;}
         if(existing.data)updated++;else created++;
@@ -1708,7 +1708,7 @@ function addPanelGuidance(panel) {
     if(activities.error){renderMessage("Activities could not be loaded: "+activities.error.message);return;}
     const [submissions,questionResult]=await Promise.all([
       activities.data?.length?supabaseClient.from("activity_submissions").select("activity_id,status,score,submitted_at").eq("student_id",user.id).in("activity_id",activities.data.map(x=>x.id)):Promise.resolve({data:[],error:null}),
-      supabaseClient.rpc("get_student_manual_assessment_questions",{p_session_id:active.data.id,p_activity_type:kind,p_subject_offering_ids:activitySubjectIds})
+      kind==="course"?Promise.resolve({data:[],error:null}):supabaseClient.rpc("get_student_manual_assessment_questions",{p_session_id:active.data.id,p_activity_type:kind,p_subject_offering_ids:activitySubjectIds})
     ]);
     if(submissions.error){renderMessage("Your submission status could not be loaded: "+submissions.error.message);return;}
     if(questionResult.error){renderMessage("Your approved assessment questions could not be loaded. Please contact the RSEEN administrator. "+questionResult.error.message);return;}
@@ -1766,7 +1766,7 @@ function addPanelGuidance(panel) {
         const status=document.createElement("p");status.setAttribute("role","status");form.append(button,status);
         const buildResponse=()=>{
           const answers={};answerFields.forEach(field=>{answers[field.id]=field.read();});
-          const readable=answerFields.map((field,index)=>({index,value:field.read()})).filter(item=>item.value).map(item=>"Q"+(item.index+1)+": "+item.value).join("\\n\\n");
+          const readable=answerFields.map((field,index)=>({index,value:field.read()})).filter(item=>item.value).map(item=>"Q"+(item.index+1)+": "+item.value).join("\n\n");
           return "RSEEN-ANSWERS-V1:"+JSON.stringify({answers,text:readable});
         };
         let autosaveHandle=null,saveInProgress=false,lastSaved="";
