@@ -26,12 +26,13 @@ const form=document.getElementById("verify-form"),input=document.getElementById(
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function verify(code){
  box.className="result";box.textContent="Checking certificate with RSEEN…";
- const {data,error}=await client.rpc("verify_rseen_certificate",{p_verification_code:code});
+ const kind=new URLSearchParams(location.search).get("type")||"certificate";
+ const {data,error}=kind==="id"?await client.rpc("verify_rseen_student_id",{p_student_code:code}):await client.rpc("verify_rseen_certificate",{p_verification_code:code});
  if(error){box.classList.add("invalid");box.textContent="Verification service is temporarily unavailable. Please try again.";return;}
  if(!data?.valid){box.classList.add("invalid");box.innerHTML='<div class="status">NOT VERIFIED</div><p>'+esc(data?.message||"No matching valid certificate was found.")+'</p>';return;}
  box.classList.add("valid");
- const rows=[["Certificate number",data.certificate_number],["Student",data.full_name],["Class",data.class_level],["Department",data.department||"—"],["Monthly session",data.session_title],["Final score",Number(data.score_percent).toFixed(2)+"%"],["Grade",data.rating_band||"—"],["Date issued",new Date(data.issued_at).toLocaleDateString("en-NG")]];
- box.innerHTML='<div class="status">✓ VALID RSEEN CERTIFICATE</div>'+rows.map(([k,v])=>'<div><span class="label">'+esc(k)+': </span><span class="value">'+esc(v)+'</span></div>').join("");
+ const rows=kind==="id"?[["Student code",data.student_code],["Student",data.full_name],["Class",data.class_level],["Department",data.department||"—"],["School",data.school_name||"—"]]:[["Certificate number",data.certificate_number],["Student",data.full_name],["Class",data.class_level],["Department",data.department||"—"],["Monthly session",data.session_title],["Final score",Number(data.score_percent).toFixed(2)+"%"],["Grade",data.rating_band||"—"],["Date issued",new Date(data.issued_at).toLocaleDateString("en-NG")]];
+ box.innerHTML='<div class="status">✓ VALID RSEEN '+(kind==="id"?"STUDENT ID":"CERTIFICATE")+'</div>'+rows.map(([k,v])=>'<div><span class="label">'+esc(k)+': </span><span class="value">'+esc(v)+'</span></div>').join("");
 }
 form.addEventListener("submit",e=>{e.preventDefault();verify(input.value.trim());});
 const params=new URLSearchParams(location.search);const initial=params.get("code");if(initial){input.value=initial;verify(initial);}
