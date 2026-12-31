@@ -1138,26 +1138,61 @@
     ]);
     if(students.error||sessions.error||certs.error){renderMessage("Certificate panel could not load: "+(students.error||sessions.error||certs.error).message);return;}
     panelContent.innerHTML="";
-    const heading=document.createElement("h3");heading.textContent="Publish a certificate to a student";panelContent.append(heading);
+    const heading=document.createElement("h3");heading.textContent="Official certificate issuance";
+    const intro=document.createElement("p");intro.textContent="Only finalised monthly results with a score of at least 60% qualify. RSEEN permits no more than two active certificates per student in each monthly session. Scores are read directly from the approved result; administrators cannot type or override them here.";
+    panelContent.append(heading,intro);
     const form=document.createElement("form");form.className="auth-form admin-record-card";
     const studentSelect=document.createElement("select");studentSelect.required=true;
     const first=document.createElement("option");first.value="";first.textContent="Select student";studentSelect.append(first);
-    (students.data||[]).forEach(s=>{const o=document.createElement("option");o.value=s.user_id;o.textContent=(s.full_name||"Student")+" · "+(s.student_code||s.email||s.user_id)+" · "+s.class_level;studentSelect.append(o);});
-    const sessionSelect=document.createElement("select");sessionSelect.required=true;const sessionFirst=document.createElement("option");sessionFirst.value="";sessionFirst.textContent="Select monthly session";sessionSelect.append(sessionFirst);
-    (sessions.data||[]).forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.title;sessionSelect.append(o);});
-    const score=document.createElement("input");score.type="number";score.min="0";score.max="100";score.step="0.01";score.required=true;score.placeholder="Overall score (%)";
-    [["Student",studentSelect],["Monthly session",sessionSelect],["Approved overall score (%)",score]].forEach(([label,control])=>{const wrap=document.createElement("div");wrap.className="form-field";const l=document.createElement("label");l.textContent=label;wrap.append(l,control);form.append(wrap);});
-    const publish=document.createElement("button");publish.type="submit";publish.className="btn btn-primary";publish.textContent="Publish Certificate";const status=document.createElement("p");status.setAttribute("role","status");form.append(publish,status);panelContent.append(form);
-    form.onsubmit=async e=>{e.preventDefault();const value=Number(score.value);if(!studentSelect.value||!sessionSelect.value||!Number.isFinite(value)||value<0||value>100){status.textContent="Complete all fields with a valid score.";return;}publish.disabled=true;status.textContent="Publishing certificate…";
-      const code="RSEEN-"+new Date().getFullYear()+"-"+crypto.randomUUID().replace(/-/g,"").slice(0,10).toUpperCase();
-      const verification=crypto.randomUUID().replace(/-/g,"").slice(0,16).toUpperCase();
-      const saved=await supabaseClient.from("certificates").insert({student_id:studentSelect.value,session_id:sessionSelect.value,certificate_number:code,verification_code:verification,score_percent:value});
-      if(saved.error){status.textContent="Certificate could not be published: "+saved.error.message;publish.disabled=false;return;}
-      status.textContent="Certificate published. The selected student can now view it in My Certificates.";form.reset();await renderAdminCertificatesPanel();
+    (students.data||[]).forEach(st=>{const o=document.createElement("option");o.value=st.user_id;o.textContent=(st.full_name||"Student")+" · "+(st.student_code||st.email||st.user_id)+" · "+st.class_level;studentSelect.append(o);});
+    const sessionSelect=document.createElement("select");sessionSelect.required=true;
+    const sessionFirst=document.createElement("option");sessionFirst.value="";sessionFirst.textContent="Select monthly session";sessionSelect.append(sessionFirst);
+    (sessions.data||[]).forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.title;sessionSelect.append(o);});
+    const eligibility=document.createElement("div");eligibility.className="admin-record-card";eligibility.textContent="Select a student and monthly session to check the official result.";
+    const publish=document.createElement("button");publish.type="submit";publish.className="btn btn-primary";publish.textContent="Issue Certificate";publish.disabled=true;
+    const status=document.createElement("p");status.setAttribute("role","status");
+    [["Student",studentSelect],["Monthly session",sessionSelect]].forEach(([label,control])=>{const wrap=document.createElement("div");wrap.className="form-field";const l=document.createElement("label");l.textContent=label;wrap.append(l,control);form.append(wrap);});
+    form.append(eligibility,publish,status);panelContent.append(form);
+    let approved=null;
+    const checkEligibility=async()=>{
+      approved=null;publish.disabled=true;eligibility.textContent="Checking official result…";
+      if(!studentSelect.value||!sessionSelect.value){eligibility.textContent="Select a student and monthly session.";return;}
+      const [result,count]=await Promise.all([
+        supabaseClient.from("student_results").select("overall_percent,rating_band,position,finalized").eq("student_id",studentSelect.value).eq("session_id",sessionSelect.value).eq("finalized",true).maybeSingle(),
+        supabaseClient.from("certificates").select("id",{count:"exact",head:true}).eq("student_id",studentSelect.value).eq("session_id",sessionSelect.value).is("revoked_at",null)
+      ]);
+      if(result.error||count.error){eligibility.textContent="Could not verify eligibility: "+(result.error||count.error).message;return;}
+      if(!result.data){eligibility.textContent="Not eligible yet: the student's result has not been finalised.";return;}
+      approved=result.data;
+      eligibility.textContent="Official final score: "+Number(approved.overall_percent).toFixed(2)+"% · Grade: "+(approved.rating_band||"Not assigned")+" · Overall position: "+(approved.position||"Pending")+" · Active certificates: "+(count.count||0)+" of 2.";
+      if(Number(approved.overall_percent)<60){eligibility.textContent+=" The student needs at least 60%.";return;}
+      if((count.count||0)>=2){eligibility.textContent+=" The two-certificate monthly limit has been reached.";return;}
+      publish.disabled=false;
     };
-    const listTitle=document.createElement("h3");listTitle.textContent="Published certificates";panelContent.append(listTitle);
-    const names=new Map((students.data||[]).map(s=>[s.user_id,s]));
-    (certs.data||[]).forEach(c=>{const card=document.createElement("article");card.className="admin-record-card";const s=names.get(c.student_id)||{};const h=document.createElement("strong");h.textContent=(s.full_name||"Student")+" · "+(c.certificate_number||"Certificate");const meta=document.createElement("p");meta.textContent=(s.class_level||"")+" · "+Number(c.score_percent).toFixed(2)+"% · "+(c.revoked_at?"Revoked":"Published");const action=document.createElement("button");action.type="button";action.className="btn btn-secondary";action.textContent=c.revoked_at?"Restore certificate":"Revoke certificate";action.onclick=async()=>{if(!window.confirm((c.revoked_at?"Restore":"Revoke")+" this certificate?"))return;action.disabled=true;const saved=await supabaseClient.from("certificates").update({revoked_at:c.revoked_at?null:new Date().toISOString()}).eq("id",c.id);if(saved.error){status.textContent="Could not update certificate: "+saved.error.message;action.disabled=false;}else await renderAdminCertificatesPanel();};card.append(h,meta,action);panelContent.append(card);});
+    studentSelect.addEventListener("change",checkEligibility);sessionSelect.addEventListener("change",checkEligibility);
+    form.onsubmit=async e=>{
+      e.preventDefault();if(!approved||publish.disabled)return;
+      publish.disabled=true;status.textContent="Issuing verified certificate…";
+      const current=await supabaseClient.from("student_results").select("overall_percent,rating_band,finalized").eq("student_id",studentSelect.value).eq("session_id",sessionSelect.value).eq("finalized",true).maybeSingle();
+      if(current.error||!current.data||Number(current.data.overall_percent)<60){status.textContent="The approved result changed or is no longer eligible. Please check again.";await checkEligibility();return;}
+      const count=await supabaseClient.from("certificates").select("id",{count:"exact",head:true}).eq("student_id",studentSelect.value).eq("session_id",sessionSelect.value).is("revoked_at",null);
+      if(count.error||(count.count||0)>=2){status.textContent=count.error?.message||"The two-certificate limit has been reached.";await checkEligibility();return;}
+      const code="RSEEN-CERT-"+new Date().toISOString().slice(0,7).replace("-","")+"-"+crypto.randomUUID().replace(/-/g,"").slice(0,10).toUpperCase();
+      const verification=crypto.randomUUID().replace(/-/g,"").slice(0,16).toUpperCase();
+      const saved=await supabaseClient.from("certificates").insert({student_id:studentSelect.value,session_id:sessionSelect.value,certificate_number:code,verification_code:verification,score_percent:current.data.overall_percent});
+      if(saved.error){status.textContent="Certificate could not be issued: "+saved.error.message;await checkEligibility();return;}
+      status.textContent="Certificate issued using the official finalised score.";await renderAdminCertificatesPanel();
+    };
+    const listTitle=document.createElement("h3");listTitle.textContent="Issued certificates";panelContent.append(listTitle);
+    const names=new Map((students.data||[]).map(x=>[x.user_id,x]));
+    (certs.data||[]).forEach(c=>{
+      const card=document.createElement("article");card.className="admin-record-card";
+      const st=names.get(c.student_id)||{};const h=document.createElement("strong");h.textContent=(st.full_name||"Student")+" · "+(c.certificate_number||"Certificate");
+      const meta=document.createElement("p");meta.textContent=(st.class_level||"")+" · "+Number(c.score_percent).toFixed(2)+"% · "+(c.revoked_at?"Revoked":"Valid");
+      const action=document.createElement("button");action.type="button";action.className="btn btn-secondary";action.textContent=c.revoked_at?"Restore certificate":"Revoke certificate";
+      action.onclick=async()=>{if(!window.confirm((c.revoked_at?"Restore":"Revoke")+" this certificate?"))return;action.disabled=true;const saved=await supabaseClient.from("certificates").update({revoked_at:c.revoked_at?null:new Date().toISOString()}).eq("id",c.id);if(saved.error){status.textContent="Could not update certificate: "+saved.error.message;action.disabled=false;}else await renderAdminCertificatesPanel();};
+      card.append(h,meta,action);panelContent.append(card);
+    });
   }
 
   async function renderStudentCertificatesPanel(){
