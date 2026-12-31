@@ -3720,8 +3720,38 @@ async function renderStudentNotificationsPanel() {
         await renderCommunityPublisher("admin", null);
       } else if (panel.id === "subscription") {
         await renderAdminPaymentPanel();
+
+  async function renderAdminMonthlyPerformancePanel(){
+    panelContent.innerHTML="<p>Loading monthly results...</p>";
+    const students=await supabaseClient.rpc("admin_list_rseen_students");
+    const sessions=await supabaseClient.from("monthly_sessions").select("id,title").order("starts_on",{ascending:false}).limit(100);
+    if(students.error||sessions.error){renderMessage("Monthly results could not load.");return;}
+    panelContent.innerHTML="";
+    const heading=document.createElement("h3");heading.textContent="All Students — Monthly Performance";
+    const month=document.createElement("select");
+    sessions.data.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.title;month.append(o);});
+    const level=document.createElement("select");
+    ["All classes","JSS 1","JSS 2","JSS 3","SSS 1","SSS 2","SSS 3"].forEach((x,i)=>{const o=document.createElement("option");o.value=i?x:"";o.textContent=x;level.append(o);});
+    const search=document.createElement("input");search.type="search";search.placeholder="Search student";
+    const status=document.createElement("p");const list=document.createElement("div");
+    panelContent.append(heading,month,level,search,status,list);
+    const names=new Map(students.data.map(x=>[x.user_id,x]));
+    async function draw(){
+      list.innerHTML="";
+      const r=await supabaseClient.from("student_results").select("student_id,session_id,assignment_percent,test_percent,examination_percent,course_percent,overall_percent,position,rating_band,monthly_sessions(title)").eq("session_id",month.value).eq("finalized",true).order("position").limit(1000);
+      if(r.error){status.textContent=r.error.message;return;}
+      const q=search.value.toLowerCase();
+      const rows=r.data.filter(x=>{const n=names.get(x.student_id)||{};return(!level.value||n.class_level===level.value)&&(!q||[n.full_name,n.student_code].join(" ").toLowerCase().includes(q));});
+      status.textContent=rows.length+" finalised results.";
+      rows.forEach(row=>{const n=names.get(row.student_id)||{};const card=document.createElement("section");card.className="student-result-card";const h=document.createElement("h3");h.textContent=(n.full_name||"Student")+" "+(n.student_code||"");const p=document.createElement("p");p.textContent=(n.class_level||"")+" "+(row.monthly_sessions?.title||"");const score=document.createElement("strong");score.textContent=Number(row.overall_percent).toFixed(2)+"% "+(row.rating_band||"");const weights=document.createElement("p");weights.textContent="Assignments 15% · Tests 20% · Examinations 60% · Courses 5%";card.append(h,p,score,weights);list.append(card);});
+    }
+    month.onchange=draw;level.onchange=draw;search.oninput=draw;
+    if(sessions.data.length){month.value=sessions.data[0].id;await draw();}else status.textContent="No monthly sessions.";
+  }
       } else if (panel.id === "results") {
         await renderAdminResultsPanel();
+      } else if (panel.id === "monthly-performance") {
+        await renderAdminMonthlyPerformancePanel();
       } else if (panel.id === "assessment-rules") {
         await renderAssessmentControlCentre();
       } else if (panel.id === "academic-calendar") {
