@@ -918,7 +918,9 @@
         if(config.table==="system_settings" || config.table==="website_content")payload.updated_by=user.id;
         if(config.table==="support_tickets"){payload.updated_at=new Date().toISOString();if(Object.prototype.hasOwnProperty.call(payload,"admin_response")){payload.admin_responded_by=user.id;payload.admin_response_at=new Date().toISOString();}}
         if(config.table==="student_results" && ["assignment_percent","test_percent","examination_percent","course_percent"].every(k=>Number.isFinite(Number(payload[k])))){
-          payload.overall_percent=Number((Number(payload.assignment_percent)*0.15+Number(payload.test_percent)*0.20+Number(payload.examination_percent)*0.60+Number(payload.course_percent)*0.05).toFixed(2));
+          payload.grading_scheme="tests-25-examinations-70-courses-5";
+          payload.assignment_percent=0;
+          payload.overall_percent=Number((Number(payload.test_percent)*0.25+Number(payload.examination_percent)*0.70+Number(payload.course_percent)*0.05).toFixed(2));
         }
         let result;
         if(config.table==="monthly_sessions"){
@@ -1594,10 +1596,10 @@ profile:["Your student identity","Keep your name and school details accurate. Yo
 assignments:["Practice and demonstrate understanding","Read instructions and deadlines before submitting. Save your work and confirm its submission status."],
 tests:["Check what you have learned","Attempt tests in a quiet place with a stable connection. Use released feedback to improve."],
 examinations:["Your formal monthly assessment","Read the instructions and time limit before starting. Submit your own work and avoid refreshing during an exam."],
-"monthly-progress":["Your monthly activity tracker","Track your 8 assignments, 8 tests, 8 examinations and 8 course activities before the 20th."],
+"monthly-progress":["Your monthly activity tracker","Track your 8 tests, 8 examinations and 8 course activities before the 20th."],
 achievements:["Your academic milestones","Review achievements earned through finalized results and awards published by RSEEN."],
 results:["Understand your academic performance","View your official category marks, weighted overall percentage and achievement level. Results are read-only; use Result Appeals & Academic Review if you believe a correction is needed."],
-"monthly-marking":["Understand the monthly marking system","Eight selected subjects produce 29 monthly activities: 5 assignments from five randomly selected subjects, 8 tests, 8 examinations and 8 course activities. Each test has 12 minutes and each examination has 30 minutes. Complete all activities between the 1st and 20th; your final score uses the approved 15/20/60/5 weights."],
+"monthly-marking":["Understand the monthly marking system","Eight selected subjects produce 24 monthly activities: 8 tests, 8 examinations and 8 course activities. Each test has 12 minutes and each examination has 30 minutes. Complete all activities between the 1st and 20th; your final score uses the approved 25/70/5 weights."],
 rewards:["Celebrate your academic progress","Check your award status and eligibility. Share bank details only through the secure platform when requested."],
 scholarships:["Explore scholarship opportunities","Read eligibility rules and deadlines before applying. Submit accurate information and keep your application reference."],
 certificates:["Your verified achievements","Check your name, class and session. Use the certificate verification details when sharing an issued certificate."],
@@ -1961,9 +1963,8 @@ function addPanelGuidance(panel) {
       const planGrid = document.createElement("div");
       planGrid.className = "overview-plan-grid";
       [
-        ["8","Assignments","15% of your monthly score"],
-        ["8","Tests","20% of your monthly score"],
-        ["8","Examinations","60% of your monthly score"],
+        ["8","Tests","25% of your monthly score"],
+        ["8","Examinations","70% of your monthly score"],
         ["8","Courses","5% of your monthly score"]
       ].forEach(([count,name,weight]) => {
         const item = document.createElement("article");
@@ -2209,7 +2210,7 @@ function addPanelGuidance(panel) {
       "",
       "QUALITY RULES: Create original questions specifically for the exact class, level, department, and subject. Match the Nigerian curriculum and age/academic level, with sensible preparation for BECE, WAEC, NECO and JAMB where appropriate. Use moderate, fair difficulty unless the administrator requests otherwise. Avoid copying questions from another class or merely changing the class label. Avoid repeating the same question, concept, stem, or answer pattern within a subject. Ensure one unambiguously correct answer, plausible distractors, accurate keys, and explanations that teach the concept. Check spelling, calculations, dates, facts, and syllabus suitability. For calculations, show a reliable explanation. Do not invent official endorsement.",
       "",
-      "RSEEN MONTHLY RULES: Monthly session runs from the 1st through the 20th. Monthly subscription is ₦500. Result weighting: Assignments 15%, Tests 20%, Examinations 60%, Courses 5%. Each student selects exactly 8 subjects. Assignments are generated for only 5 randomly selected subjects from those 8; tests, examinations and courses cover all 8 selected subjects. Tests are 20 questions in 12 minutes; examinations are 40 questions in 30 minutes.",
+      "RSEEN MONTHLY RULES: Monthly session runs from the 1st through the 20th. Monthly subscription is ₦500. New result weighting: Tests 25%, Examinations 70%, Courses 5%. Each student selects exactly 8 subjects. Tests, examinations and courses cover all 8 selected subjects. Tests are 20 questions in 12 minutes; examinations are 40 questions in 30 minutes. Unsubmitted tests and examinations receive zero when the monthly session closes.",
       "",
       "OUTPUT / IMPORT READINESS: Organise output by class, then (for SSS) department, then subject, then activity type. For every record provide: class_level, department (blank for JSS), subject_name, activity_type, question_text, question_type, options (for objective questions as four labelled options A-D), answer_key, explanation, difficulty, and marks. For assignments also provide expected_answer_points and marking_rubric. Keep answer keys and marking guides in an administrator-only section; never expose them in the student-facing question text. Provide a machine-readable JSON batch or SQL/import script only after confirming the actual RSEEN schema and IDs. Never invent session IDs, subject_offering IDs, or claim direct database insertion without authorised connected access.",
       "",
@@ -3271,9 +3272,8 @@ function addPanelGuidance(panel) {
     intro.textContent="Every student selects exactly 8 approved subjects. The final monthly grade is calculated from examinations, tests and assignments. Courses contribute to the final score alongside assignments, tests and examinations.";
     const weights=document.createElement("div");weights.className="monthly-marking-grid";
     [
-      ["Assignments","5 assignments from 5 random subjects · 2 theory questions each","15%"],
-      ["Tests","8 tests · 20 questions each · 12 minutes each","20%"],
-      ["Examinations","8 examinations · 40 questions each · 30 minutes each","60%"],
+      ["Tests","8 tests · 20 questions each · 12 minutes each","25%"],
+      ["Examinations","8 examinations · 40 questions each · 30 minutes each","70%"],
       ["Courses","8 learning activities","5%"]
     ].forEach(([name,count,weight])=>{
       const card=document.createElement("article");card.className="overview-stat-card";
@@ -3283,9 +3283,9 @@ function addPanelGuidance(panel) {
       card.append(title,detail,value);weights.append(card);
     });
     const formula=document.createElement("p");
-    formula.innerHTML="<strong>Official calculation:</strong> (Assignment average × 0.15) + (Test average × 0.20) + (Examination average × 0.60) + (Course average × 0.05).";
+    formula.innerHTML="<strong>Official calculation:</strong> (Test average × 0.25) + (Examination average × 0.70) + (Course average × 0.05).";
     const example=document.createElement("p");
-    example.innerHTML="<strong>Example:</strong> 80% assignment, 75% test, 90% examination and 100% course produce 12 + 15 + 54 + 5 = <strong>86% overall</strong>.";
+    example.innerHTML="<strong>Example:</strong> 75% test, 90% examination and 100% course produce 18.75 + 63 + 5 = <strong>86.75% overall</strong>.";
     const bands=document.createElement("ul");
     [
       "0–45%: Poor Bronze","46–55%: Super Bronze","56–65%: Mini Silver","66–79%: Super Silver",
@@ -3300,7 +3300,7 @@ function addPanelGuidance(panel) {
       portal==="admin" ? "Finalised results and internal rankings use the weighted score out of 100. Corrections require an authorised, documented review." : "Finalised results are official and read-only. If you believe there is an error, submit a formal Result Appeal for administrator review."
     ].forEach(t=>{const li=document.createElement("li");li.textContent=t;rules.append(li);});
     const note=document.createElement("p");note.className="panel-guidance-tip";
-    note.textContent="Current approved grading: Examination 60%, Test 20%, Assignment 15%, Course 5%. The grade band and final score displayed on student ID cards and certificates come from the official finalised database result.";
+    note.textContent="Current grading for new monthly results: Examination 70%, Test 25%, Course 5%. Earlier published results retain their original grading calculation. Unsubmitted tests and examinations receive zero when the monthly session closes.";
     section.append(heading,intro,weights,formula,example);
     const gradeHeading=document.createElement("h4");gradeHeading.textContent="Official RSEEN grade bands";
     section.append(gradeHeading,bands,rules,note);panelContent.append(section);
@@ -3770,7 +3770,7 @@ function addPanelGuidance(panel) {
       });
       const avg=arr=>arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:null;
       // Courses contribute the fixed 5% automatically to every student's score.
-      return {assignment:avg(groups.assignment),test:avg(groups.test),examination:avg(groups.examination),course:100,groups};
+      return {test:avg(groups.test),examination:avg(groups.examination),course:100,groups};
     }
     function ratingFor(value){
       if(value>=95)return "Pro Gold";if(value>=91)return "Super Gold";if(value>=86)return "Gold";
@@ -3783,7 +3783,7 @@ function addPanelGuidance(panel) {
       const selections=await supabaseClient.from("subject_selections").select("student_id").eq("session_id",sessionId);
       if(selections.error){list.textContent="Unable to load selected students: "+selections.error.message;return;}
       const ids=[...new Set((selections.data||[]).map(x=>x.student_id))];
-      const resultResponse=await supabaseClient.from("student_results").select("id,student_id,assignment_percent,test_percent,examination_percent,course_percent,overall_percent,position,level_position,rating_band,finalized_at").eq("session_id",sessionId).eq("finalized",true).limit(1000);
+      const resultResponse=await supabaseClient.from("student_results").select("id,student_id,assignment_percent,test_percent,examination_percent,course_percent,overall_percent,grading_scheme,position,level_position,rating_band,finalized_at").eq("session_id",sessionId).eq("finalized",true).limit(1000);
       if(resultResponse.error){list.textContent="Unable to load published results: "+resultResponse.error.message;return;}
       const publishedRows=resultResponse.data||[];
       const allIds=[...new Set([...ids,...publishedRows.map(x=>x.student_id)])];
@@ -3814,8 +3814,8 @@ function addPanelGuidance(panel) {
             }).length;
           }catch(error){queueReviewError=error.message||"Review unavailable";}
         }
-        const queueMissing=queuePreview?["assignment","test","examination"].filter(k=>queuePreview[k]===null):["assignment","test","examination"];
-        const queueOverall=queuePreview&&queueMissing.length===0?Number((queuePreview.assignment*.15+queuePreview.test*.20+queuePreview.examination*.60+queuePreview.course*.05).toFixed(2)):null;
+        const queueMissing=queuePreview?["test","examination"].filter(k=>queuePreview[k]===null):["test","examination"];
+        const queueOverall=queuePreview&&queueMissing.length===0?Number((queuePreview.test*.25+queuePreview.examination*.70+queuePreview.course*.05).toFixed(2)):null;
         const card=node("section","admin-record-card admin-result-student-card");
         const toggle=node("button","admin-result-student-toggle");
         toggle.type="button";toggle.setAttribute("aria-expanded","false");
@@ -3834,8 +3834,9 @@ function addPanelGuidance(panel) {
           detail.append(node("h4","","Official published performance"));
           detail.append(node("p","admin-result-level","Academic performance level: "+(finalRow.rating_band||"Not assigned")));
           const grid=node("div","student-result-categories");
-          metric(grid,"Assignments",finalRow.assignment_percent,15);metric(grid,"Tests",finalRow.test_percent,20);
-          metric(grid,"Examinations",finalRow.examination_percent,60);metric(grid,"Courses",finalRow.course_percent,5);
+          if(finalRow.grading_scheme!=="tests-25-examinations-70-courses-5")metric(grid,"Assignments",finalRow.assignment_percent,15);
+          metric(grid,"Tests",finalRow.test_percent,finalRow.grading_scheme==="tests-25-examinations-70-courses-5"?25:20);
+          metric(grid,"Examinations",finalRow.examination_percent,finalRow.grading_scheme==="tests-25-examinations-70-courses-5"?70:60);metric(grid,"Courses",finalRow.course_percent,5);
           detail.append(grid,node("p","","Overall: "+Number(finalRow.overall_percent||0).toFixed(2)+"% · Overall position: "+(finalRow.position?"#"+finalRow.position:"—")+" · Class position: "+(finalRow.level_position?"#"+finalRow.level_position:"—")));
           detail.append(node("small","admin-result-lock-note","Published and locked · "+(finalRow.finalized_at?new Date(finalRow.finalized_at).toLocaleString():"date unavailable")));
           continue;
@@ -3864,19 +3865,18 @@ function addPanelGuidance(panel) {
           const awaiting=assignmentRows.filter(item=>item.submission&&item.submission.status!=="graded").length;
           markingSection.append(node("p","",autoMarked+" of "+assignmentRows.length+" assignment submissions automatically marked · "+awaiting+" awaiting a submission or valid marking data."));
           detail.append(markingSection);
-          const missing=["assignment","test","examination"].filter(k=>preview[k]===null);
-          const overall=missing.length===0?Number((preview.assignment*.15+preview.test*.20+preview.examination*.60+preview.course*.05).toFixed(2)):null;
+          const missing=["test","examination"].filter(k=>preview[k]===null);
+          const overall=missing.length===0?Number((preview.test*.25+preview.examination*.70+preview.course*.05).toFixed(2)):null;
           metrics.innerHTML="";
-          metric(metrics,"Assignments",preview.assignment,15);metric(metrics,"Tests",preview.test,20);
-          metric(metrics,"Examinations",preview.examination,60);metric(metrics,"Courses",preview.course,5);
+          metric(metrics,"Tests",preview.test,25);metric(metrics,"Examinations",preview.examination,70);metric(metrics,"Courses",preview.course,5);
           calculation.innerHTML="";
           calculation.append(node("strong","","Overall percentage preview"));
-          calculation.append(node("p","",overall===null?"Not ready — submit and automatically score all required assessment categories.":"15% assignments + 20% tests + 60% examinations + 5% courses"));
+          calculation.append(node("p","",overall===null?"Not ready — submit and automatically score all required tests and examinations.":"25% tests + 70% examinations + 5% courses"));
           calculation.append(node("div","admin-result-overall",""));
           const overallLine=calculation.lastChild;overallLine.append(node("span","","Preview score"),node("strong","",overall===null?"—":overall.toFixed(2)+"% · "+ratingFor(overall)));
           const typeLabels={assignment:"Assignments",test:"Tests",examination:"Examinations",course:"Courses"};
-          const ready=missing.length===0&&pending.length===0&&overall!==null;
-          reviewStatus.textContent=ready?"Review complete. Assignments, tests and examinations are scored. The 5% course contribution is automatically applied.":"Not ready: "+(pending.length?pending.length+" assignment submission(s) are awaiting automatic marking. ":"")+(missing.length?"Missing scored category: "+missing.map(k=>typeLabels[k]).join(", ")+".":"");
+          const ready=missing.length===0&&overall!==null;
+          reviewStatus.textContent=ready?"Review complete. Tests and examinations are scored. The 5% course contribution is automatically applied.":"Not ready: "+(missing.length?"Missing scored category: "+missing.map(k=>typeLabels[k]).join(", ")+".":"");
           publishOne.disabled=!ready;
           publishOne.onclick=async()=>{
             if(!window.confirm("Publish and permanently lock "+(profile.full_name||"this student's")+" result at "+overall.toFixed(2)+"%?"))return;
@@ -3958,7 +3958,7 @@ function addPanelGuidance(panel) {
   async function renderStudentResultsPanel() {
     panelContent.innerHTML="<p>Loading your approved monthly results…</p>";
     const auth=await supabaseClient.auth.getSession();const user=auth.data.session?.user;if(!user){renderMessage("Please sign in to view your results.");return;}
-    const result=await supabaseClient.from("student_results").select("student_id,session_id,assignment_percent,test_percent,examination_percent,course_percent,overall_percent,rating_band,finalized,monthly_sessions(title)").eq("student_id",user.id).eq("finalized",true).order("finalized_at",{ascending:false}).limit(100);
+    const result=await supabaseClient.from("student_results").select("student_id,session_id,assignment_percent,test_percent,examination_percent,course_percent,overall_percent,grading_scheme,rating_band,finalized,monthly_sessions(title)").eq("student_id",user.id).eq("finalized",true).order("finalized_at",{ascending:false}).limit(100);
     if(result.error){renderMessage("Your results could not be loaded: "+result.error.message);return;}
     panelContent.innerHTML="";
     const readOnlyNotice=document.createElement("p");readOnlyNotice.className="student-result-footnote";readOnlyNotice.textContent="Official results are read-only and cannot be edited by students. If you believe a result is incorrect, submit a request through Result Appeals & Academic Review.";panelContent.append(readOnlyNotice);
@@ -3981,7 +3981,7 @@ function addPanelGuidance(panel) {
       const ratingHint=document.createElement("small");ratingHint.textContent="Achievement level";
       ratingCopy.append(rating,ratingHint);award.append(medal,ratingCopy);
       const categories=document.createElement("div");categories.className="student-result-categories";
-      [["Assignments",row.assignment_percent,15],["Tests",row.test_percent,20],["Examinations",row.examination_percent,60],["Courses",row.course_percent,5]].forEach(([label,value,weight])=>{
+      (row.grading_scheme==="tests-25-examinations-70-courses-5"?[["Tests",row.test_percent,25],["Examinations",row.examination_percent,70],["Courses",row.course_percent,5]]:[["Assignments",row.assignment_percent,15],["Tests",row.test_percent,20],["Examinations",row.examination_percent,60],["Courses",row.course_percent,5]]).forEach(([label,value,weight])=>{
         const line=document.createElement("div");line.className="student-result-category";
         const top=document.createElement("div");top.className="student-result-category-top";
         const name=document.createElement("strong");name.textContent=label+" · "+weight+"% weight · "+Number(value||0).toFixed(1)+" × "+weight+"% = "+(Number(value||0)*Number(weight)/100).toFixed(2)+" points";
@@ -3991,7 +3991,7 @@ function addPanelGuidance(panel) {
         const fill=document.createElement("span");fill.style.width=Math.max(0,Math.min(100,Number(value)||0))+"%";track.append(fill);
         line.append(top,track);categories.append(line);
       });
-      const footer=document.createElement("p");footer.className="student-result-footnote";footer.textContent="Published monthly result · Final score = Assignments 15% + Tests 20% + Examinations 60% + Courses 5%.";
+      const footer=document.createElement("p");footer.className="student-result-footnote";footer.textContent=row.grading_scheme==="tests-25-examinations-70-courses-5"?"Published monthly result · Final score = Tests 25% + Examinations 70% + Courses 5%.":"Published monthly result · Final score = Assignments 15% + Tests 20% + Examinations 60% + Courses 5%.";
       const actions=document.createElement("div");actions.className="admin-action-row";
       const detailBtn=document.createElement("button");detailBtn.type="button";detailBtn.className="btn btn-secondary";detailBtn.textContent="View marked activities";
       const downloadBtn=document.createElement("button");downloadBtn.type="button";downloadBtn.className="btn btn-primary";downloadBtn.textContent="Download detailed score sheet";
@@ -4624,7 +4624,7 @@ async function renderStudentNotificationsPanel() {
     const names=new Map(students.data.map(x=>[x.user_id,x]));
     async function draw(){
       list.innerHTML="";
-      const r=await supabaseClient.from("student_results").select("student_id,session_id,assignment_percent,test_percent,examination_percent,course_percent,overall_percent,position,level_position,rating_band,monthly_sessions(title)").eq("session_id",month.value).eq("finalized",true).order("position").limit(1000);
+      const r=await supabaseClient.from("student_results").select("student_id,session_id,assignment_percent,test_percent,examination_percent,course_percent,overall_percent,grading_scheme,position,level_position,rating_band,monthly_sessions(title)").eq("session_id",month.value).eq("finalized",true).order("position").limit(1000);
       if(r.error){status.textContent=r.error.message;return;}
       const q=search.value.toLowerCase();
       const rows=r.data.filter(x=>{const n=names.get(x.student_id)||{};return(!level.value||n.class_level===level.value)&&(!q||[n.full_name,n.student_code].join(" ").toLowerCase().includes(q));});
@@ -4634,7 +4634,7 @@ async function renderStudentNotificationsPanel() {
         const h=document.createElement("h3");h.textContent=(n.full_name||"Student")+" · "+(n.student_code||"");
         const p=document.createElement("p");p.textContent=(n.class_level||"")+(n.department?" · "+n.department:"")+" · "+(row.monthly_sessions?.title||"");
         const score=document.createElement("strong");score.textContent=Number(row.overall_percent).toFixed(2)+"% · "+(row.rating_band||"")+" · Overall #"+(row.position||"—");
-        const weights=document.createElement("p");weights.textContent="Assignments "+row.assignment_percent+"% × 15% = "+(Number(row.assignment_percent||0)*.15).toFixed(2)+" points | Tests "+row.test_percent+"% × 20% = "+(Number(row.test_percent||0)*.20).toFixed(2)+" points | Examinations "+row.examination_percent+"% × 60% = "+(Number(row.examination_percent||0)*.60).toFixed(2)+" points | Courses "+row.course_percent+"% × 5% = "+(Number(row.course_percent||0)*.05).toFixed(2)+" points";
+        const weights=document.createElement("p");weights.textContent=(row.grading_scheme==="tests-25-examinations-70-courses-5"?"Tests "+row.test_percent+"% × 25% = "+(Number(row.test_percent||0)*.25).toFixed(2)+" points | Examinations "+row.examination_percent+"% × 70% = "+(Number(row.examination_percent||0)*.70).toFixed(2)+" points | Courses "+row.course_percent+"% × 5% = "+(Number(row.course_percent||0)*.05).toFixed(2)+" points":"Assignments "+row.assignment_percent+"% × 15% = "+(Number(row.assignment_percent||0)*.15).toFixed(2)+" points | Tests "+row.test_percent+"% × 20% = "+(Number(row.test_percent||0)*.20).toFixed(2)+" points | Examinations "+row.examination_percent+"% × 60% = "+(Number(row.examination_percent||0)*.60).toFixed(2)+" points | Courses "+row.course_percent+"% × 5% = "+(Number(row.course_percent||0)*.05).toFixed(2)+" points");
         const actions=document.createElement("div");actions.className="admin-action-row";
         const detail=document.createElement("button");detail.type="button";detail.className="btn btn-secondary";detail.textContent="View marked activities";
         const csv=document.createElement("button");csv.type="button";csv.className="btn btn-primary";csv.textContent="Download detailed score sheet";
