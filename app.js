@@ -1716,12 +1716,13 @@ function addPanelGuidance(panel) {
     const questionRows=questionResult.data||[];
     const questionsByOffering=new Map();
     questionRows.forEach(q=>{if(!questionsByOffering.has(q.subject_offering_id))questionsByOffering.set(q.subject_offering_id,[]);questionsByOffering.get(q.subject_offering_id).push(q);});
-    panelContent.innerHTML="";
+    const expectedForKind=kind==="examination"?40:kind==="test"?20:kind==="assignment"?2:0;
+    const visibleActivities=(activities.data||[]).filter(activity=>kind==="course"||(questionsByOffering.get(activity.subject_offering_id)||[]).length===expectedForKind);    panelContent.innerHTML="";
     const heading=document.createElement("h3");heading.textContent=kind.charAt(0).toUpperCase()+kind.slice(1)+" · "+active.data.title;
     const intro=document.createElement("p");intro.textContent="Complete the activity and submit your own response before its deadline. Each activity can be submitted once. Your administrator will review and mark written responses.";
     panelContent.append(heading,intro);
-    if(!activities.data?.length){const empty=document.createElement("p");empty.textContent="No published "+kind+" activities are available for your eight selected subjects yet.";panelContent.append(empty);return;}
-    activities.data.forEach(activity=>{
+    if(!visibleActivities.length){const empty=document.createElement("p");empty.textContent="No complete published "+kind+" activities are available for your selected subjects yet. RSEEN will show an activity only after the administrator has approved the full question set.";panelContent.append(empty);return;}
+    visibleActivities.forEach(activity=>{
       const card=document.createElement("section");card.className="admin-record-card";
       const h=document.createElement("h4");h.textContent=activity.title;
       const subject=document.createElement("p");subject.textContent="Subject: "+(activity.subject_offerings?.subjects?.name||"Selected subject")+" · Maximum marks: "+activity.max_score;
