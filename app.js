@@ -99,12 +99,8 @@
         { id: "assignments", label: "Assignments", title: "Assignments", content: "Your monthly assignments and submissions." },
         { id: "tests", label: "Tests", title: "Tests", content: "Your monthly timed tests." },
         { id: "examinations", label: "Examinations", title: "Examinations", content: "Your monthly timed examinations." },
-        { id: "learning-centre", label: "Learning Centre", title: "Learning Centre", content: "Course activities, lessons and guided learning." },
-        { id: "learning-resources", label: "RSEEN Digital Library", title: "RSEEN Digital Library", content: "Textbooks, storybooks, funny stories, emotional stories, motivational reading and more." },
-        { id: "external-exam-preparation", label: "External Examination Preparation", title: "External Examination Preparation", content: "WAEC, NECO, JAMB, BECE and other examination preparation." },
         { id: "results", label: "Monthly Results & Scorecards", title: "Monthly Results & Scorecards", content: "Your individual monthly performance, score calculations and downloadable records." },
         { id: "monthly-progress", label: "Monthly Progress Tracker", title: "Monthly Progress Tracker", content: "Track your monthly activities and deadline." },
-        { id: "leaderboard", label: "Results & Rankings / Leaderboard", title: "Results & Rankings / Leaderboard", content: "See published rankings for your class level." },
         { id: "student-leadership", label: "Student Leadership & Elections", title: "Student Leadership & Elections", content: "Apply to serve, explore campaigns, vote, view the election calendar and Student Council, and share leadership feedback." },
         { id: "rewards", label: "Rewards & Prizes", title: "Rewards & Prizes", content: "Your approved awards, prizes and payout details." },
         { id: "certificates", label: "My Certificates", title: "My Certificates", content: "Your published and verifiable certificates." },
@@ -3880,7 +3876,7 @@ function addPanelGuidance(panel) {
   async function renderStudentResultsPanel() {
     panelContent.innerHTML="<p>Loading your approved monthly results…</p>";
     const auth=await supabaseClient.auth.getSession();const user=auth.data.session?.user;if(!user){renderMessage("Please sign in to view your results.");return;}
-    const result=await supabaseClient.from("student_results").select("student_id,session_id,assignment_percent,test_percent,examination_percent,course_percent,overall_percent,position,level_position,rating_band,finalized,monthly_sessions(title)").eq("student_id",user.id).eq("finalized",true).order("finalized_at",{ascending:false}).limit(100);
+    const result=await supabaseClient.from("student_results").select("student_id,session_id,assignment_percent,test_percent,examination_percent,course_percent,overall_percent,rating_band,finalized,monthly_sessions(title)").eq("student_id",user.id).eq("finalized",true).order("finalized_at",{ascending:false}).limit(100);
     if(result.error){renderMessage("Your results could not be loaded: "+result.error.message);return;}
     panelContent.innerHTML="";
     if(!result.data?.length){const empty=document.createElement("p");empty.textContent="Your approved monthly results will appear here after the administrator publishes them.";panelContent.append(empty);return;}
@@ -3901,11 +3897,6 @@ function addPanelGuidance(panel) {
       const rating=document.createElement("strong");rating.textContent=row.rating_band||"Rating pending";
       const ratingHint=document.createElement("small");ratingHint.textContent="Achievement level";
       ratingCopy.append(rating,ratingHint);award.append(medal,ratingCopy);
-      const ranks=document.createElement("div");ranks.className="student-result-ranks";
-      [[ "Overall position",row.position ],[ "Level position",row.level_position ]].forEach(([label,value])=>{
-        const rank=document.createElement("div");const strong=document.createElement("strong");strong.textContent=value?("#"+value):"—";
-        const small=document.createElement("small");small.textContent=label;rank.append(strong,small);ranks.append(rank);
-      });
       const categories=document.createElement("div");categories.className="student-result-categories";
       [["Assignments",row.assignment_percent,15],["Tests",row.test_percent,20],["Examinations",row.examination_percent,60],["Courses",row.course_percent,5]].forEach(([label,value,weight])=>{
         const line=document.createElement("div");line.className="student-result-category";
@@ -3926,7 +3917,7 @@ function addPanelGuidance(panel) {
       detailBtn.onclick=async()=>{if(!detailsBox.hidden){detailsBox.hidden=true;return;}detailBtn.disabled=true;detailsBox.hidden=false;detailsBox.textContent="Loading marked activities…";try{const rows=await getMonthlyActivityMarkRows(user.id,row.session_id);detailsBox.innerHTML="";rows.forEach(x=>{const p=document.createElement("p");p.textContent=x.activity.title+" · "+x.activity.activity_type+" · "+(x.submission?String(x.submission.score??"Not marked")+" / "+String(x.activity.max_score??"—")+" · "+x.submission.status:"Not submitted");detailsBox.append(p);if(x.submission?.examiner_feedback){const fb=document.createElement("small");fb.textContent="Marker feedback: "+x.submission.examiner_feedback;detailsBox.append(fb);}});}catch(e){detailsBox.textContent="Unable to load marks: "+e.message;}finally{detailBtn.disabled=false;}};
       downloadBtn.onclick=async()=>{downloadBtn.disabled=true;try{const rows=await getMonthlyActivityMarkRows(user.id,row.session_id);exportMonthlyScoreCSV(row,user.email||user.id,rows);}catch(e){window.alert("Download failed: "+e.message);}finally{downloadBtn.disabled=false;}};
       actions.append(detailBtn,downloadBtn,certificateBtn);
-      card.append(head,award,ranks,categories,footer,actions,detailsBox);panelContent.append(card);
+      card.append(head,award,categories,footer,actions,detailsBox);panelContent.append(card);
     });
   }
 
@@ -4152,38 +4143,6 @@ function addPanelGuidance(panel) {
     }catch(error){renderMessage("Your monthly progress could not be loaded: "+error.message);}
   }
 
-  async function renderStudentLeaderboardPanel() {
-    panelContent.innerHTML="<p>Loading the published level leaderboard…</p>";
-    const result=await supabaseClient.rpc("get_rseen_student_leaderboard",{p_limit:50});
-    if(result.error){renderMessage("Leaderboard could not be loaded: "+result.error.message);return;}
-    panelContent.innerHTML="";
-    const intro=document.createElement("p");
-    intro.textContent="Published monthly rankings across your entire class level. Students are displayed by their names and ranked by finalized overall score.";
-    panelContent.append(intro);
-    if(!result.data?.length){const empty=document.createElement("p");empty.textContent="Your level leaderboard will appear after the administrator publishes the monthly results.";panelContent.append(empty);return;}
-    const podium=document.createElement("section");podium.className="admin-record-card";
-    const podiumTitle=document.createElement("h3");podiumTitle.textContent="Level leaders";podium.append(podiumTitle);
-    result.data.slice(0,3).forEach((row,index)=>{
-      const item=document.createElement("div");item.className="admin-submission-row";
-      const name=document.createElement("strong");name.textContent=["🥇 ","🥈 ","🥉 "][index]+(row.student_name||"RSEEN Student");
-      const detail=document.createElement("p");detail.textContent="Level position #"+(row.level_position||"—")+" · "+Number(row.overall_percent||0).toFixed(2)+"%";
-      item.append(name,detail);
-      if(row.avatar_url){try{const url=new URL(row.avatar_url);if(url.protocol==="https:"){const img=document.createElement("img");img.src=url.href;img.alt="";img.loading="lazy";img.width=44;img.height=44;img.style.cssText="width:44px;height:44px;border-radius:50%;object-fit:cover";item.prepend(img);}}catch(_){}}
-      podium.append(item);
-    });
-    panelContent.append(podium);
-    const table=document.createElement("table");table.style.width="100%";table.style.borderCollapse="collapse";
-    const header=document.createElement("tr");
-    ["Level rank","Student name","Class level","Overall score"].forEach(label=>{const th=document.createElement("th");th.textContent=label;th.style.textAlign="left";th.style.padding="10px";th.style.background="#087b50";th.style.color="#fff";header.append(th);});
-    table.append(header);
-    result.data.forEach(row=>{
-      const tr=document.createElement("tr");
-      [String(row.level_position||"—"),row.student_name||"RSEEN Student",row.class_level||"—",Number(row.overall_percent||0).toFixed(2)+"%"].forEach(value=>{const td=document.createElement("td");td.textContent=value;td.style.padding="10px";td.style.borderBottom="1px solid #dcebe2";tr.append(td);});
-      table.append(tr);
-    });
-    const wrap=document.createElement("div");wrap.style.overflowX="auto";wrap.append(table);panelContent.append(wrap);
-    const session=document.createElement("p");session.textContent="Monthly session: "+(result.data[0].session_title||"Published session")+" · Ranking scope: "+(result.data[0].class_level||"Your level");panelContent.append(session);
-  }
 
   async function renderStudentRewardsPanel() {
     const identity=await getStudentIdentity();
