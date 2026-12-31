@@ -1571,7 +1571,7 @@ function addPanelGuidance(panel) {
     const summary=document.createElement("p");summary.setAttribute("role","status");
     const actions=document.createElement("div");actions.className="admin-action-row";
     const approveAll=document.createElement("button");approveAll.type="button";approveAll.className="btn btn-primary";approveAll.textContent="Approve all pending in this selection";approveAll.disabled=true;
-    const publishApproved=document.createElement("button");publishApproved.type="button";publishApproved.className="btn btn-primary";publishApproved.textContent="Publish this assessment";publishApproved.disabled=true;
+    const publishApproved=document.createElement("button");publishApproved.type="button";publishApproved.className="btn btn-primary";publishApproved.textContent="Publish selected assessment category";publishApproved.disabled=true;
     const publishAll=document.createElement("button");publishAll.type="button";publishAll.className="btn btn-primary";publishAll.textContent="Publish all ready assessments";
     const refresh=document.createElement("button");refresh.type="button";refresh.className="btn btn-secondary";refresh.textContent="Refresh questions";
     actions.append(approveAll,publishApproved,publishAll,refresh);
@@ -1634,7 +1634,7 @@ function addPanelGuidance(panel) {
       summary.textContent=(update.data?.length||0)+" question(s) approved successfully.";
       await loadRows();
     };
-    async function publishQuestionGroups(onlyKind=null){
+    async function publishQuestionGroups(onlyKind=null,respectOffering=false){
       const kindNames={assignment:"Assignment",test:"Test",examination:"Examination"};
       const expectedCounts={assignment:2,test:20,examination:40};
       const durationMinutes={assignment:null,test:9,examination:27};
@@ -1645,6 +1645,7 @@ function addPanelGuidance(panel) {
       const allQuestions=[];
       for(let from=0;from<10000;from+=1000){
         let query=supabaseClient.from("question_bank_items").select("id,session_id,subject_offering_id,activity_type,marks").eq("session_id",sessionSelect.value).eq("is_active",true).eq("is_approved",true).in("activity_type",onlyKind?[onlyKind]:["assignment","test","examination"]).order("created_at",{ascending:true}).range(from,from+999);
+        if(respectOffering&&offeringSelect.value!=="all")query=query.eq("subject_offering_id",offeringSelect.value);
         const page=await query;
         if(page.error){summary.textContent="Could not verify the approved question bank: "+page.error.message;publishApproved.disabled=false;publishAll.disabled=false;return;}
         allQuestions.push(...(page.data||[]));
@@ -1676,7 +1677,7 @@ function addPanelGuidance(panel) {
       if(!failed.length&&created+updated+skipped>0)summary.textContent+=" Students can now see the published activities in their matching dashboards.";
       await loadRows();publishAll.disabled=false;
     }
-    publishApproved.onclick=async()=>{if(typeSelect.value==="all"){summary.textContent="Choose Test, Assignment or Examination to publish one assessment category, or use Publish all ready assessments.";return;}await publishQuestionGroups(typeSelect.value);};
+    publishApproved.onclick=async()=>{if(typeSelect.value==="all"){summary.textContent="Choose Test, Assignment or Examination to publish one assessment category, or use Publish all ready assessments.";return;}await publishQuestionGroups(typeSelect.value,true);};
     publishAll.onclick=async()=>{await publishQuestionGroups(null);};
     refresh.onclick=loadRows;await loadRows();
   }
