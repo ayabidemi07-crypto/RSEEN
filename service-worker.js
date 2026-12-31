@@ -1,5 +1,5 @@
-const CACHE_NAME = "rseen-shell-v16";
-const APP_SHELL = ["/", "/index.html", "/styles.css?v=rseen-2027-lite-20261231", "/app.js?v=rseen-assessment-publish-now-20261231-v1", "/manifest.json", "/assets/file_000000009e009210a5c4a2741a91a7b1.png?v=rseen-official-crest-20261231-v2", "/assets/classroom-illustration.svg"];
+const CACHE_NAME = "rseen-shell-v17";
+const APP_SHELL = ["/", "/index.html", "/styles.css?v=rseen-2027-monthly-results-20261231-v1", "/app.js?v=rseen-2027-monthly-results-20261231-v1", "/manifest.json", "/assets/file_000000009e009210a5c4a2741a91a7b1.png?v=rseen-official-crest-20261231-v2", "/assets/classroom-illustration.svg", "/assets/rseen-welcome-students.b64?v=2027"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
 });
