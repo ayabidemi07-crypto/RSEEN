@@ -1139,7 +1139,7 @@
     if(students.error||sessions.error||certs.error){renderMessage("Certificate panel could not load: "+(students.error||sessions.error||certs.error).message);return;}
     panelContent.innerHTML="";
     const heading=document.createElement("h3");heading.textContent="Official certificate issuance";
-    const intro=document.createElement("p");intro.textContent="Only finalised monthly results with a score of at least 60% qualify. RSEEN permits no more than two active certificates per student in each monthly session. Scores are read directly from the approved result; administrators cannot type or override them here.";
+    const intro=document.createElement("p");intro.textContent="Certificates can only be issued from an officially finalised monthly result. The student’s approved score, grade and position are taken directly from the result record; administrators cannot type or override them here.";
     panelContent.append(heading,intro);
     const form=document.createElement("form");form.className="auth-form admin-record-card";
     const studentSelect=document.createElement("select");studentSelect.required=true;
@@ -1157,15 +1157,11 @@
     const checkEligibility=async()=>{
       approved=null;publish.disabled=true;eligibility.textContent="Checking official result…";
       if(!studentSelect.value||!sessionSelect.value){eligibility.textContent="Select a student and monthly session.";return;}
-      const [result,count]=await Promise.all([
-        supabaseClient.from("student_results").select("overall_percent,rating_band,position,finalized").eq("student_id",studentSelect.value).eq("session_id",sessionSelect.value).eq("finalized",true).maybeSingle(),
-        supabaseClient.from("certificates").select("id",{count:"exact",head:true}).eq("student_id",studentSelect.value).eq("session_id",sessionSelect.value)
-      ]);
-      if(result.error||count.error){eligibility.textContent="Could not verify eligibility: "+(result.error||count.error).message;return;}
+      const result=await supabaseClient.from("student_results").select("overall_percent,rating_band,position,finalized").eq("student_id",studentSelect.value).eq("session_id",sessionSelect.value).eq("finalized",true).maybeSingle();
+      if(result.error){eligibility.textContent="Could not verify eligibility: "+result.error.message;return;}
       if(!result.data){eligibility.textContent="Not eligible yet: the student's result has not been finalised.";return;}
       approved=result.data;
-      eligibility.textContent="Official final score: "+Number(approved.overall_percent).toFixed(2)+"% · Grade: "+(approved.rating_band||"Not assigned")+" · Overall position: "+(approved.position||"Pending")+" · Active certificates: "+(count.count||0)+" of 2.";
-      if((count.count||0)>=2){eligibility.textContent+=" The two-certificate monthly limit has been reached.";return;}
+      eligibility.textContent="Official final score: "+Number(approved.overall_percent).toFixed(2)+"% · Grade: "+(approved.rating_band||"Not assigned")+" · Overall position: "+(approved.position||"Pending")+". Ready to issue.";
       publish.disabled=false;
     };
     studentSelect.addEventListener("change",checkEligibility);sessionSelect.addEventListener("change",checkEligibility);
@@ -1205,7 +1201,7 @@
     if(certs.error||profile.error||student.error||activeSession.error){renderMessage("Your certificate centre could not load: "+(certs.error||profile.error||student.error||activeSession.error).message);return;}
     panelContent.innerHTML="";
     const heading=document.createElement("h3");heading.textContent="RSEEN Certificate Generator";
-    const intro=document.createElement("p");intro.textContent="Generate your official monthly achievement certificate after RSEEN finalises your result. A minimum final score of 60% is required. Each student can generate up to two certificates per monthly session.";
+    const intro=document.createElement("p");intro.textContent="Generate your official monthly achievement certificate after RSEEN finalises your result. A minimum final score of 60% is required. Your finalised monthly score, official grade and ranking are shown on each certificate.";
     panelContent.append(heading,intro);
     const resultBox=document.createElement("section");resultBox.className="admin-record-card";
     const resultTitle=document.createElement("h4");resultTitle.textContent="Your latest approved result";
