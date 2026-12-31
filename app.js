@@ -2318,7 +2318,8 @@ function addPanelGuidance(panel) {
           if(autosaveHandle){clearInterval(autosaveHandle);autosaveHandle=null;}
           if(assessmentTimerHandle){clearInterval(assessmentTimerHandle);assessmentTimerHandle=null;}
           stopFocusTracking();
-          const response=buildResponse();
+          if(reason==="time-expired")await saveDraft();
+          const response=reason==="time-expired"?"":buildResponse();
           try{
             const saved=await supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:response});
             if(saved.error)throw saved.error;
@@ -2349,9 +2350,9 @@ function addPanelGuidance(panel) {
               const logBlur=()=>supabaseClient.rpc("record_rseen_assessment_event",{p_activity_id:activity.id,p_event_type:"assessment_window_blur"});
               const logExit=()=>{if(activeAssessmentInProgress&&!assessmentSubmissionInProgress)submitAssessment("page-exit",true);};
               const logPop=()=>{if(activeAssessmentInProgress){submitAssessment("browser-back",true);}};
-              document.addEventListener("visibilitychange",logHidden);window.addEventListener("blur",logBlur);window.addEventListener("pagehide",logExit);window.addEventListener("popstate",logPop);
-              document.addEventListener("fullscreenchange",()=>{if(activeAssessmentInProgress&&!document.fullscreenElement)submitAssessment("fullscreen-exit",true);},{once:false});
-              stopFocusTracking=()=>{document.removeEventListener("visibilitychange",logHidden);window.removeEventListener("blur",logBlur);window.removeEventListener("pagehide",logExit);window.removeEventListener("popstate",logPop);};
+              const logFullscreenExit=()=>{if(activeAssessmentInProgress&&!document.fullscreenElement)submitAssessment("fullscreen-exit",true);};
+              document.addEventListener("visibilitychange",logHidden);window.addEventListener("blur",logBlur);window.addEventListener("pagehide",logExit);window.addEventListener("popstate",logPop);document.addEventListener("fullscreenchange",logFullscreenExit);
+              stopFocusTracking=()=>{document.removeEventListener("visibilitychange",logHidden);window.removeEventListener("blur",logBlur);window.removeEventListener("pagehide",logExit);window.removeEventListener("popstate",logPop);document.removeEventListener("fullscreenchange",logFullscreenExit);};
               autosaveHandle=setInterval(saveDraft,2000);
               const tick=()=>{
                 const remaining=Math.max(0,Math.ceil((expiresAt-Date.now())/1000));
