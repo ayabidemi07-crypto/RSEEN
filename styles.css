@@ -5065,3 +5065,39 @@ html,body,#app{width:100%;max-width:100%;min-height:100%;margin:0;overflow-x:hid
 #dashboard-shell[hidden]{display:none!important}
 #dashboard-shell .auth-form input{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
 #dashboard-shell .auth-form input::placeholder{font-size:clamp(.68rem,2.8vw,.88rem);opacity:.78;letter-spacing:0}
+
+
+/* RSEEN v67 — welcome page uses the full device viewport */
+html,body,#app{width:100%;max-width:100%;height:100%;min-height:0;overflow:hidden}
+#home-screen:not([hidden]){
+  display:block!important;
+  width:100%;height:100vh;height:100dvh;min-height:0;max-height:100dvh;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  padding:0!important;margin:0!important;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+}
+#home-screen>.welcome-wrap{
+  width:100%;max-width:none;min-height:100%;
+  margin:0;padding:clamp(12px,2.2vw,30px) clamp(12px,3vw,44px) 26px;
+}
+#home-screen .welcome-nav{
+  width:100%;max-width:none;margin-left:0;margin-right:0;
+}
+#home-screen .graduation-hero{
+  width:100%;max-width:none;margin-left:0;margin-right:0;
+}
+#home-screen>section:not(.leadership-dashboard-screen),
+#home-screen>footer{
+  max-width:none;
+}
+#home-screen .welcome-bottom{width:100%}
+#home-screen .home-notice{width:min(100%,1100px)}
+@media(max-width:760px){
+  #home-screen>.welcome-wrap{padding:10px 12px 20px}
+  #home-screen .welcome-nav{width:100%}
+  #home-screen .graduation-hero{min-height:calc(100dvh - 82px)}
+}
+@media(prefers-reduced-motion:reduce){
+  #home-screen{scroll-behavior:auto!important}
+}
