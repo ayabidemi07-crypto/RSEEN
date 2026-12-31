@@ -4966,7 +4966,56 @@ async function renderStudentNotificationsPanel() {
     panelContent.append(wrap);
   }
 
-  async function init() {
+  function initPlatformExperience() {
+    // A lightweight connection indicator keeps the existing dashboards usable
+    // without introducing another panel or interrupting active assessment work.
+    let notice = document.getElementById("rseen-connection-status");
+    if (!notice) {
+      notice = document.createElement("div");
+      notice.id = "rseen-connection-status";
+      notice.className = "rseen-connection-status";
+      notice.setAttribute("role", "status");
+      notice.setAttribute("aria-live", "polite");
+      notice.hidden = true;
+      notice.innerHTML = '<span class="rseen-connection-dot" aria-hidden="true"></span><span class="rseen-connection-message"></span><button type="button" class="rseen-connection-dismiss" aria-label="Dismiss connection notice">×</button>';
+      document.body.prepend(notice);
+      notice.querySelector(".rseen-connection-dismiss").addEventListener("click", () => { notice.hidden = true; });
+    }
+    const message = notice.querySelector(".rseen-connection-message");
+    const updateConnection = () => {
+      if (!navigator.onLine) {
+        message.textContent = "You are offline. RSEEN will reconnect automatically when your internet returns.";
+        notice.classList.add("is-offline");
+        notice.hidden = false;
+      } else if (notice.classList.contains("is-offline")) {
+        message.textContent = "Connection restored. Refresh the current information if it does not update automatically.";
+        notice.classList.remove("is-offline");
+        notice.hidden = false;
+        window.setTimeout(() => {
+          if (navigator.onLine && !notice.classList.contains("is-offline")) notice.hidden = true;
+        }, 6500);
+      }
+    };
+    window.addEventListener("offline", updateConnection);
+    window.addEventListener("online", updateConnection);
+    updateConnection();
+
+    // Keep keyboard users able to dismiss the mobile navigation.
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape") return;
+      const sidebar = document.getElementById("sidebar");
+      const backdrop = document.getElementById("sidebar-backdrop");
+      const panelsButton = document.getElementById("panels-btn");
+      if (sidebar?.classList.contains("is-open")) {
+        sidebar.classList.remove("is-open");
+        if (backdrop) backdrop.hidden = true;
+        panelsButton?.setAttribute("aria-expanded", "false");
+        panelsButton?.focus();
+      }
+    });
+  }
+
+  async function init() {\n    initPlatformExperience();
     supabaseClient.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") {
         window.setTimeout(() => renderRecoveryForm(), 0);
