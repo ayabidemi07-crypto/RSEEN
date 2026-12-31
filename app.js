@@ -2485,13 +2485,13 @@ function addPanelGuidance(panel) {
           if(autosaveHandle){clearInterval(autosaveHandle);autosaveHandle=null;}
           if(assessmentTimerHandle){clearInterval(assessmentTimerHandle);assessmentTimerHandle=null;}
           stopFocusTracking();
-          if(reason==="time-expired")await saveDraft();
           const response=buildResponse();
+          const timedOut=reason==="time-expired"||(attemptExpiresAt!==null&&Date.now()>=attemptExpiresAt);
           try{
-            // Persist the latest screen state first; the submission RPC also receives the
-            // live answers so it does not depend on a previous autosave finishing.
-            await saveDraft();
-            const saved=await supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:response});
+            // At the deadline, submit the latest server-saved draft. Before the deadline,
+            // send the live answers so submission does not depend on a previous autosave.
+            if(!timedOut)await saveDraft();
+            const saved=await supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:timedOut?"":response});
             if(saved.error)throw saved.error;
             closeFocusMode();
             status.textContent=saved.data?.auto_marked?"Submitted and automatically marked. Score: "+saved.data.score+"/"+activity.max_score:"Your answers have been submitted successfully.";
@@ -2514,6 +2514,7 @@ function addPanelGuidance(panel) {
               if(attempt.submitted){timer.textContent="This activity has already been submitted.";return;}
               if(attempt.expired){timer.textContent="Time is up. This activity is closed.";return;}
               const expiresAt=attempt.expiresAt;
+              attemptExpiresAt=expiresAt;
               activeAssessmentInProgress=true;enterFocusMode();
               startButton.remove();form.hidden=false;card.append(timer);
               const logHidden=()=>{if(document.hidden){supabaseClient.rpc("record_rseen_assessment_event",{p_activity_id:activity.id,p_event_type:"assessment_tab_hidden"});submitAssessment("left-page",true);}};
