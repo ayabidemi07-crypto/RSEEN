@@ -101,7 +101,7 @@
         { id: "tests", label: "Tests", title: "Tests", content: "Your monthly timed tests." },
         { id: "examinations", label: "Examinations", title: "Examinations", content: "Your monthly timed examinations." },
         { id: "results", label: "Results", title: "My Published Results", content: "View your official published monthly results, category scores, weighted calculations, overall percentage, achievement level and detailed score sheet." },
-        { id: "general-results", label: "General Class Results", title: "General Class Results", content: "View published monthly results and class positions for students in your registered class only." }
+        { id: "general-results", label: "General Class Results", title: "General Class Results", content: "View published monthly results and class positions for students in your registered class only." },
         { id: "monthly-progress", label: "Monthly Progress Tracker", title: "Monthly Progress Tracker", content: "Track your monthly activities and deadline." },
         { id: "student-leadership", label: "Student Leadership & Elections", title: "Student Leadership & Elections", content: "Apply to serve, explore campaigns, vote, view the election calendar and Student Council, and share leadership feedback." },
         { id: "rewards", label: "Gift & Prize", title: "RSEEN Gift & Prize Hall", content: "View published gifts, prizes, winners and official scores across RSEEN." },
