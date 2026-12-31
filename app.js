@@ -1047,6 +1047,88 @@
     search.addEventListener("input",renderRows);renderRows();
   }
 
+  async function buildRseenDownloadBlob(type, data) {
+    const canvas=document.createElement("canvas");
+    const ctx=canvas.getContext("2d");
+    const isId=type==="student_id";
+    canvas.width=isId?1200:1600;canvas.height=isId?760:1100;
+    const W=canvas.width,H=canvas.height;
+    const rounded=(x,y,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=5;ctx.stroke();}};
+    const text=(value,x,y,size,color="#173b2b",weight="600",align="left")=>{ctx.fillStyle=color;ctx.font=weight+" "+size+"px Arial, sans-serif";ctx.textAlign=align;ctx.fillText(String(value??""),x,y);};
+    const imageFromUrl=async(url)=>{if(!url)return null;try{const response=await fetch(url,{mode:"cors",cache:"no-store"});if(!response.ok)return null;return await createImageBitmap(await response.blob());}catch(_){return null;}};
+    const qrUrl="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data="+encodeURIComponent(location.origin+"/verify.html?code="+(data.verification_code||data.student_code||""));
+    const qr=await imageFromUrl(qrUrl);
+    const avatar=await imageFromUrl(data.avatar_url);
+    if(isId){
+      const grad=ctx.createLinearGradient(0,0,W,H);grad.addColorStop(0,"#f8fcf9");grad.addColorStop(1,"#eaf3ed");ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+      rounded(20,20,W-40,H-40,34,"#ffffff","#c99a32");
+      ctx.fillStyle="#103c2b";ctx.fillRect(25,25,W-50,150);
+      ctx.fillStyle="#d6ae50";ctx.fillRect(25,170,W-50,9);
+      text("RSEEN",65,105,62,"#ffffff","900");
+      text("RULCONDER STUDENT EDUCATIONAL EXAMINATION NATION",65,145,20,"#e8f3eb","700");
+      text("OFFICIAL STUDENT IDENTIFICATION",W-65,100,22,"#f3d47b","800","right");
+      rounded(70,220,250,330,16,"#f0f4f1","#d6e1d9");
+      if(avatar){ctx.save();ctx.beginPath();ctx.roundRect(75,225,240,320,12);ctx.clip();ctx.drawImage(avatar,75,225,240,320);ctx.restore();}
+      else{text((data.full_name||"S").trim().charAt(0).toUpperCase(),195,410,120,"#236045","800","center");}
+      text(data.full_name||"RSEEN STUDENT",365,265,38,"#153d2d","800");
+      const lines=[
+        ["STUDENT CODE",data.student_code],["CLASS",data.class_level],["DEPARTMENT",data.department||"Not applicable"],
+        ["SCHOOL",data.school_name||"Not provided"],["ADMISSION YEAR",data.admission_year||"Not recorded"]
+      ];
+      lines.forEach((row,i)=>{const y=325+i*55;text(row[0],365,y,17,"#718176","700");text(row[1]||"—",570,y,23,"#1d3b2c","700");});
+      rounded(365,615,500,80,14,"#f5faf6","#dce9df");
+      text("MONTHLY PERFORMANCE",390,645,16,"#567261","800");
+      text(data.result_finalized?Number(data.score_percent).toFixed(2)+"%":"PENDING",390,681,31,"#125a39","900");
+      text("GRADE  "+(data.rating_band||"Pending"),620,681,22,"#a47418","800");
+      if(data.position)text("POSITION  "+data.position,895,681,19,"#345d47","700");
+      if(qr)ctx.drawImage(qr,930,560,165,165);
+      text("VERIFY ID",1012,744,13,"#557361","700","center");
+      ctx.fillStyle="#103c2b";ctx.fillRect(25,H-80,W-50,35);
+      text("LEARN  •  PREPARE  •  EXCEL",W/2,H-55,18,"#f1d27c","800","center");
+    }else{
+      ctx.fillStyle="#f4f7f2";ctx.fillRect(0,0,W,H);
+      rounded(25,25,W-50,H-50,18,"#fff","#b98b2d");
+      rounded(45,45,W-90,H-90,10,null,"#175d40");
+      rounded(60,60,W-120,H-120,8,null,"#e4c46d");
+      text("RSEEN",W/2,145,42,"#176342","900","center");
+      text("RULCONDER STUDENT EDUCATIONAL EXAMINATION NATION",W/2,185,19,"#5c765f","700","center");
+      ctx.strokeStyle="#d8bd79";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(250,220);ctx.lineTo(W-250,220);ctx.stroke();
+      text("CERTIFICATE OF ACADEMIC ACHIEVEMENT",W/2,305,46,"#173e2d","800","center");
+      text("This certificate is proudly awarded to",W/2,380,24,"#607366","500","center");
+      text(data.full_name||"RSEEN Student",W/2,465,54,"#154d35","800","center");
+      text("For successfully completing the RSEEN monthly academic programme",W/2,520,22,"#607366","500","center");
+      text(data.session_title||"Monthly Session",W/2,580,28,"#1a5d40","700","center");
+      text("CLASS  "+(data.class_level||"—")+"     DEPARTMENT  "+(data.department||"—"),W/2,650,22,"#415b4a","700","center");
+      text("FINAL SCORE",W/2-250,735,18,"#718174","700","center");
+      text(Number(data.score_percent).toFixed(2)+"%",W/2-250,790,48,"#176342","900","center");
+      text("GRADE",W/2+250,735,18,"#718174","700","center");
+      text(data.rating_band||"Achievement",W/2+250,790,34,"#a4771b","900","center");
+      text(data.position?"OVERALL POSITION  "+data.position:"RSEEN VERIFIED RESULT",W/2,850,20,"#536c5b","700","center");
+      text("Certificate No: "+data.certificate_number,W/2,915,17,"#3e5b49","700","center");
+      text("Verification Code: "+data.verification_code,W/2,950,16,"#3e5b49","700","center");
+      text("Issued: "+new Date(data.issued_at||Date.now()).toLocaleDateString("en-NG"),W/2,985,16,"#66796a","500","center");
+      if(qr)ctx.drawImage(qr,W-250,H-250,150,150);
+      text("LEARN  •  PREPARE  •  EXCEL",W/2,H-90,19,"#176342","800","center");
+    }
+    return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Your device could not prepare the download. Please try again.")),"image/png"));
+  }
+
+  async function downloadRseenDocument(type, data, button, status) {
+    button.disabled=true;
+    const original=button.textContent;button.textContent="Preparing download…";
+    try{
+      const blob=await buildRseenDownloadBlob(type,data);
+      const url=URL.createObjectURL(blob);const link=document.createElement("a");
+      const base=type==="student_id"?"RSEEN-Student-ID":"RSEEN-Academic-Certificate";
+      link.href=url;link.download=base+"-"+String(data.student_code||"Student").replace(/[^a-z0-9_-]/gi,"-")+".png";
+      document.body.appendChild(link);link.click();link.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(url),30000);
+      status.textContent="Your "+(type==="student_id"?"Student ID card":"certificate")+" has been downloaded as a PNG image.";
+      if(data.downloads_remaining!==undefined)status.textContent+=" "+data.downloads_remaining+" successful download(s) remain for this monthly session.";
+    }catch(error){status.textContent=error.message||"The download could not be prepared. Please try again.";}
+    finally{button.disabled=false;button.textContent=original;}
+  }
+
   async function renderAdminCertificatesPanel(){
     panelContent.innerHTML="<p>Loading certificate management…</p>";
     const [students,sessions,certs]=await Promise.all([
@@ -3631,58 +3713,64 @@ async function renderStudentNotificationsPanel() {
         const identityTitle = document.createElement("h3");
         identityTitle.textContent = "My RSEEN Student ID";
         const identityNote = document.createElement("p");
-        identityNote.textContent = "Review your registered details and prepare a printable student ID card.";
+        identityNote.textContent = "Download your official RSEEN ID card as an image. Your latest approved monthly score and grade appear on the card.";
         headingCopy.append(kicker,identityTitle,identityNote);
         identityHeading.appendChild(headingCopy);
 
+        const [activeSessionResult] = await Promise.all([
+          supabaseClient.from("monthly_sessions").select("id,title").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle()
+        ]);
+        const idSession=activeSessionResult.data;
+        let idResult=null;
+        if(idSession){
+          const resultQuery=await supabaseClient.from("student_results").select("overall_percent,rating_band,position,level_position,finalized,finalized_at").eq("student_id",user.id).eq("session_id",idSession.id).eq("finalized",true).maybeSingle();
+          if(resultQuery.error)throw resultQuery.error;
+          idResult=resultQuery.data;
+        }
+        const idData={
+          full_name:profile.full_name||user.user_metadata?.full_name||"RSEEN Student",
+          avatar_url:avatarUrl,student_code:student.student_code,class_level:student.class_level,
+          department:student.department,school_name:student.school_name,admission_year:student.admission_year,
+          session_title:idSession?.title||"Current monthly session",
+          result_finalized:Boolean(idResult),score_percent:idResult?.overall_percent,
+          rating_band:idResult?.rating_band,position:idResult?.position,level_position:idResult?.level_position
+        };
         const idCard = document.createElement("article");
         idCard.className = "rseen-student-id-card";
-        const idTop = document.createElement("div");
-        idTop.className = "rseen-id-top";
-        const brand = document.createElement("strong");
-        brand.textContent = "RSEEN";
-        const brandSub = document.createElement("span");
-        brandSub.textContent = "STUDENT IDENTIFICATION";
+        const idTop = document.createElement("div");idTop.className = "rseen-id-top";
+        const brand = document.createElement("strong");brand.textContent = "RSEEN";
+        const brandSub = document.createElement("span");brandSub.textContent = "STUDENT IDENTIFICATION";
         idTop.append(brand,brandSub);
-        const idBody = document.createElement("div");
-        idBody.className = "rseen-id-body";
-        const idPhoto = document.createElement("div");
-        idPhoto.className = "rseen-id-photo";
-        if (avatarUrl) { const img=document.createElement("img"); img.src=avatarUrl; img.alt="Student profile photograph"; idPhoto.appendChild(img); }
-        else { idPhoto.textContent=(profile.full_name||"S").trim().charAt(0).toUpperCase(); }
-        const idDetails = document.createElement("div");
-        idDetails.className = "rseen-id-details";
-        const idName = document.createElement("h4");
-        idName.textContent = profile.full_name || "Student name not set";
+        const idBody = document.createElement("div");idBody.className = "rseen-id-body";
+        const idPhoto = document.createElement("div");idPhoto.className = "rseen-id-photo";
+        if (avatarUrl) { const img=document.createElement("img");img.src=avatarUrl;img.alt="Student profile photograph";idPhoto.appendChild(img); }
+        else { idPhoto.textContent=(idData.full_name||"S").trim().charAt(0).toUpperCase(); }
+        const idDetails = document.createElement("div");idDetails.className = "rseen-id-details";
+        const idName = document.createElement("h4");idName.textContent=idData.full_name;
         const fields = [
-          ["Student code",student.student_code||"Pending"],
-          ["Class level",student.class_level||"Not assigned"],
-          ["Department",student.department||"Not applicable"],
-          ["School",student.school_name||"Not provided"],
-          ["Admission year",student.admission_year||"Not recorded"]
+          ["Student code",student.student_code||"Pending"],["Class level",student.class_level||"Not assigned"],
+          ["Department",student.department||"Not applicable"],["School",student.school_name||"Not provided"],
+          ["Admission year",student.admission_year||"Not recorded"],
+          ["Monthly score",idResult?Number(idResult.overall_percent).toFixed(2)+"%":"Pending final result"],
+          ["Grade",idResult?.rating_band||"Pending"],["Overall position",idResult?.position||"Pending"]
         ];
         idDetails.appendChild(idName);
         fields.forEach(([key,value])=>{const line=document.createElement("p");const label=document.createElement("span");label.textContent=key+": ";const val=document.createElement("strong");val.textContent=String(value);line.append(label,val);idDetails.appendChild(line);});
         idBody.append(idPhoto,idDetails);
         const idFooter=document.createElement("div");idFooter.className="rseen-id-footer";idFooter.textContent="LEARN • PREPARE • EXCEL";
         idCard.append(idTop,idBody,idFooter);
-
         const actions=document.createElement("div");actions.className="student-id-actions";
-        const print=document.createElement("button");print.type="button";print.className="btn btn-primary";print.textContent="Print / Save Student ID";
-        print.disabled=!student.student_code;
-        print.addEventListener("click",()=>{
-          const win=window.open("about:blank","_blank");
-          if(!win){window.alert("Allow pop-ups to print your student ID.");return;}
-          const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-          const photo=avatarUrl?'<img src="'+esc(avatarUrl)+'" alt="Student photo">':'<div class="photo-fallback">'+esc((profile.full_name||"S").trim().charAt(0).toUpperCase())+'</div>';
-          const rows=fields.map(([k,v])=>'<p><span>'+esc(k)+'</span><b>'+esc(v)+'</b></p>').join("");
-          win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>RSEEN Student ID</title><style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#eef2f7;padding:28px;color:#122747}.card{width:86mm;min-height:54mm;margin:20px auto;border:2px solid #d49b20;border-radius:13px;overflow:hidden;background:white;box-shadow:0 5px 20px #0002}.top{background:#10284f;color:white;padding:12px 15px;border-bottom:4px solid #d49b20}.top b{display:block;font-size:21px;letter-spacing:2px}.top span{font-size:9px;letter-spacing:1.2px}.body{display:flex;gap:12px;padding:13px}.photo,.photo-fallback{width:23mm;height:28mm;object-fit:cover;border:1px solid #d9e0eb;border-radius:5px;background:#eef2f7;display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:bold;color:#173d78}.details{flex:1;min-width:0}.details h2{font-size:13px;margin:0 0 8px;color:#10284f}.details p{font-size:8px;margin:4px 0;display:flex;justify-content:space-between;gap:6px}.details p span{color:#65738a}.details p b{text-align:right}.foot{background:#10284f;color:#f5c75c;text-align:center;padding:7px;font-size:8px;font-weight:bold;letter-spacing:1px}@media print{body{background:white;padding:0}.card{margin:0;box-shadow:none}}</style></head><body><article class="card"><header class="top"><b>RSEEN</b><span>RULCONDER STUDENT EDUCATIONAL EXAMINATION NATION</span></header><main class="body">'+photo+'<section class="details"><h2>'+esc(profile.full_name||"Student")+'</h2>'+rows+'</section></main><footer class="foot">LEARN • PREPARE • EXCEL</footer></article><script>window.onload=()=>window.print()<\/script></body></html>');
-          win.document.close();
+        const download=document.createElement("button");download.type="button";download.className="btn btn-primary";download.textContent="Download Student ID Card";download.disabled=!student.student_code;
+        const downloadStatus=document.createElement("p");downloadStatus.setAttribute("role","status");downloadStatus.setAttribute("aria-live","polite");
+        download.addEventListener("click",async()=>{
+          const generated=await supabaseClient.rpc("generate_rseen_student_document",{p_document_type:"student_id"});
+          if(generated.error){downloadStatus.textContent=generated.error.message;return;}
+          await downloadRseenDocument("student_id",generated.data,download,downloadStatus);
         });
         const copy=document.createElement("button");copy.type="button";copy.className="btn btn-secondary";copy.textContent="Copy Student Code";
         copy.disabled=!student.student_code;
         copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(student.student_code);copy.textContent="Copied!";setTimeout(()=>copy.textContent="Copy Student Code",1800);}catch(_){window.prompt("Copy your student code:",student.student_code);}});
-        actions.append(print,copy);
+        actions.append(download,copy);
 
         const completeness=document.createElement("div");completeness.className="student-profile-completeness";
         const required=[Boolean(profile.full_name),Boolean(user.email),Boolean(student.student_code),Boolean(student.class_level)];
@@ -3693,7 +3781,7 @@ async function renderStudentNotificationsPanel() {
         const fill=document.createElement("span");fill.style.width=percent+"%";track.appendChild(fill);
         const completeNote=document.createElement("p");completeNote.textContent=percent===100?"Your profile has all currently available details.":"Add a phone number, school name and profile photo where available to complete your student profile.";
         completeness.append(completeTitle,track,completeNote);
-        identity.append(identityHeading,idCard,actions,completeness);
+        identity.append(identityHeading,idCard,actions,downloadStatus,completeness);
         panelContent.appendChild(identity);
       }
 
