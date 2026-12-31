@@ -40,6 +40,7 @@
         { id: "monthly-progress", label: "Monthly Progress Tracker", title: "Monthly Progress Tracker", content: "Track your monthly activities and deadline." },
         { id: "leaderboard", label: "Results & Rankings / Leaderboard", title: "Results & Rankings / Leaderboard", content: "See published rankings for your class level." },
         { id: "student-leadership", label: "Student Leadership & Elections", title: "Student Leadership & Elections", content: "Apply to serve, explore campaigns, vote, view the election calendar and Student Council, and share leadership feedback." },
+        { id: "learning-community", label: "RSEEN Learning Community", title: "RSEEN Learning Community", content: "Chat with students, teachers, RSEEN leaders and administrators. Share questions, images, documents and voice notes." },
         { id: "rewards", label: "Rewards & Prizes", title: "Rewards & Prizes", content: "Your approved awards, prizes and payout details." },
         { id: "certificates", label: "My Certificates", title: "My Certificates", content: "Your published and verifiable certificates." },
         { id: "achievements", label: "My Achievements", title: "My Achievements", content: "Your academic milestones and badges." },
@@ -65,6 +66,7 @@
         { id: "add-leader", label: "Add Leader", title: "Add a RSEEN Leader", content: "Create and publish an official leadership profile." },
         { id: "edit-leader", label: "Edit Leader", title: "Edit RSEEN Leaders", content: "Update, publish, archive or remove leadership profiles and media." },
         { id: "elections-admin", label: "Elections Management", title: "Annual Elections Management", content: "Create annual elections, manage positions and candidates, and publish verified results." },
+        { id: "learning-community-admin", label: "Learning Community Chat", title: "Learning Community Chat", content: "Join student discussions, answer questions and moderate the RSEEN Learning Community." },
 
         { id: "courses", label: "Courses & Learning Resources", title: "Courses & Learning Resources", content: "Manage course content, study materials and learning resources." },
         { id: "results", label: "Results & Rankings", title: "Results & Rankings", content: "Review category marks, approve overall monthly scores, calculate rankings and recognise champions." },
@@ -4097,6 +4099,115 @@ async function renderStudentNotificationsPanel() {
     if(sessions.data.length){month.value=sessions.data[0].id;await draw();}else status.textContent="No monthly sessions.";
   }
 
+
+  async function renderRseenLearningChat(isAdmin=false) {
+    const auth=await supabaseClient.auth.getSession(),user=auth.data?.session?.user;
+    if(!user)return renderAuthPanel(isAdmin?"admin":"student");
+    panelContent.innerHTML="";
+    const staffRes=await supabaseClient.from("rseen_chat_staff").select("staff_role,display_name").eq("user_id",user.id).maybeSingle();
+    const studentRes=await supabaseClient.from("student_profiles").select("user_id").eq("user_id",user.id).maybeSingle();
+    let role=isAdmin?"admin":staffRes.data?.staff_role||(studentRes.data?"student":null);
+    if(!role){renderMessage("Your account is not authorised to join the RSEEN Learning Community.");return;}
+    const heading=document.createElement("h3");heading.textContent="RSEEN Learning Community";panelContent.append(heading);
+    const intro=document.createElement("p");intro.textContent="Ask questions, share explanations and learn respectfully. Never post passwords, phone numbers, home addresses or private information.";panelContent.append(intro);
+    const shell=document.createElement("section");shell.className="admin-record-card";shell.style.cssText="display:grid;gap:12px";
+    const roomRow=document.createElement("div");roomRow.className="form-field";
+    const roomLabel=document.createElement("label");roomLabel.textContent="Choose a discussion room";
+    const roomSelect=document.createElement("select");roomSelect.setAttribute("aria-label","Discussion room");
+    roomRow.append(roomLabel,roomSelect);
+    const roomDescription=document.createElement("p");roomDescription.style.color="#64748b";
+    const messages=document.createElement("div");messages.setAttribute("aria-live","polite");messages.style.cssText="display:flex;flex-direction:column;gap:10px;max-height:52vh;min-height:240px;overflow:auto;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px";
+    const form=document.createElement("form");form.style.cssText="display:grid;gap:9px";
+    const composer=document.createElement("textarea");composer.rows=3;composer.maxLength=4000;composer.placeholder="Write a question or helpful explanation…";
+    const attach=document.createElement("input");attach.type="file";attach.accept="image/jpeg,image/png,image/webp,image/gif,audio/webm,audio/ogg,audio/mpeg,audio/mp4,audio/wav,application/pdf,.docx,.pptx,.xlsx";
+    const mediaHint=document.createElement("small");mediaHint.textContent="Attach an image, voice note or learning document (maximum 50 MB).";
+    const controls=document.createElement("div");controls.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+    const record=document.createElement("button");record.type="button";record.className="btn btn-secondary";record.textContent="🎙 Record voice note";
+    const send=document.createElement("button");send.type="submit";send.className="btn btn-primary";send.textContent="Send message";
+    const status=document.createElement("p");status.setAttribute("role","status");
+    controls.append(record,send);form.append(composer,attach,mediaHint,controls,status);shell.append(roomRow,roomDescription,messages,form);panelContent.append(shell);
+    let recorder=null,stream=null,chunks=[],voiceBlob=null,activeRoom=null,subscription=null,loading=false;
+    const cleanup=()=>{try{if(subscription)supabaseClient.removeChannel(subscription);}catch(_){}stream?.getTracks().forEach(t=>t.stop());};
+    window.addEventListener("pagehide",cleanup,{once:true});
+    record.onclick=async()=>{
+      if(recorder?.state==="recording"){recorder.stop();record.textContent="🎙 Record voice note";return;}
+      try{
+        if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined")throw Error("Voice recording is unavailable on this browser. You can attach an audio recording instead.");
+        stream=await navigator.mediaDevices.getUserMedia({audio:true});
+        const mime=["audio/webm;codecs=opus","audio/webm","audio/ogg"].find(x=>MediaRecorder.isTypeSupported?.(x));
+        recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);chunks=[];
+        recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};
+        recorder.onstop=()=>{voiceBlob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});attach.value="";mediaHint.textContent="Voice note ready ("+Math.ceil(voiceBlob.size/1024)+" KB). Press Send message to upload it.";stream?.getTracks().forEach(t=>t.stop());stream=null;};
+        recorder.start();record.textContent="■ Stop recording";status.textContent="Recording voice note…";
+      }catch(e){status.textContent=e.message;status.style.color="#b42318";}
+    };
+    async function loadMessages(){
+      if(!activeRoom||loading)return;loading=true;messages.textContent="Loading messages…";
+      const result=await supabaseClient.from("rseen_chat_messages").select("id,room_id,sender_id,sender_role,message_text,attachment_path,attachment_type,attachment_name,created_at,is_deleted").eq("room_id",activeRoom.id).order("created_at",{ascending:true}).limit(100);
+      messages.innerHTML="";
+      if(result.error){messages.textContent="Messages could not be loaded: "+result.error.message;loading=false;return;}
+      if(!result.data?.length){messages.textContent="No messages yet. Start the discussion with a helpful question.";}
+      for(const item of result.data||[]){
+        const card=document.createElement("article");card.style.cssText="background:white;border:1px solid #e2e8f0;border-radius:12px;padding:10px;max-width:100%";
+        const meta=document.createElement("small");meta.style.color="#64748b";meta.textContent=(item.sender_id===user.id?"You":item.sender_id.slice(0,8))+" · "+item.sender_role+" · "+new Date(item.created_at).toLocaleString();
+        const body=document.createElement("p");body.style.whiteSpace="pre-wrap";body.textContent=item.is_deleted?"[Message removed by an administrator]":(item.message_text||"");
+        card.append(meta,body);
+        if(item.attachment_path&&!item.is_deleted){
+          const signed=await supabaseClient.storage.from("rseen-chat-attachments").createSignedUrl(item.attachment_path,3600);
+          if(!signed.error){
+            let media;
+            if((item.attachment_type||"").startsWith("image/")){media=document.createElement("img");media.src=signed.data.signedUrl;media.alt=item.attachment_name||"Shared image";media.loading="lazy";media.style.cssText="max-width:100%;max-height:320px;border-radius:8px";}
+            else if((item.attachment_type||"").startsWith("audio/")){media=document.createElement("audio");media.controls=true;media.src=signed.data.signedUrl;media.style.width="100%";}
+            else {media=document.createElement("a");media.href=signed.data.signedUrl;media.target="_blank";media.rel="noopener noreferrer";media.textContent="Open attachment: "+(item.attachment_name||"Learning material");}
+            card.append(media);
+          }else{const unavailable=document.createElement("small");unavailable.textContent="Attachment unavailable.";card.append(unavailable);}
+        }
+        if(!item.is_deleted&&item.sender_id!==user.id){
+          const report=document.createElement("button");report.type="button";report.className="btn btn-secondary";report.textContent="Report message";report.style.marginTop="8px";
+          report.onclick=async()=>{const reason=window.prompt("Why are you reporting this message? (bullying, inappropriate content, spam, other)");if(!reason)return;const saved=await supabaseClient.from("rseen_chat_reports").insert({message_id:item.id,reporter_id:user.id,reason:reason.slice(0,120)});status.textContent=saved.error?"Report could not be sent: "+saved.error.message:"Report sent to RSEEN administrators for review.";};
+          card.append(report);
+        }
+        messages.append(card);
+      }
+      messages.scrollTop=messages.scrollHeight;loading=false;
+    }
+    const rooms=await supabaseClient.from("rseen_chat_rooms").select("id,room_key,room_name,description,room_type").eq("is_active",true).order("room_type").order("room_name");
+    if(rooms.error){renderMessage("Chat rooms could not be loaded: "+rooms.error.message);cleanup();return;}
+    (rooms.data||[]).forEach(room=>{const opt=document.createElement("option");opt.value=room.id;opt.textContent=room.room_name;roomSelect.append(opt);});
+    if(!rooms.data?.length){renderMessage("No discussion rooms are available yet.");cleanup();return;}
+    async function changeRoom(){
+      activeRoom=rooms.data.find(x=>x.id===roomSelect.value);roomDescription.textContent=activeRoom?.description||"";
+      if(subscription){await supabaseClient.removeChannel(subscription);subscription=null;}
+      await loadMessages();
+      subscription=supabaseClient.channel("rseen-chat-"+activeRoom.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"rseen_chat_messages",filter:"room_id=eq."+activeRoom.id},payload=>{if(payload.new.sender_id!==user.id)loadMessages();}).subscribe();
+    }
+    roomSelect.onchange=changeRoom;roomSelect.value=rooms.data[0].id;await changeRoom();
+    form.onsubmit=async e=>{
+      e.preventDefault();if(!activeRoom)return;
+      const textValue=composer.value.trim();const selected=voiceBlob?new File([voiceBlob],"voice-note-"+Date.now()+".webm",{type:voiceBlob.type}):(attach.files?.[0]||null);
+      if(!textValue&&!selected){status.textContent="Write a message or attach a file first.";return;}
+      if(selected){
+        if(selected.size>50*1024*1024){status.textContent="Attachment must be 50 MB or smaller.";return;}
+        const allowed=/^(image\/(jpeg|png|webp|gif)|audio\/(webm|ogg|mpeg|mp4|wav)|application\/pdf|application\/vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|presentationml\.presentation|spreadsheetml\.sheet))$/i;
+        if(!allowed.test(selected.type)){status.textContent="This file type is not supported. Use an image, voice note, PDF, Word, PowerPoint or Excel document.";return;}
+      }
+      send.disabled=true;record.disabled=true;status.textContent="Sending…";
+      try{
+        let attachment_path=null;
+        if(selected){
+          const ext=(selected.name.split(".").pop()||"bin").replace(/[^a-z0-9]/gi,"").slice(0,8)||"bin";
+          attachment_path=user.id+"/"+activeRoom.id+"/"+Date.now()+"-"+crypto.randomUUID()+"."+ext;
+          const up=await supabaseClient.storage.from("rseen-chat-attachments").upload(attachment_path,selected,{contentType:selected.type,upsert:false});
+          if(up.error)throw up.error;
+        }
+        const saved=await supabaseClient.from("rseen_chat_messages").insert({room_id:activeRoom.id,sender_id:user.id,sender_role:role,message_text:textValue||null,attachment_path,attachment_type:selected?.type||null,attachment_name:selected?.name||null}).select("id").single();
+        if(saved.error)throw saved.error;
+        composer.value="";attach.value="";voiceBlob=null;mediaHint.textContent="Attach an image, voice note or learning document (maximum 50 MB).";status.textContent="Message sent.";await loadMessages();
+      }catch(err){status.textContent="Message could not be sent: "+(err.message||"Please try again.");status.style.color="#b42318";}
+      finally{send.disabled=false;record.disabled=false;}
+    };
+  }
+
   async function selectPanel(panel) {
     activeStudentPanel = currentPortal === PORTALS.student ? panel : null;
     const contentHeader = panelTitle?.closest(".content-header");
@@ -4130,6 +4241,8 @@ async function renderStudentNotificationsPanel() {
       adminAccessVerified = !result.error;
       if (result.error) {
         renderMessage("Administrator access is not enabled for this signed-in account. The approved administrator account is required.");
+      } else if (panel.id === "learning-community-admin") {
+        await renderRseenLearningChat(true);
       } else if (panel.id === "faq") {
         await renderRseenFAQPanel();
       } else if (panel.id === "complaints") {
@@ -4223,6 +4336,7 @@ async function renderStudentNotificationsPanel() {
       else if (panel.id === "certificates") {if(await getPlatformSetting("certificates_enabled",true)===false)renderMessage("The certificate service is temporarily paused.");else await renderStudentCertificatesPanel();}
       else if (panel.id === "help") await renderStudentSupportPanel();
       else if (panel.id === "faq") await renderRseenFAQPanel();
+      else if (panel.id === "learning-community") await renderRseenLearningChat(false);
       else if (panel.id === "announcements") await renderCommunityPublisher("student", "announcement");
       else if (panel.id === "celebrations-promotions") await renderCommunityPublisher("student", null);
       else if (panel.id === "rewards") await renderStudentRewardsPanel();
