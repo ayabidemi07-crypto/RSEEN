@@ -637,12 +637,20 @@
     panelContent.textContent = "Loading available subjects…";
     try {
       const [studentRes, sessionRes] = await Promise.all([
-        supabaseClient.from("student_profiles").select("class_level,department").eq("user_id",user.id).maybeSingle(),
+        supabaseClient.from("student_profiles").select("class_level,department,country_of_study,nationality").eq("user_id",user.id).maybeSingle(),
         supabaseClient.from("monthly_sessions").select("id,title,monthly_fee_ngn,starts_on,ends_on").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle()
       ]);
       if (studentRes.error) throw studentRes.error;
       if (sessionRes.error) throw sessionRes.error;
       if (!studentRes.data) throw new Error("Complete your student profile first.");
+      const studyCountry=studentRes.data.country_of_study||studentRes.data.nationality||"Nigeria";
+      if (studyCountry !== "Nigeria") {
+        panelContent.innerHTML="";
+        const notice=document.createElement("section");notice.className="admin-record-card";
+        const title=document.createElement("h3");title.textContent="RSEEN is preparing your country curriculum";
+        const copy=document.createElement("p");copy.textContent="Your African country is registered with RSEEN. Monthly subject selection, assessment schedules and local payment options for "+studyCountry+" are being configured and verified. We will not show you Nigerian subjects or ask you to pay in Nigerian naira while your country setup is pending.";
+        notice.append(title,copy);panelContent.append(notice);return;
+      }
       if (!sessionRes.data) throw new Error("There is no active monthly session.");
       const student = studentRes.data, active = sessionRes.data;
       const [offers, saved, paid] = await Promise.all([
@@ -4430,6 +4438,10 @@ async function renderStudentNotificationsPanel() {
     async function renderStudentPaymentPanel() {
     if(await getPlatformSetting("payments_enabled",true)===false)return renderMessage("The RSEEN payment service is temporarily paused. Please check again later.");
     const auth=await supabaseClient.auth.getSession(),user=auth.data.session?.user;if(!user)return renderAuthPanel("student");panelContent.innerHTML="<p>Loading payment details…</p>";
+    const studentCountry=await supabaseClient.from("student_profiles").select("country_of_study,nationality").eq("user_id",user.id).maybeSingle();
+    if(studentCountry.error)return renderMessage("Unable to verify your country profile: "+studentCountry.error.message);
+    const country=studentCountry.data?.country_of_study||studentCountry.data?.nationality||"Nigeria";
+    if(country!=="Nigeria"){panelContent.innerHTML="";const title=document.createElement("h3");title.textContent="Local payment setup is coming";const note=document.createElement("p");note.textContent="RSEEN welcomes students from "+country+". We are preparing a supported local payment method and the correct local subscription price. Nigerian naira bank details are not available for your country, so please do not make a transfer to a Nigerian account.";panelContent.append(title,note);return;}
     const [bankRes,sessionRes,payRes]=await Promise.all([supabaseClient.from("payment_bank_details").select("bank_name,account_name,account_number,payment_instructions").eq("id",true).maybeSingle(),supabaseClient.from("monthly_sessions").select("id,title,monthly_fee_ngn,starts_on,ends_on").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle(),supabaseClient.from("payments").select("id,session_id,amount_ngn,status,rejection_reason,created_at").eq("student_id",user.id).order("created_at",{ascending:false}).limit(10)]);
     if(bankRes.error||sessionRes.error||payRes.error)return renderMessage("Unable to load payment information: "+(bankRes.error||sessionRes.error||payRes.error).message);
     panelContent.innerHTML="";const session=sessionRes.data,bank=bankRes.data;const title=document.createElement("h3");title.textContent="RSEEN Monthly Payment";panelContent.append(title);if(!session){const p=document.createElement("p");p.textContent="There is currently no active monthly payment session.";panelContent.append(p);return;}
