@@ -148,6 +148,9 @@
     }
   };
 
+  // Legacy student-only sections are hidden without deleting their existing content or records.
+  const STUDENT_HIDDEN_PANEL_IDS = new Set(["learning-centre","learning-resources","external-exam-preparation","leaderboard"]);
+
   const homeScreen = document.getElementById("home-screen");
   const dashboardShell = document.getElementById("dashboard-shell");
   const sidebarNav = document.getElementById("sidebar-nav");
@@ -1548,7 +1551,10 @@
       if (backdrop) backdrop.hidden = true;
       document.getElementById("panels-btn")?.setAttribute("aria-expanded","false");
     };
-    currentPortal.panels.forEach(panel => {
+    const visiblePanels = currentPortal === PORTALS.student
+      ? currentPortal.panels.filter(panel => !STUDENT_HIDDEN_PANEL_IDS.has(panel.id))
+      : currentPortal.panels;
+    visiblePanels.forEach(panel => {
       const btn = document.createElement("button");
       btn.className = "nav-item";
       btn.type = "button";
@@ -1575,15 +1581,11 @@ profile:["Your student identity","Keep your name and school details accurate. Yo
 assignments:["Practice and demonstrate understanding","Read instructions and deadlines before submitting. Save your work and confirm its submission status."],
 tests:["Check what you have learned","Attempt tests in a quiet place with a stable connection. Use released feedback to improve."],
 examinations:["Your formal monthly assessment","Read the instructions and time limit before starting. Submit your own work and avoid refreshing during an exam."],
-"learning-centre":["Learn at your own pace","Complete published course activities and review lessons and guided learning resources."],
-"learning-resources":["Your study library","Open published notes, PDFs, videos and study materials approved for your class."],
 "monthly-progress":["Your monthly activity tracker","Track your 8 assignments, 8 tests, 8 examinations and 8 course activities before the 20th."],
-leaderboard:["Your class leaderboard","View published rankings for your class using student codes rather than private account details."],
 achievements:["Your academic milestones","Review achievements earned through finalized results and awards published by RSEEN."],
-"external-exam-preparation":["Prepare for external examinations","Choose an examination, practise by subject and topic, then target areas where your scores are weakest."],
-results:["Understand your academic performance","Track the four category marks, your weighted overall monthly percentage and verified ranking. Open Monthly Marking & Ratings for the full formula."],
+results:["Understand your academic performance","View your official category marks, weighted overall percentage and achievement level. Results are read-only; use Result Appeals & Academic Review if you believe a correction is needed."],
 "monthly-marking":["Understand the monthly marking system","Eight selected subjects produce 32 monthly activities: 8 assignments, 8 tests, 8 examinations and 8 course activities. Each test has 12 minutes and each examination has 30 minutes. Complete all activities between the 1st and 20th; your final score uses the approved 15/20/60/5 weights."],
-rewards:["Celebrate your academic progress","Check ranking and eligibility. Share bank details only through the secure platform when requested."],
+rewards:["Celebrate your academic progress","Check your award status and eligibility. Share bank details only through the secure platform when requested."],
 scholarships:["Explore scholarship opportunities","Read eligibility rules and deadlines before applying. Submit accurate information and keep your application reference."],
 certificates:["Your verified achievements","Check your name, class and session. Use the certificate verification details when sharing an issued certificate."],
 announcements:["Important RSEEN updates","Check notices for deadlines, payment updates, results, rewards and messages."],
@@ -3264,7 +3266,7 @@ function addPanelGuidance(panel) {
       "Objective questions are automatically marked against protected answer keys.",
       "Theory and other manually assessed responses require an examiner, a marking scheme, marks awarded and feedback.",
       "Results remain provisional until all required marking and review checks are complete.",
-      "Finalised results and ranking use the weighted score out of 100. Corrections require an authorised, documented review."
+      portal==="admin" ? "Finalised results and internal rankings use the weighted score out of 100. Corrections require an authorised, documented review." : "Finalised results are official and read-only. If you believe there is an error, submit a formal Result Appeal for administrator review."
     ].forEach(t=>{const li=document.createElement("li");li.textContent=t;rules.append(li);});
     const note=document.createElement("p");note.className="panel-guidance-tip";
     note.textContent="Current approved grading: Examination 60%, Test 20%, Assignment 15%, Course 5%. The grade band and final score displayed on student ID cards and certificates come from the official finalised database result.";
@@ -4697,6 +4699,10 @@ async function renderStudentNotificationsPanel() {
   }
 
   async function selectPanel(panel) {
+    if (currentPortal === PORTALS.student && panel && STUDENT_HIDDEN_PANEL_IDS.has(panel.id)) {
+      renderMessage("This section is no longer part of the simplified student dashboard. Your existing academic records have been preserved.");
+      return;
+    }
     activeStudentPanel = currentPortal === PORTALS.student ? panel : null;
     const contentHeader = panelTitle?.closest(".content-header");
     if (contentHeader) contentHeader.hidden = currentPortal === PORTALS.admin && panel.id === "overview";
