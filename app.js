@@ -3141,7 +3141,7 @@ function addPanelGuidance(panel) {
       [["Assignments",row.assignment_percent,15],["Tests",row.test_percent,20],["Examinations",row.examination_percent,60],["Courses",row.course_percent,5]].forEach(([label,value,weight])=>{
         const line=document.createElement("div");line.className="student-result-category";
         const top=document.createElement("div");top.className="student-result-category-top";
-        const name=document.createElement("strong");name.textContent=label+(" · "+weight+"% weight");
+        const name=document.createElement("strong");name.textContent=label+" · "+weight+"% weight · "+Number(value||0).toFixed(1)+" × "+weight+"% = "+(Number(value||0)*Number(weight)/100).toFixed(2)+" points";
         const percent=document.createElement("span");percent.textContent=Number(value||0).toFixed(1)+"%";
         top.append(name,percent);
         const track=document.createElement("div");track.className="student-result-track";
