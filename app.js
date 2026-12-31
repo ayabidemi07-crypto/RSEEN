@@ -1717,7 +1717,8 @@ function addPanelGuidance(panel) {
     const questionsByOffering=new Map();
     questionRows.forEach(q=>{if(!questionsByOffering.has(q.subject_offering_id))questionsByOffering.set(q.subject_offering_id,[]);questionsByOffering.get(q.subject_offering_id).push(q);});
     const expectedForKind=kind==="examination"?40:kind==="test"?20:kind==="assignment"?2:0;
-    const visibleActivities=(activities.data||[]).filter(activity=>kind==="course"||(questionsByOffering.get(activity.subject_offering_id)||[]).length===expectedForKind);    panelContent.innerHTML="";
+    const completeActivities=(activities.data||[]).filter(activity=>kind==="course"||(questionsByOffering.get(activity.subject_offering_id)||[]).length===expectedForKind);
+    const visibleActivities=Array.from(new Map(completeActivities.map(activity=>[activity.subject_offering_id,activity])).values());    panelContent.innerHTML="";
     const heading=document.createElement("h3");heading.textContent=kind.charAt(0).toUpperCase()+kind.slice(1)+" · "+active.data.title;
     const intro=document.createElement("p");intro.textContent="Complete the activity and submit your own response before its deadline. Each activity can be submitted once. Your administrator will review and mark written responses.";
     panelContent.append(heading,intro);
