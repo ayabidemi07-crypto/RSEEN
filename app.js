@@ -2387,17 +2387,22 @@ function addPanelGuidance(panel) {
             const questionMeta=document.createElement("div");questionMeta.className="rseen-question-meta";questionMeta.append(legend,marks);
             group.append(questionMeta,prompt);
             if(q.question_type==="multiple_choice"&&Array.isArray(q.options)&&q.options.length){
-              const optionList=document.createElement("div");optionList.className="rseen-option-list";
+              const optionList=document.createElement("div");optionList.className="rseen-option-list";optionList.setAttribute("role","radiogroup");optionList.setAttribute("aria-label","Answer choices");
+              const optionButtons=[];
               q.options.forEach((option,optionIndex)=>{
-                const label=document.createElement("label");label.className="question-option rseen-jamb-option";
-                const input=document.createElement("input");input.type="radio";input.name="answer_"+q.id;const optionLabel=option&&typeof option==="object"?(option.label||String.fromCharCode(65+optionIndex)):String.fromCharCode(65+optionIndex);const optionText=option&&typeof option==="object"?(option.text??option.value??""):option;input.value=option&&typeof option==="object"?optionLabel:String(option);input.required=false;
+                const button=document.createElement("button");button.type="button";button.className="question-option rseen-jamb-option";button.setAttribute("role","radio");button.setAttribute("aria-checked","false");
+                const optionLabel=option&&typeof option==="object"?(option.label||String.fromCharCode(65+optionIndex)):String.fromCharCode(65+optionIndex);
+                const optionText=option&&typeof option==="object"?(option.text??option.value??""):option;
+                const optionValue=option&&typeof option==="object"?optionLabel:String(option);
                 const letter=document.createElement("span");letter.className="rseen-option-letter";letter.textContent=optionLabel;
                 const answerText=document.createElement("span");answerText.className="rseen-option-text";answerText.textContent=String(optionText);
-                label.append(input,letter,answerText);optionList.append(label);
-                input.setAttribute("aria-label","Option "+optionLabel+": "+String(optionText));
-                input.addEventListener("change",()=>{optionList.querySelectorAll(".rseen-jamb-option").forEach(item=>{const selected=!!item.querySelector("input")?.checked;item.classList.toggle("is-selected",selected);item.setAttribute("aria-checked",String(selected));});});
-                if(optionIndex===0)answerFields.push({id:q.id,read:()=>form.querySelector('input[name="answer_'+q.id+'"]:checked')?.value||"",write:value=>{const target=Array.from(form.querySelectorAll('input[name="answer_'+q.id+'"]')).find(el=>el.value===value);if(target)target.checked=true;}});
+                button.append(letter,answerText);button.setAttribute("aria-label","Option "+optionLabel+": "+String(optionText));button.dataset.answerValue=optionValue;
+                button.addEventListener("click",()=>{
+                  optionButtons.forEach(item=>{const selected=item===button;item.classList.toggle("is-selected",selected);item.setAttribute("aria-checked",String(selected));});
+                });
+                optionButtons.push(button);optionList.append(button);
               });
+              answerFields.push({id:q.id,read:()=>optionButtons.find(item=>item.getAttribute("aria-checked")==="true")?.dataset.answerValue||"",write:value=>{optionButtons.forEach(item=>{const selected=item.dataset.answerValue===String(value);item.classList.toggle("is-selected",selected);item.setAttribute("aria-checked",String(selected));});}});
               group.append(optionList);
             }else{
               const answer=document.createElement("textarea");answer.required=false;answer.rows=q.question_type==="essay"?5:2;answer.maxLength=12000;answer.placeholder="Type your answer here…";group.append(answer);
