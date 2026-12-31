@@ -369,15 +369,15 @@
     heading.textContent = isAdmin ? "Administrator Sign In" : "Student Account Access";
     const intro = document.createElement("p");
     intro.textContent = isAdmin
-      ? "Sign in with the approved administrator Gmail address and password. Access is checked securely against the RSEEN administrator records."
-      : "Sign in with the Gmail address and personal login code you created during registration. New students can register here.";
+      ? "Sign in with the approved administrator email address and password. Access is checked securely against the RSEEN administrator records."
+      : "Sign in with the email address and personal login code you created during registration. New students can register here.";
 
     const form = document.createElement("form");
     form.className = "auth-form";
     const levelOptions = ["JSS 1","JSS 2","JSS 3","SSS 1","SSS 2","SSS 3"];
   const africanNationalityOptions = "<option value=\"Algeria\">Algeria</option><option value=\"Angola\">Angola</option><option value=\"Benin\">Benin</option><option value=\"Botswana\">Botswana</option><option value=\"Burkina Faso\">Burkina Faso</option><option value=\"Burundi\">Burundi</option><option value=\"Cabo Verde\">Cabo Verde</option><option value=\"Cameroon\">Cameroon</option><option value=\"Central African Republic\">Central African Republic</option><option value=\"Chad\">Chad</option><option value=\"Comoros\">Comoros</option><option value=\"Republic of the Congo\">Republic of the Congo</option><option value=\"Democratic Republic of the Congo\">Democratic Republic of the Congo</option><option value=\"Côte d’Ivoire\">Côte d’Ivoire</option><option value=\"Djibouti\">Djibouti</option><option value=\"Egypt\">Egypt</option><option value=\"Equatorial Guinea\">Equatorial Guinea</option><option value=\"Eritrea\">Eritrea</option><option value=\"Eswatini\">Eswatini</option><option value=\"Ethiopia\">Ethiopia</option><option value=\"Gabon\">Gabon</option><option value=\"The Gambia\">The Gambia</option><option value=\"Ghana\">Ghana</option><option value=\"Guinea\">Guinea</option><option value=\"Guinea-Bissau\">Guinea-Bissau</option><option value=\"Kenya\">Kenya</option><option value=\"Lesotho\">Lesotho</option><option value=\"Liberia\">Liberia</option><option value=\"Libya\">Libya</option><option value=\"Madagascar\">Madagascar</option><option value=\"Malawi\">Malawi</option><option value=\"Mali\">Mali</option><option value=\"Mauritania\">Mauritania</option><option value=\"Mauritius\">Mauritius</option><option value=\"Morocco\">Morocco</option><option value=\"Mozambique\">Mozambique</option><option value=\"Namibia\">Namibia</option><option value=\"Niger\">Niger</option><option value=\"Nigeria\">Nigeria</option><option value=\"Rwanda\">Rwanda</option><option value=\"São Tomé and Príncipe\">São Tomé and Príncipe</option><option value=\"Senegal\">Senegal</option><option value=\"Seychelles\">Seychelles</option><option value=\"Sierra Leone\">Sierra Leone</option><option value=\"Somalia\">Somalia</option><option value=\"South Africa\">South Africa</option><option value=\"South Sudan\">South Sudan</option><option value=\"Sudan\">Sudan</option><option value=\"Tanzania\">Tanzania</option><option value=\"Togo\">Togo</option><option value=\"Tunisia\">Tunisia</option><option value=\"Uganda\">Uganda</option><option value=\"Zambia\">Zambia</option><option value=\"Zimbabwe\">Zimbabwe</option>";
     form.innerHTML = `
-      <div class="form-field"><label for="rseen-email">Gmail address</label><input id="rseen-email" name="email" type="email" autocomplete="username" required></div>
+      <div class="form-field"><label for="rseen-email">Email address</label><input id="rseen-email" name="email" type="email" autocomplete="username" required></div>
       <div class="form-field"><label for="rseen-password">${isAdmin ? "Administrator password" : "Student login code"}</label><input id="rseen-password" name="password" type="password" autocomplete="current-password" required placeholder="${isAdmin ? "Enter administrator password" : "Enter the code you created during registration"}"></div>
       ${!isAdmin ? '<div id="rseen-register-fields" hidden><div class="form-field"><label for="rseen-fullname">Full name</label><input id="rseen-fullname" name="full_name" maxlength="120" autocomplete="name" placeholder="Enter your full name"></div><div class="form-field"><label for="rseen-nationality">Nationality</label><select id="rseen-nationality" name="nationality"><option value="">Select your African nationality</option>'+africanNationalityOptions+'</select></div><div class="form-field"><label for="rseen-country-study">Country where you study</label><select id="rseen-country-study" name="country_of_study"><option value="">Select your country of study</option>'+africanNationalityOptions+'</select></div><div class="form-field"><label for="rseen-level">Academic level</label><select id="rseen-level" name="class_level"><option value="">Select your class</option>'+levelOptions.map(x=>'<option value="'+x+'">'+x+'</option>').join("")+'</select></div><div class="form-field" id="rseen-dept-wrap" hidden><label for="rseen-dept">SSS department</label><select id="rseen-dept" name="department"><option value="">Select department</option><option>Science</option><option>Arts</option><option>Commercial</option></select></div></div>' : ""}
       <button class="btn btn-primary" type="submit">Sign In</button>
@@ -459,9 +459,9 @@
       } catch (error) {
         const rawMessage = String(error?.message || "");
         if (/invalid login credentials/i.test(rawMessage)) {
-          status.textContent = "The Gmail address or login code is incorrect. Check both carefully. If you have forgotten your code, use “Forgot login code?” and follow the secure email link.";
+          status.textContent = "The email address or login code is incorrect. Check both carefully. If you have forgotten your code, use “Forgot login code?” and follow the secure email link.";
         } else if (/email not confirmed/i.test(rawMessage)) {
-          status.textContent = "Please confirm your Gmail address first. Check your inbox and spam folder for the RSEEN confirmation email.";
+          status.textContent = "Please confirm your email address first. Check your inbox and spam folder for the RSEEN confirmation email.";
         } else if (/too many requests|rate limit/i.test(rawMessage)) {
           status.textContent = "Too many sign-in attempts. Please wait a few minutes before trying again.";
         } else if (/fetch|network|failed to connect/i.test(rawMessage)) {
@@ -489,7 +489,7 @@
         password.placeholder = "Create a login code (at least 8 characters)";
         form.querySelector("#rseen-fullname").required = true;
         level.required = true;
-        status.textContent = "Enter your full name, Gmail, login code and class to register.";
+        status.textContent = "Enter your full name, email address, login code and class to register.";
         return;
       }
       const fullName = form.querySelector("#rseen-fullname").value.trim();
@@ -498,7 +498,7 @@
       const nationality = form.querySelector("#rseen-nationality")?.value || "";
       const countryOfStudy = form.querySelector("#rseen-country-study")?.value || "";
       if (!fullName || !email.value.trim() || password.value.length < 8 || !nationality || !countryOfStudy || !classLevel || (classLevel.startsWith("SSS") && !department)) {
-        status.textContent = "Enter your full name, Gmail, login code (at least 8 characters), African nationality, country of study, class and SSS department where applicable.";
+        status.textContent = "Enter your full name, email address, login code (at least 8 characters), African nationality, country of study, class and SSS department where applicable.";
         status.style.color = "#b42318";
         return;
       }
@@ -523,8 +523,8 @@
         if (error) throw error;
         status.style.color = "green";
         status.textContent = data.session
-          ? "Student account created. You can now sign in with your Gmail and login code."
-          : "Registration received. Confirm your Gmail using the message sent to you, then sign in with your Gmail and login code.";
+          ? "Student account created. You can now sign in with your email address and login code."
+          : "Registration received. Confirm your email address using the message sent to you, then sign in with your email address and login code.";
       } catch (error) {
         status.textContent = error.message || "Registration failed.";
         status.style.color = "#b42318";
@@ -535,7 +535,7 @@
 
     form.querySelector("#rseen-reset").onclick = async () => {
       if (!email.value.trim()) {
-        status.textContent = "Enter your Gmail address first.";
+        status.textContent = "Enter your email address first.";
         return;
       }
       setBusy(true);
@@ -5140,13 +5140,13 @@ async function renderStudentNotificationsPanel() {
         actions.append(download,copy);
 
         const completeness=document.createElement("div");completeness.className="student-profile-completeness";
-        const required=[Boolean(profile.full_name),Boolean(user.email),Boolean(student.student_code),Boolean(student.class_level),Boolean(profile.phone),Boolean(student.school_name),Boolean(student.nationality),!student.class_level?.startsWith("SSS")||Boolean(student.department)];
+        const required=[Boolean(profile.full_name),Boolean(user.email),Boolean(student.student_code),Boolean(student.class_level),Boolean(profile.phone),Boolean(student.school_name),Boolean(student.nationality),Boolean(student.country_of_study),!student.class_level?.startsWith("SSS")||Boolean(student.department)];
         const percent=Math.round(required.filter(Boolean).length/required.length*100);
         const payoutComplete=Boolean(bank.bank_name&&bank.account_name&&bank.account_number);
         const completeTitle=document.createElement("strong");completeTitle.textContent="Profile completeness · "+percent+"%";
         const track=document.createElement("div");track.className="student-profile-progress";
         const fill=document.createElement("span");fill.style.width=percent+"%";track.appendChild(fill);
-        const completeNote=document.createElement("p");completeNote.textContent=percent===100?"Your essential student profile is complete. "+(payoutComplete?"Your reward payout details are also saved.":"You can add bank payout details later if you become eligible for a cash reward."):"Add your name, phone number, African nationality, school and class details to complete your student identity. Profile photo and bank payout details are optional and do not lock your dashboard.";
+        const completeNote=document.createElement("p");completeNote.textContent=percent===100?"Your essential student profile is complete. "+(payoutComplete?"Your reward payout details are also saved.":"You can add bank payout details later if you become eligible for a cash reward."):"Add your name, phone number, African nationality, country of study, school and class details to complete your student identity. Profile photo and bank payout details are optional and do not lock your dashboard.";
         completeness.append(completeTitle,track,completeNote);
         identity.append(identityHeading,idCard,actions,downloadStatus,completeness);
         panelContent.appendChild(identity);
