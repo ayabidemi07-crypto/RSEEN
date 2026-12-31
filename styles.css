@@ -3157,3 +3157,36 @@ body.rseen-lite-mode img:not(.dashboard-brand img):not(.brand-lockup img):not(.r
 .rseen-2027-grid p{color:#43594b;font-size:.88rem;line-height:1.55}
 .rseen-2027-grid a{color:#087447;font-weight:800;text-decoration:none}
 @media(max-width:700px){.rseen-2027-grid{grid-template-columns:1fr}.rseen-2027-updates{padding:18px 14px}}
+
+
+/* Use the same RSEEN student graduation photograph in both green overview hero panels. */
+.overview-hero { position:relative; }
+.overview-hero-student-image {
+  position:absolute;
+  z-index:0;
+  top:0;
+  right:0;
+  width:min(44%,520px);
+  height:100%;
+  object-fit:cover;
+  object-position:center 38%;
+  opacity:.42;
+  mix-blend-mode:screen;
+  pointer-events:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.35) 17%,#000 48%);
+  mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.35) 17%,#000 48%);
+}
+.overview-hero-copy { position:relative; z-index:2; max-width:min(740px,68%); }
+@media (max-width:680px) {
+  .overview-hero { min-height:205px; padding:22px 18px; }
+  .overview-hero-student-image {
+    width:58%;
+    opacity:.28;
+    object-position:center center;
+    -webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.22) 20%,#000 70%);
+    mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.22) 20%,#000 70%);
+  }
+  .overview-hero-copy { max-width:100%; padding-right:6px; }
+  .overview-hero h2 { max-width:95%; font-size:1.48rem; }
+  .overview-hero p { max-width:92%; font-size:.84rem; }
+}
