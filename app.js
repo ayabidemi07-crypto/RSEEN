@@ -4500,8 +4500,10 @@ async function renderStudentNotificationsPanel() {
     const panelBreadcrumb = document.getElementById("panel-breadcrumb");
     if (panelBreadcrumb) panelBreadcrumb.textContent = panel.title || "Workspace";
     if (!panelContent) return;
-    panelContent.innerHTML = "";
     const portalKey = currentPortal === PORTALS.admin ? "admin" : "student";
+    panelContent.dataset.portal = portalKey;
+    panelContent.dataset.panelId = panel.id;
+    panelContent.innerHTML = "";
     const auth = await supabaseClient.auth.getSession();
     const session = auth.data && auth.data.session;
     let adminAccessVerified = false;
