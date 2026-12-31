@@ -2453,19 +2453,36 @@ function addPanelGuidance(panel) {
   }
 
   async function renderStudentLeaderboardPanel() {
-    panelContent.innerHTML="<p>Loading your class leaderboard…</p>";
-    const result=await supabaseClient.rpc("get_rseen_student_leaderboard",{p_limit:20});
+    panelContent.innerHTML="<p>Loading the published level leaderboard…</p>";
+    const result=await supabaseClient.rpc("get_rseen_student_leaderboard",{p_limit:50});
     if(result.error){renderMessage("Leaderboard could not be loaded: "+result.error.message);return;}
     panelContent.innerHTML="";
-    const intro=document.createElement("p");intro.textContent="Published monthly rankings for your class level. Student codes are shown instead of private account details.";panelContent.append(intro);
-    if(!result.data?.length){const empty=document.createElement("p");empty.textContent="Your class leaderboard will appear after monthly results have been finalized and published.";panelContent.append(empty);return;}
+    const intro=document.createElement("p");
+    intro.textContent="Published monthly rankings across your entire class level. Students are displayed by their names and ranked by finalized overall score.";
+    panelContent.append(intro);
+    if(!result.data?.length){const empty=document.createElement("p");empty.textContent="Your level leaderboard will appear after the administrator publishes the monthly results.";panelContent.append(empty);return;}
+    const podium=document.createElement("section");podium.className="admin-record-card";
+    const podiumTitle=document.createElement("h3");podiumTitle.textContent="Level leaders";podium.append(podiumTitle);
+    result.data.slice(0,3).forEach((row,index)=>{
+      const item=document.createElement("div");item.className="admin-submission-row";
+      const name=document.createElement("strong");name.textContent=["🥇 ","🥈 ","🥉 "][index]+(row.student_name||"RSEEN Student");
+      const detail=document.createElement("p");detail.textContent="Level position #"+(row.level_position||"—")+" · "+Number(row.overall_percent||0).toFixed(2)+"%";
+      item.append(name,detail);
+      if(row.avatar_url){try{const url=new URL(row.avatar_url);if(url.protocol==="https:"){const img=document.createElement("img");img.src=url.href;img.alt="";img.loading="lazy";img.width=44;img.height=44;img.style.cssText="width:44px;height:44px;border-radius:50%;object-fit:cover";item.prepend(img);}}catch(_){}}
+      podium.append(item);
+    });
+    panelContent.append(podium);
     const table=document.createElement("table");table.style.width="100%";table.style.borderCollapse="collapse";
     const header=document.createElement("tr");
-    ["Class rank","Student code","Overall score","Overall position"].forEach(label=>{const th=document.createElement("th");th.textContent=label;th.style.textAlign="left";th.style.padding="10px";th.style.background="#087b50";th.style.color="#fff";header.append(th);});
+    ["Level rank","Student name","Class level","Overall score"].forEach(label=>{const th=document.createElement("th");th.textContent=label;th.style.textAlign="left";th.style.padding="10px";th.style.background="#087b50";th.style.color="#fff";header.append(th);});
     table.append(header);
-    result.data.forEach((row,index)=>{const tr=document.createElement("tr");[String(row.level_position||index+1),row.student_code||"RSEEN Student",Number(row.overall_percent||0).toFixed(2)+"%",row.position?"#"+row.position:"—"].forEach(value=>{const td=document.createElement("td");td.textContent=value;td.style.padding="10px";td.style.borderBottom="1px solid #dcebe2";tr.append(td);});table.append(tr);});
+    result.data.forEach(row=>{
+      const tr=document.createElement("tr");
+      [String(row.level_position||"—"),row.student_name||"RSEEN Student",row.class_level||"—",Number(row.overall_percent||0).toFixed(2)+"%"].forEach(value=>{const td=document.createElement("td");td.textContent=value;td.style.padding="10px";td.style.borderBottom="1px solid #dcebe2";tr.append(td);});
+      table.append(tr);
+    });
     const wrap=document.createElement("div");wrap.style.overflowX="auto";wrap.append(table);panelContent.append(wrap);
-    const session=document.createElement("p");session.textContent="Session: "+(result.data[0].session_title||"Published monthly session")+" · "+(result.data[0].class_level||"Your class");panelContent.append(session);
+    const session=document.createElement("p");session.textContent="Monthly session: "+(result.data[0].session_title||"Published session")+" · Ranking scope: "+(result.data[0].class_level||"Your level");panelContent.append(session);
   }
 
   async function renderStudentRewardsPanel() {
