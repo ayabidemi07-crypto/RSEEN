@@ -2095,7 +2095,7 @@ function addPanelGuidance(panel) {
 
 
   async function renderManualQuestionBankPanel(preselectedType = null) {
-    panelContent.innerHTML="";
+    // Append the question-bank tools below the live assessment controls in the Assessment Management Centre.
     const intro=document.createElement("p");
     intro.textContent="Create, review and publish questions written by an administrator. New questions remain unapproved until an administrator reviews them.";
     const chatButton=document.createElement("button");
@@ -4919,7 +4919,7 @@ async function renderStudentNotificationsPanel() {
       } else if (panel.id === "monthly-performance") {
         await renderAdminMonthlyPerformancePanel();
       } else if (panel.id === "assessment-rules") {
-        await renderAssessmentControlCentre();
+        renderMonthlyMarkingGuide("admin");
       } else if (panel.id === "academic-calendar") {
         await renderAcademicCalendar("admin");
       } else if (panel.id === "result-appeals") {
@@ -4933,6 +4933,7 @@ async function renderStudentNotificationsPanel() {
       } else if (panel.id === "elections-admin") {
         await renderElectionAdminPanel();
       } else if (panel.id === "question-bank") {
+        await renderAssessmentControlCentre();
         await renderManualQuestionBankPanel();
       } else if (panel.id === "courses") {
         await renderAdminCoursesPanel();
