@@ -3879,3 +3879,121 @@ a { color: var(--rseen-forest); }
 @media(prefers-reduced-motion:reduce){
   #dashboard-shell .rseen-jamb-option{transition:none;transform:none}
 }
+
+
+/* FINAL MOBILE CBT LAYOUT FIX — isolate controls from generic auth-form styles */
+#dashboard-shell form.rseen-secure-assessment .rseen-option-list{
+  display:flex!important;
+  flex-direction:column!important;
+  width:100%!important;
+  gap:12px!important;
+}
+#dashboard-shell form.rseen-secure-assessment label.rseen-jamb-option{
+  display:grid!important;
+  grid-template-columns:24px 42px minmax(0,1fr) 24px!important;
+  grid-template-rows:minmax(42px,auto)!important;
+  align-items:center!important;
+  justify-items:stretch!important;
+  width:100%!important;
+  min-height:70px!important;
+  box-sizing:border-box!important;
+  padding:12px 15px!important;
+  gap:12px!important;
+}
+#dashboard-shell form.rseen-secure-assessment label.rseen-jamb-option input[type="radio"]{
+  position:static!important;
+  display:block!important;
+  grid-column:1!important;
+  grid-row:1!important;
+  justify-self:center!important;
+  align-self:center!important;
+  width:21px!important;
+  height:21px!important;
+  min-width:21px!important;
+  min-height:21px!important;
+  max-width:21px!important;
+  margin:0!important;
+  padding:0!important;
+  border:initial!important;
+  box-shadow:none!important;
+  background:initial!important;
+  accent-color:#087447!important;
+}
+#dashboard-shell form.rseen-secure-assessment .rseen-option-letter{
+  grid-column:2!important;
+  grid-row:1!important;
+  align-self:center!important;
+  justify-self:center!important;
+}
+#dashboard-shell form.rseen-secure-assessment .rseen-option-text{
+  grid-column:3!important;
+  grid-row:1!important;
+  align-self:center!important;
+}
+#dashboard-shell form.rseen-secure-assessment .rseen-jamb-option::after{
+  grid-column:4!important;
+  grid-row:1!important;
+  justify-self:center!important;
+}
+#dashboard-shell form.rseen-secure-assessment .rseen-question-navigation{
+  display:block!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+}
+#dashboard-shell form.rseen-secure-assessment .rseen-question-number-grid{
+  display:grid!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;
+  gap:9px!important;
+  width:100%!important;
+}
+#dashboard-shell form.rseen-secure-assessment .rseen-question-number-grid button.rseen-question-number{
+  display:grid!important;
+  place-items:center!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  min-height:43px!important;
+  margin:0!important;
+  padding:0!important;
+  box-sizing:border-box!important;
+  border-radius:10px!important;
+  background:#fff!important;
+  color:#344b68!important;
+  border:1px solid #d7e0ec!important;
+}
+#dashboard-shell form.rseen-secure-assessment .rseen-question-number-grid button.rseen-question-number.is-current{
+  border:2px solid #1646a0!important;
+  background:#eaf1ff!important;
+  color:#123c87!important;
+}
+#dashboard-shell form.rseen-secure-assessment .rseen-question-number-grid button.rseen-question-number.is-answered{
+  border-color:#16845b!important;
+  background:#e8f6ef!important;
+  color:#126644!important;
+}
+#dashboard-shell form.rseen-secure-assessment .rseen-question-controls{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)!important;
+  width:100%!important;
+}
+#dashboard-shell form.rseen-secure-assessment .rseen-question-controls button{
+  width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+}
+@media(max-width:600px){
+  #dashboard-shell form.rseen-secure-assessment label.rseen-jamb-option{
+    grid-template-columns:22px 36px minmax(0,1fr) 22px!important;
+    min-height:66px!important;
+    gap:9px!important;
+    padding:10px 11px!important;
+  }
+  #dashboard-shell form.rseen-secure-assessment .rseen-question-number-grid{
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;
+    gap:7px!important;
+  }
+  #dashboard-shell form.rseen-secure-assessment .rseen-question-number-grid button.rseen-question-number{
+    min-height:42px!important;
+  }
+}
