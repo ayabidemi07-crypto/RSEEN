@@ -3913,7 +3913,7 @@ async function renderStudentNotificationsPanel() {
         actions.append(download,copy);
 
         const completeness=document.createElement("div");completeness.className="student-profile-completeness";
-        const required=[Boolean(profile.full_name),Boolean(user.email),Boolean(student.student_code),Boolean(student.class_level),Boolean(profile.phone),Boolean(student.school_name),Boolean(avatarUrl),Boolean(bank.bank_name),Boolean(bank.account_name),Boolean(bank.account_number)];
+        const required=[Boolean(profile.full_name),Boolean(user.email),Boolean(student.student_code),Boolean(student.class_level),Boolean(profile.phone),Boolean(student.school_name),Boolean(avatarUrl),Boolean(bank.bank_name),Boolean(bank.account_name),Boolean(bank.account_number),!student.class_level?.startsWith("SSS")||Boolean(student.department)];
         const percent=Math.round(required.filter(Boolean).length/required.length*100);
         const completeTitle=document.createElement("strong");completeTitle.textContent="Profile completeness · "+percent+"%";
         const track=document.createElement("div");track.className="student-profile-progress";
