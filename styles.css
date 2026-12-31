@@ -3997,3 +3997,39 @@ a { color: var(--rseen-forest); }
     min-height:42px!important;
   }
 }
+
+
+/* Remove confusing radio circles from the CBT option cards */
+#dashboard-shell .rseen-jamb-option{
+  grid-template-columns:42px minmax(0,1fr)!important;
+  gap:13px!important;
+}
+#dashboard-shell .rseen-jamb-option input{
+  position:absolute!important;
+  width:1px!important;
+  height:1px!important;
+  min-width:1px!important;
+  padding:0!important;
+  margin:-1px!important;
+  overflow:hidden!important;
+  clip:rect(0,0,0,0)!important;
+  white-space:nowrap!important;
+  border:0!important;
+  opacity:0!important;
+}
+#dashboard-shell .rseen-jamb-option::after,
+#dashboard-shell .rseen-jamb-option:has(input:checked)::after,
+#dashboard-shell .rseen-jamb-option.is-selected::after{
+  display:none!important;
+  content:none!important;
+}
+#dashboard-shell .rseen-jamb-option:focus-within{
+  outline:3px solid rgba(36,89,173,.2);
+  outline-offset:2px;
+}
+@media(max-width:600px){
+  #dashboard-shell .rseen-jamb-option{
+    grid-template-columns:36px minmax(0,1fr)!important;
+    gap:10px!important;
+  }
+}
