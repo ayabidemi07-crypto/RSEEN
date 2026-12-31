@@ -2612,12 +2612,15 @@ function addPanelGuidance(panel) {
           if(adminEndPollHandle){clearInterval(adminEndPollHandle);adminEndPollHandle=null;}
           stopFocusTracking();
           const response=buildResponse();
+          const hasAnyAnswer=answerFields.some(field=>String(field.read()||"").trim().length>0);
+          const blankAssignment=kind==="assignment"&&!hasAnyAnswer;
           const timedOut=reason==="time-expired"||(attemptExpiresAt!==null&&Date.now()>=attemptExpiresAt);
           try{
-            // At the deadline, submit the latest server-saved draft. Before the deadline,
-            // send the live answers so submission does not depend on a previous autosave.
-            if(!timedOut)await saveDraft();
-            const saved=await supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:timedOut?"":response});
+            // A blank assignment is sent as an actually empty value so the database's
+            // blank-submission path is used; do not let draft sync block final submission.
+            // At the deadline, submit the latest server-saved draft for timed assessments.
+            if(!timedOut&&!blankAssignment)await saveDraft();
+            const saved=await supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:(timedOut||blankAssignment)?"":response});
             if(saved.error)throw saved.error;
             await deleteRseenLocalDraft(activity.id);
             closeFocusMode();
