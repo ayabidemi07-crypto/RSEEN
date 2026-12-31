@@ -2343,7 +2343,7 @@ function addPanelGuidance(panel) {
       const questions=questionsByOffering.get(activity.subject_offering_id)||[];
       const expectedQuestions=kind==="examination"?40:kind==="test"?20:kind==="assignment"?2:0;
       if(questions.length){const questionHeading=document.createElement("strong");questionHeading.textContent="Questions ("+questions.length+")";card.append(questionHeading);}
-      if(activity.duration_minutes){const duration=document.createElement("p");duration.textContent="Time limit: "+activity.duration_minutes+" minutes.";card.append(duration);}
+      if(kind==="examination"||kind==="test"){const duration=document.createElement("p");duration.textContent="Time limit: "+(kind==="examination"?30:12)+" minutes.";card.append(duration);}else if(activity.duration_minutes){const duration=document.createElement("p");duration.textContent="Time limit: "+activity.duration_minutes+" minutes.";card.append(duration);}
       if(activity.due_at){const due=document.createElement("p");due.textContent="Deadline: "+new Date(activity.due_at).toLocaleString();card.append(due);}
       const prior=submitted.get(activity.id);
       if(prior){const state=document.createElement("p");state.textContent="Submission status: "+prior.status+(prior.score!==null?" · Mark: "+prior.score+"/"+activity.max_score:" · Awaiting marking");card.append(state);}
@@ -2417,7 +2417,7 @@ function addPanelGuidance(panel) {
           const readable=answerFields.map((field,index)=>({index,value:field.read()})).filter(item=>item.value).map(item=>"Q"+(item.index+1)+": "+item.value).join("\n\n");
           return "RSEEN-ANSWERS-V1:"+JSON.stringify({answers,text:readable});
         };
-        let autosaveHandle=null,saveInProgress=false,lastSaved="",assessmentTimerHandle=null,stopFocusTracking=()=>{};
+        let autosaveHandle=null,saveInProgress=false,lastSaved="",assessmentTimerHandle=null,attemptExpiresAt=null,stopFocusTracking=()=>{};
         const saveDraft=async()=>{
           if(saveInProgress)return false;
           const response=buildResponse();
@@ -3541,9 +3541,9 @@ function addPanelGuidance(panel) {
     const max=field("Maximum marks","number");max.min="1";max.max="1000";max.value="100";
     const duration=field("Time limit in minutes","number",false);duration.min="1";
     const setFixedDuration=()=>{
-      const fixed=typeSelect.value==="examination"?27:typeSelect.value==="test"?9:null;
+      const fixed=typeSelect.value==="examination"?30:typeSelect.value==="test"?12:null;
       if(fixed!==null){duration.value=String(fixed);duration.readOnly=true;duration.required=true;}
-      else{duration.readOnly=false;duration.required=false;if(duration.value==="27"||duration.value==="9")duration.value="";}
+      else{duration.readOnly=false;duration.required=false;if(duration.value==="30"||duration.value==="12")duration.value="";}
     };
     typeSelect.addEventListener("change",setFixedDuration);setFixedDuration();
     const available=field("Available from (optional)","datetime-local",false);
