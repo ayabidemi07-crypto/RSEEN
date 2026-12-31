@@ -2472,6 +2472,7 @@ function addPanelGuidance(panel) {
                 button.append(letter,answerText);button.setAttribute("aria-label","Option "+optionLabel+": "+String(optionText));button.dataset.answerValue=optionValue;
                 button.addEventListener("click",()=>{
                   optionButtons.forEach(item=>{const selected=item===button;item.classList.toggle("is-selected",selected);item.setAttribute("aria-checked",String(selected));});
+                  if(questionNavigator)renderQuestionStep(currentQuestionIndex);
                 });
                 optionButtons.push(button);optionList.append(button);
               });
@@ -2495,13 +2496,20 @@ function addPanelGuidance(panel) {
           const navLegend=document.createElement("div");navLegend.className="rseen-nav-legend";navLegend.innerHTML='<span><i class="is-answered"></i> Answered</span><span><i class="is-current"></i> Current</span><span><i></i> Not answered</span>';
           renderQuestionStep=function(index){
             currentQuestionIndex=Math.max(0,Math.min(questionCards.length-1,index));
-            questionCards.forEach((item,i)=>item.hidden=i!==currentQuestionIndex);
+            questionCards.forEach((item,i)=>{
+              const active=i===currentQuestionIndex;
+              item.hidden=!active;
+              item.style.display=active?"block":"none";
+              item.setAttribute("aria-hidden",String(!active));
+            });
             const answeredCount=answerFields.filter(field=>field.read()).length;
             progress.textContent="Question "+(currentQuestionIndex+1)+" of "+questionCards.length+" · "+answeredCount+" answered";
             examProgressText.textContent=answeredCount+" of "+questionCards.length+" answered";
             examProgressFill.style.width=(answeredCount/questionCards.length*100)+"%";
             previous.disabled=currentQuestionIndex===0;next.disabled=currentQuestionIndex===questionCards.length-1;
             numberButtons.forEach((b,i)=>{b.classList.toggle("is-current",i===currentQuestionIndex);b.classList.toggle("is-answered",!!answerFields[i]?.read());b.classList.toggle("is-flagged",flaggedQuestions.has(i));});
+            const activeCard=questionCards[currentQuestionIndex];
+            if(activeCard)activeCard.scrollIntoView({behavior:"smooth",block:"nearest"});
           }
           previous.addEventListener("click",()=>renderQuestionStep(currentQuestionIndex-1));
           next.addEventListener("click",()=>renderQuestionStep(currentQuestionIndex+1));
@@ -2513,11 +2521,11 @@ function addPanelGuidance(panel) {
           const reviewList=document.createElement("div");reviewList.className="rseen-review-list";
           const returnButton=document.createElement("button");returnButton.type="button";returnButton.className="btn btn-secondary";returnButton.textContent="Return to questions";
           const confirmSubmit=document.createElement("button");confirmSubmit.type="button";confirmSubmit.className="btn btn-primary";confirmSubmit.textContent="Submit final answers";
-          returnButton.addEventListener("click",()=>{reviewPanel.hidden=true;questionNavigator.hidden=false;questionCards.forEach((item,i)=>item.hidden=i!==currentQuestionIndex);});
+          returnButton.addEventListener("click",()=>{reviewPanel.hidden=true;reviewPanel.style.display="none";questionNavigator.hidden=false;questionNavigator.style.display="block";renderQuestionStep(currentQuestionIndex);});
           confirmSubmit.addEventListener("click",()=>{const unanswered=answerFields.filter(field=>!String(field.read()||"").trim()).length;if(unanswered&&!window.confirm("You still have "+unanswered+" unanswered question(s). Submit your attempt anyway? You cannot change it after submission."))return;submitAssessment("manual",true);});
           reviewPanel.append(reviewHeading,reviewIntro,reviewSummary,reviewList,returnButton,confirmSubmit);form.append(reviewPanel);
           const showAttemptReview=()=>{
-            questionCards.forEach(item=>item.hidden=true);questionNavigator.hidden=true;reviewPanel.hidden=false;
+            questionCards.forEach(item=>{item.hidden=true;item.style.display="none";});questionNavigator.hidden=true;questionNavigator.style.display="none";reviewPanel.hidden=false;reviewPanel.style.display="block";
             const answered=answerFields.filter(field=>String(field.read()||"").trim()).length;
             const flagged=flaggedQuestions.size;const unanswered=answerFields.length-answered;
             reviewSummary.textContent=answered+" answered · "+unanswered+" unanswered · "+flagged+" flagged for review";
