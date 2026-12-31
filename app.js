@@ -229,6 +229,74 @@
     return res.json();
   }
 
+
+  // Device notifications for new RSEEN announcements and chat messages.
+  let rseenNotificationChannels = [];
+  function rseenNotificationsEnabled() {
+    return ("Notification" in window) && Notification.permission === "granted" &&
+      localStorage.getItem("rseen-device-notifications") !== "off";
+  }
+  function updateRseenNotificationButton() {
+    const button = document.getElementById("enable-notifications-btn");
+    if (!button) return;
+    if (!("Notification" in window)) { button.textContent = "Notifications unavailable"; button.disabled = true; }
+    else if (Notification.permission === "denied") { button.textContent = "Notifications blocked"; }
+    else if (rseenNotificationsEnabled()) { button.textContent = "🔔 Notifications on"; }
+    else { button.textContent = "🔕 Enable notifications"; }
+  }
+  async function showRseenDeviceNotification(title, body, tag) {
+    if (!rseenNotificationsEnabled()) return;
+    const options = { body: String(body || "You have a new RSEEN update.").slice(0, 180), icon: "/assets/file_000000009e009210a5c4a2741a91a7b1.png", badge: "/assets/file_000000009e009210a5c4a2741a91a7b1.png", tag: String(tag || "rseen-update"), renotify: false, data: { url: "/?portal=student" } };
+    try {
+      if ("serviceWorker" in navigator) { const registration = await navigator.serviceWorker.ready; await registration.showNotification(String(title || "RSEEN update"), options); }
+      else new Notification(String(title || "RSEEN update"), options);
+    } catch (error) { console.warn("RSEEN device notification could not be shown:", error); }
+  }
+  async function stopRseenNotificationChannels() {
+    const channels = rseenNotificationChannels.splice(0);
+    await Promise.all(channels.map(channel => supabaseClient.removeChannel(channel).catch(() => {})));
+  }
+  async function startRseenNotificationChannels(user) {
+    await stopRseenNotificationChannels();
+    if (!user?.id) return;
+    const notificationsChannel = supabaseClient.channel("rseen-device-notifications-" + user.id)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, payload => {
+        const item = payload.new || {};
+        if (item.recipient_id && item.recipient_id !== user.id) return;
+        showRseenDeviceNotification(item.title || "RSEEN announcement", item.message || "A new announcement is available in your RSEEN dashboard.", "rseen-notice-" + item.id);
+      }).subscribe();
+    const chatChannel = supabaseClient.channel("rseen-device-chat-" + user.id)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "rseen_chat_messages" }, payload => {
+        const item = payload.new || {};
+        if (item.sender_id === user.id) return;
+        showRseenDeviceNotification("New RSEEN message", item.message_text || (item.attachment_name ? "A new attachment was shared." : "You have a new chat message."), "rseen-chat-" + item.id);
+      }).subscribe();
+    rseenNotificationChannels.push(notificationsChannel, chatChannel);
+  }
+  async function requestRseenDeviceNotifications() {
+    if (!("Notification" in window)) { alert("This browser does not support device notifications. Please use an updated Chrome, Edge or supported browser."); return; }
+    if (Notification.permission === "denied") { alert("Notifications are blocked for RSEEN. Open your browser or device site settings, allow notifications for rseen-portal.pages.dev, then return here."); updateRseenNotificationButton(); return; }
+    if (Notification.permission !== "granted" && await Notification.requestPermission() !== "granted") { updateRseenNotificationButton(); return; }
+    localStorage.setItem("rseen-device-notifications", "on");
+    updateRseenNotificationButton();
+    const state = await supabaseClient.auth.getSession();
+    if (state.data?.session?.user) await startRseenNotificationChannels(state.data.session.user);
+    await showRseenDeviceNotification("RSEEN notifications enabled", "New RSEEN announcements and chat alerts will appear while the website or installed app is running.", "rseen-notifications-enabled");
+  }
+  function initRseenDeviceNotifications() {
+    const button = document.getElementById("enable-notifications-btn");
+    if (button) button.addEventListener("click", async () => {
+      if (rseenNotificationsEnabled()) { localStorage.setItem("rseen-device-notifications", "off"); await stopRseenNotificationChannels(); updateRseenNotificationButton(); }
+      else await requestRseenDeviceNotifications();
+    });
+    updateRseenNotificationButton();
+    supabaseClient.auth.getSession().then(({ data }) => { if (data?.session?.user && rseenNotificationsEnabled()) startRseenNotificationChannels(data.session.user); }).catch(() => {});
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      if (session?.user && rseenNotificationsEnabled()) window.setTimeout(() => startRseenNotificationChannels(session.user), 0);
+      else if (event === "SIGNED_OUT") stopRseenNotificationChannels();
+    });
+  }
+
   function showScreen(screen) {
     [homeScreen, dashboardShell].forEach(s => {
       if (s) s.hidden = (s !== screen);
@@ -5137,6 +5205,7 @@ async function renderStudentNotificationsPanel() {
 
   async function init() {
     initPlatformExperience();
+    initRseenDeviceNotifications();
     supabaseClient.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") {
         window.setTimeout(() => renderRecoveryForm(), 0);
