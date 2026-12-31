@@ -1197,9 +1197,11 @@
       supabaseClient.from("monthly_sessions").select("id,title").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle()
     ]);
     if(certs.error||profile.error||student.error||activeSession.error){renderMessage("Your certificate centre could not load: "+(certs.error||profile.error||student.error||activeSession.error).message);return;}
+    let certSession=activeSession.data;
+    if(!certSession){const latest=await supabaseClient.from("monthly_sessions").select("id,title").order("starts_on",{ascending:false}).limit(1).maybeSingle();if(latest.error){renderMessage("Your monthly session could not load: "+latest.error.message);return;}certSession=latest.data;}
     panelContent.innerHTML="";
     const heading=document.createElement("h3");heading.textContent="RSEEN Certificate Generator";
-    const intro=document.createElement("p");intro.textContent="Generate your official monthly achievement certificate after RSEEN finalises your result. A minimum final score of 60% is required. Your finalised monthly score, official grade and ranking are shown on each certificate.";
+    const intro=document.createElement("p");intro.textContent="Generate your official monthly achievement certificate after RSEEN finalises your result. Your finalised monthly score, official grade and ranking are shown on each certificate.";
     panelContent.append(heading,intro);
     const resultBox=document.createElement("section");resultBox.className="admin-record-card";
     const resultTitle=document.createElement("h4");resultTitle.textContent="Your latest approved result";
@@ -1208,15 +1210,15 @@
     const status=document.createElement("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
     resultBox.append(resultTitle,resultText,generate,status);panelContent.append(resultBox);
     let approvedResult=null;
-    if(activeSession.data){
-      const rr=await supabaseClient.from("student_results").select("overall_percent,rating_band,position,level_position,finalized,finalized_at").eq("student_id",user.id).eq("session_id",activeSession.data.id).eq("finalized",true).maybeSingle();
+    if(certSession){
+      const rr=await supabaseClient.from("student_results").select("overall_percent,rating_band,position,level_position,finalized,finalized_at").eq("student_id",user.id).eq("session_id",certSession.id).eq("finalized",true).maybeSingle();
       if(rr.error){resultText.textContent="Your approved result could not be checked: "+rr.error.message;generate.disabled=true;}
       else{
         approvedResult=rr.data;
         if(approvedResult){
           resultText.textContent="Final score: "+Number(approvedResult.overall_percent).toFixed(2)+"% · Grade: "+(approvedResult.rating_band||"Pending")+" · Overall position: "+(approvedResult.position||"Pending")+".";
           
-        }else{resultText.textContent="Your result for "+activeSession.data.title+" has not been finalised yet. Certificate generation will unlock after official approval.";generate.disabled=true;}
+        }else{resultText.textContent="Your result for "+certSession.title+" has not been finalised yet. Certificate generation will unlock after official approval.";generate.disabled=true;}
       }
     }else{resultText.textContent="There is no active monthly session at the moment.";generate.disabled=true;}
     generate.addEventListener("click",async()=>{
