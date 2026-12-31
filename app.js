@@ -3897,7 +3897,7 @@ function addPanelGuidance(panel) {
               line.append(node("strong","",activity.title),node("p","",earned+" · "+statusText));
               if(sub?.response_text)line.append(node("p","","Written response: "+sub.response_text.slice(0,1200)));
               if(sub?.attachment_url){const link=node("a","","Open attachment");link.href=sub.attachment_url;link.target="_blank";link.rel="noopener noreferrer";line.append(link);}
-              if((type==="assignment"||type==="course")&&sub&&sub.status!=="graded"){
+              if((type==="assignment"||type==="course")&&sub&&(sub.status!=="graded"||sub.score===null||sub.score===undefined)){
                 const markInput=node("input","form-control");markInput.type="number";markInput.min="0";markInput.max=String(activity.max_score);markInput.step="0.01";markInput.placeholder="Score out of "+activity.max_score;markInput.value=sub.score??"";
                 const feedback=node("textarea","form-control");feedback.placeholder="Feedback (optional)";feedback.value=sub.examiner_feedback||"";
                 const save=node("button","btn btn-secondary","Save Mark");save.type="button";
