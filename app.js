@@ -1239,12 +1239,12 @@
     const canvas=document.createElement("canvas");
     const ctx=canvas.getContext("2d");
     const isId=type==="student_id";
-    canvas.width=isId?1200:1600;canvas.height=isId?760:1100;
+    canvas.width=isId?1200:1800;canvas.height=isId?760:1273;
     const W=canvas.width,H=canvas.height;
     const rounded=(x,y,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=5;ctx.stroke();}};
-    const text=(value,x,y,size,color="#173b2b",weight="600",align="left")=>{ctx.fillStyle=color;ctx.font=weight+" "+size+"px Arial, sans-serif";ctx.textAlign=align;ctx.fillText(String(value??""),x,y);};
+    const text=(value,x,y,size,color="#80572d",weight="600",align="left",font="Georgia, serif")=>{ctx.fillStyle=color;ctx.font=weight+" "+size+"px "+font;ctx.textAlign=align;ctx.textBaseline="alphabetic";ctx.fillText(String(value??""),x,y);};
     const imageFromUrl=async(url)=>{if(!url)return null;try{const response=await fetch(url,{mode:"cors",cache:"no-store"});if(!response.ok)return null;return await createImageBitmap(await response.blob());}catch(_){return null;}};
-    const qrUrl="https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=4&data="+encodeURIComponent(location.origin+"/verify.html?type="+(isId?"id":"certificate")+"&code="+(data.verification_code||""));
+    const qrUrl="https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=4&data="+encodeURIComponent(location.origin+"/verify.html?type="+(isId?"id":"certificate")+"&code="+(data.verification_code||""));
     const qr=await imageFromUrl(qrUrl);
     const avatar=await imageFromUrl(data.avatar_url);
     if(isId){
@@ -1252,52 +1252,76 @@
       rounded(20,20,W-40,H-40,34,"#ffffff","#c99a32");
       ctx.fillStyle="#103c2b";ctx.fillRect(25,25,W-50,150);
       ctx.fillStyle="#d6ae50";ctx.fillRect(25,170,W-50,9);
-      text("RSEEN",65,105,62,"#ffffff","900");
-      text("RULCONDER STUDENT EDUCATIONAL EXAMINATION NATION",65,145,20,"#e8f3eb","700");
-      text("OFFICIAL STUDENT IDENTIFICATION",W-65,100,22,"#f3d47b","800","right");
+      text("RSEEN",65,105,62,"#ffffff","900","left","Arial, sans-serif");
+      text("RULCONDER STUDENT EDUCATIONAL EXAMINATION NATION",65,145,20,"#e8f3eb","700","left","Arial, sans-serif");
+      text("OFFICIAL STUDENT IDENTIFICATION",W-65,100,22,"#f3d47b","800","right","Arial, sans-serif");
       rounded(70,220,250,330,16,"#f0f4f1","#d6e1d9");
       if(avatar){ctx.save();ctx.beginPath();ctx.roundRect(75,225,240,320,12);ctx.clip();ctx.drawImage(avatar,75,225,240,320);ctx.restore();}
-      else{text((data.full_name||"S").trim().charAt(0).toUpperCase(),195,410,120,"#236045","800","center");}
-      text(data.full_name||"RSEEN STUDENT",365,265,38,"#153d2d","800");
-      const lines=[
-        ["STUDENT CODE",data.student_code],["CLASS",data.class_level],["DEPARTMENT",data.department||"Not applicable"],
-        ["SCHOOL",data.school_name||"Not provided"],["ADMISSION YEAR",data.admission_year||"Not recorded"]
-      ];
-      lines.forEach((row,i)=>{const y=325+i*55;text(row[0],365,y,17,"#718176","700");text(row[1]||"—",570,y,23,"#1d3b2c","700");});
+      else{text((data.full_name||"S").trim().charAt(0).toUpperCase(),195,410,120,"#236045","800","center","Arial, sans-serif");}
+      text(data.full_name||"RSEEN STUDENT",365,265,38,"#153d2d","800","left","Arial, sans-serif");
+      const lines=[["STUDENT CODE",data.student_code],["CLASS",data.class_level],["DEPARTMENT",data.department||"Not applicable"],["SCHOOL",data.school_name||"Not provided"],["ADMISSION YEAR",data.admission_year||"Not recorded"]];
+      lines.forEach((row,i)=>{const y=325+i*55;text(row[0],365,y,17,"#718176","700","left","Arial, sans-serif");text(row[1]||"—",570,y,23,"#1d3b2c","700","left","Arial, sans-serif");});
       rounded(365,615,500,80,14,"#f5faf6","#dce9df");
-      text("MONTHLY PERFORMANCE",390,645,16,"#567261","800");
-      text(data.result_finalized?Number(data.score_percent).toFixed(2)+"%":"PENDING",390,681,31,"#125a39","900");
-      text("GRADE  "+(data.rating_band||"Pending"),620,681,22,"#a47418","800");
-      if(data.position)text("POSITION  "+data.position,840,681,16,"#345d47","700","right");
-      // Keep the verification link discreet and outside the monthly score card.
+      text("MONTHLY PERFORMANCE",390,645,16,"#567261","800","left","Arial, sans-serif");
+      text(data.result_finalized?Number(data.score_percent).toFixed(2)+"%":"PENDING",390,681,31,"#125a39","900","left","Arial, sans-serif");
+      text("GRADE  "+(data.rating_band||"Pending"),620,681,22,"#a47418","800","left","Arial, sans-serif");
+      if(data.position)text("POSITION  "+data.position,840,681,16,"#345d47","700","right","Arial, sans-serif");
       if(qr)ctx.drawImage(qr,1080,615,64,64);
-      text("VERIFY",1112,692,9,"#557361","700","center");
+      text("VERIFY",1112,692,9,"#557361","700","center","Arial, sans-serif");
       ctx.fillStyle="#103c2b";ctx.fillRect(25,H-80,W-50,35);
-      text("LEARN  •  PREPARE  •  EXCEL",W/2,H-55,18,"#f1d27c","800","center");
+      text("LEARN  •  PREPARE  •  EXCEL",W/2,H-55,18,"#f1d27c","800","center","Arial, sans-serif");
     }else{
-      ctx.fillStyle="#f4f7f2";ctx.fillRect(0,0,W,H);
-      rounded(25,25,W-50,H-50,18,"#fff","#b98b2d");
-      rounded(45,45,W-90,H-90,10,null,"#175d40");
-      rounded(60,60,W-120,H-120,8,null,"#e4c46d");
-      text("RSEEN",W/2,145,42,"#176342","900","center");
-      text("RULCONDER STUDENT EDUCATIONAL EXAMINATION NATION",W/2,185,19,"#5c765f","700","center");
-      ctx.strokeStyle="#d8bd79";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(250,220);ctx.lineTo(W-250,220);ctx.stroke();
-      text("CERTIFICATE OF ACADEMIC ACHIEVEMENT",W/2,305,46,"#173e2d","800","center");
-      text("This certificate is proudly awarded to",W/2,380,24,"#607366","500","center");
-      text(data.full_name||"RSEEN Student",W/2,465,54,"#154d35","800","center");
-      text("For successfully completing the RSEEN monthly academic programme",W/2,520,22,"#607366","500","center");
-      text(data.session_title||"Monthly Session",W/2,580,28,"#1a5d40","700","center");
-      text("CLASS  "+(data.class_level||"—")+"     DEPARTMENT  "+(data.department||"—"),W/2,650,22,"#415b4a","700","center");
-      text("FINAL SCORE",W/2-250,735,18,"#718174","700","center");
-      text(Number(data.score_percent).toFixed(2)+"%",W/2-250,790,48,"#176342","900","center");
-      text("GRADE",W/2+250,735,18,"#718174","700","center");
-      text(data.rating_band||"Achievement",W/2+250,790,34,"#a4771b","900","center");
-      text(data.position?"OVERALL POSITION  "+data.position:"RSEEN VERIFIED RESULT",W/2,850,20,"#536c5b","700","center");
-      text("Certificate No: "+data.certificate_number,W/2,915,17,"#3e5b49","700","center");
-      text("Verification Code: "+data.verification_code,W/2,950,16,"#3e5b49","700","center");
-      text("Issued: "+new Date(data.issued_at||Date.now()).toLocaleDateString("en-NG"),W/2,985,16,"#66796a","500","center");
-      if(qr)ctx.drawImage(qr,W-250,H-250,150,150);
-      text("LEARN  •  PREPARE  •  EXCEL",W/2,H-90,19,"#176342","800","center");
+      const paper=ctx.createLinearGradient(0,0,W,H);paper.addColorStop(0,"#fffdf2");paper.addColorStop(.52,"#f7f0d9");paper.addColorStop(1,"#fff9e8");
+      ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);
+      let seed=0;for(let y=0;y<H;y+=7){seed=(seed*9301+49297)%233280;ctx.fillStyle="rgba(126,91,48,"+(0.008+(seed/233280)*0.012)+")";ctx.fillRect(0,y,W,1);}
+      const gold="#9b6b35",lightGold="#c6a16a",deep="#78502b";
+      rounded(28,28,W-56,H-56,18,null,gold);ctx.lineWidth=3;rounded(43,43,W-86,H-86,12,null,lightGold);
+      rounded(62,62,W-124,H-124,8,null,"#d9bd8b");
+      ctx.strokeStyle=gold;ctx.lineWidth=5;
+      const flourish=(x,y,flipX,flipY)=>{
+        ctx.save();ctx.translate(x,y);ctx.scale(flipX,flipY);
+        for(let k=0;k<4;k++){ctx.beginPath();ctx.moveTo(0,30+k*10);ctx.bezierCurveTo(70,-35-k*5,135,95+k*4,220,18+k*8);ctx.bezierCurveTo(280,-25+k*4,330,5+k*8,365,45+k*6);ctx.stroke();}
+        ctx.beginPath();ctx.ellipse(95,18,58,24,-.28,0,Math.PI*2);ctx.stroke();
+        ctx.beginPath();ctx.ellipse(95,18,37,14,-.28,0,Math.PI*2);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(18,15);ctx.bezierCurveTo(-18,-35,28,-65,62,-22);ctx.bezierCurveTo(85,12,30,40,18,15);ctx.stroke();
+        ctx.restore();
+      };
+      flourish(70,70,1,1);flourish(W-70,70,-1,1);flourish(70,H-70,1,-1);flourish(W-70,H-70,-1,-1);
+      ctx.strokeStyle=lightGold;ctx.lineWidth=3;
+      for(let y=250;y<H-240;y+=18){ctx.beginPath();ctx.moveTo(68,y);ctx.bezierCurveTo(108,y-24,108,y+24,68,y+42);ctx.stroke();ctx.beginPath();ctx.moveTo(W-68,y);ctx.bezierCurveTo(W-108,y-24,W-108,y+24,W-68,y+42);ctx.stroke();}
+      // RSEEN academic crest, drawn as clean vector artwork.
+      ctx.save();ctx.translate(W/2,205);ctx.strokeStyle="#2878a5";ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(0,-68);ctx.lineTo(65,-34);ctx.lineTo(65,40);ctx.lineTo(0,78);ctx.lineTo(-65,40);ctx.lineTo(-65,-34);ctx.closePath();ctx.stroke();
+      ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,-48);ctx.lineTo(45,-24);ctx.lineTo(45,30);ctx.lineTo(0,55);ctx.lineTo(-45,30);ctx.lineTo(-45,-24);ctx.closePath();ctx.stroke();
+      ctx.beginPath();ctx.arc(0,4,27,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(0,4,15,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(-20,4);ctx.lineTo(20,4);ctx.moveTo(0,-16);ctx.lineTo(0,24);ctx.stroke();ctx.restore();
+      text("RSEEN",W/2,315,35,"#294f78","900","center","Arial, sans-serif");
+      text("RULCONDER STUDENT EDUCATIONAL EXAMINATION NATION",W/2,348,15,"#5e6680","700","center","Arial, sans-serif");
+      text("CERTIFICATE OF MONTHLY PERFORMANCE",W/2,455,57,deep,"700","center","Georgia, serif");
+      text("Awarded to",W/2,535,31,gold,"500","center");
+      let name=String(data.full_name||"RSEEN Student");let nameSize=76;ctx.font="italic 700 "+nameSize+"px Georgia, serif";while(ctx.measureText(name).width>W-430&&nameSize>38){nameSize-=2;ctx.font="italic 700 "+nameSize+"px Georgia, serif";}
+      text(name,W/2,650,nameSize,"#a56d2c","italic 700","center");
+      ctx.strokeStyle=lightGold;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(220,690);ctx.lineTo(W-220,690);ctx.stroke();
+      text("Issued by: RSEEN",230,670,22,gold,"500");
+      text("Date: "+new Date(data.issued_at||Date.now()).toLocaleDateString("en-NG",{year:"numeric",month:"long",day:"numeric"}),230,730,22,gold,"500");
+      const sealX=W-360,sealY=635;ctx.strokeStyle="#a8793e";ctx.lineWidth=7;ctx.beginPath();ctx.arc(sealX,sealY,115,0,Math.PI*2);ctx.stroke();ctx.lineWidth=3;ctx.beginPath();ctx.arc(sealX,sealY,99,0,Math.PI*2);ctx.stroke();
+      text("RSEEN VERIFIED",sealX,sealY-22,19,gold,"700","center","Georgia, serif");
+      text(Number(data.score_percent??0).toFixed(2)+"%",sealX,sealY+30,35,deep,"700","center","Georgia, serif");
+      text("OFFICIAL RESULT",sealX,sealY+61,13,gold,"700","center","Arial, sans-serif");
+      const performance="Monthly Performance: "+Number(data.score_percent??0).toFixed(2)+"% ("+(data.rating_band||"Result Recorded")+")";
+      let pSize=39;ctx.font="italic 700 "+pSize+"px Georgia, serif";while(ctx.measureText(performance).width>W-300&&pSize>25){pSize-=1;ctx.font="italic 700 "+pSize+"px Georgia, serif";}
+      text(performance,W/2,825,pSize,deep,"italic 700","center");
+      text("A monthly academic record recognising participation,",W/2,895,25,gold,"500","center");
+      text("progress, consistency and the commitment to keep improving.",W/2,930,25,gold,"500","center");
+      text("Class: "+(data.class_level||"—")+"   •   "+(data.department||"General"),W/2,985,22,deep,"600","center");
+      if(data.session_title)text("Monthly Session: "+data.session_title,W/2,1025,20,gold,"500","center");
+      // Recognition seal and QR verification details.
+      ctx.strokeStyle="#a8793e";ctx.lineWidth=5;ctx.beginPath();ctx.arc(405,1080,70,0,Math.PI*2);ctx.stroke();ctx.lineWidth=2;ctx.beginPath();ctx.arc(405,1080,59,0,Math.PI*2);ctx.stroke();
+      text("RSEEN",405,1075,18,gold,"700","center");text("RECOGNITION",405,1099,11,gold,"700","center","Arial, sans-serif");
+      text("Certificate ID: "+(data.certificate_number||data.verification_code||"RSEEN"),W-260,1080,18,deep,"600","right");
+      text("Authorised RSEEN Certificate",W-260,1110,16,gold,"500","right");
+      if(qr){ctx.fillStyle="#fffdf2";ctx.fillRect(W-190,H-190,125,125);ctx.drawImage(qr,W-185,H-185,115,115);}
+      text("SCAN TO VERIFY",W-128,H-48,11,gold,"700","center","Arial, sans-serif");
+      text("LEARN  •  PREPARE  •  EXCEL",W/2,H-70,18,gold,"700","center","Arial, sans-serif");
     }
     return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Your device could not prepare the download. Please try again.")),"image/png"));
   }
