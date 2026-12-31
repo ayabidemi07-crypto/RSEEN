@@ -1179,7 +1179,7 @@
       { title: "HOME", ids: ["overview"] },
       { title: "MY LEARNING", ids: ["profile","subject-selection","my-subjects","assignments","tests","examinations","learning-centre","learning-resources","external-exam-preparation"] },
       { title: "PERFORMANCE", ids: ["results","monthly-progress","leaderboard"] },
-      { title: "REWARDS & RECOGNITION", ids: ["rewards","scholarships","certificates","achievements"] },
+      { title: "REWARDS & RECOGNITION", ids: ["rewards","certificates","achievements"] },
       { title: "ACCOUNT & SUPPORT", ids: ["announcements","subscription","help","faq","settings","logout"] }
     ];
     const groupedIds = new Set();
@@ -2770,9 +2770,6 @@ function addPanelGuidance(panel) {
     if(course.learning_objectives){const goals=document.createElement("p");goals.textContent="Learning goals: "+course.learning_objectives;section.append(goals);}
     if(course.content){const body=document.createElement("div");body.className="rseen-resource-content";body.textContent=course.content;section.append(body);}
     if(course.resource_url){try{const url=new URL(course.resource_url);if(["https:","http:"].includes(url.protocol)){const link=document.createElement("a");link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open course material";section.append(link);}}catch(_){}}
-    const ai=document.createElement("button");ai.type="button";ai.className="btn btn-primary";ai.textContent="Ask ChatGPT About Today's Course";
-    ai.onclick=()=>{const prompt="I am a RSEEN student. Today's course is "+course.title+". Topic: "+(course.topic||"")+". Lesson content: "+(course.content||course.description||"No lesson text is supplied yet.")+". Teach this lesson in simple steps, explain difficult words, use examples, ask me questions one at a time, mark my answers and finish with a short quiz. Do not invent details absent from the lesson.";window.open("https://chatgpt.com/?q="+encodeURIComponent(prompt),"_blank","noopener,noreferrer");};
-    section.append(ai);
     if(course.completed_at){const done=document.createElement("p");done.textContent="Completed today. Come back tomorrow for your next course.";section.append(done);}
     else{const reflection=document.createElement("textarea");reflection.rows=3;reflection.maxLength=1500;reflection.placeholder="What is one important thing you learned today? (optional)";
       const complete=document.createElement("button");complete.type="button";complete.className="btn btn-primary";complete.textContent="Mark Today's Course Complete";const feedback=document.createElement("p");feedback.setAttribute("role","status");
@@ -3251,7 +3248,6 @@ async function renderStudentNotificationsPanel() {
       else if (panel.id === "faq") await renderRseenFaqPanel(false);
       else if (panel.id === "announcements") await renderStudentNotificationsPanel();
       else if (panel.id === "rewards") await renderStudentRewardsPanel();
-      else if (panel.id === "scholarships") await renderStudentScholarshipsPanel();
       else if (panel.id === "achievements") await renderStudentAchievementsPanel();
       else if (panel.id === "monthly-progress") await renderStudentMonthlyProgressPanel();
       else if (panel.id === "leaderboard") await renderStudentLeaderboardPanel();
