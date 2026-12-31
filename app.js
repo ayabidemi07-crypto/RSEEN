@@ -106,7 +106,7 @@
     if (panelContent.querySelector(".assessment-countdown")) return true;
     const active = document.activeElement;
     if (active && panelContent.contains(active) &&
-        /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(active.tagName)) return true;
+        /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return true;
     // Preserve drafts and form edits; ordinary search/filter inputs no longer block sync
     // unless the student is actively using them or has changed a value.
     return Array.from(panelContent.querySelectorAll("input,textarea,select")).some(control => {
