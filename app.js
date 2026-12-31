@@ -2366,6 +2366,7 @@ function addPanelGuidance(panel) {
         const answerFields=[];
         const button=document.createElement("button");button.type="submit";button.className="btn btn-primary";button.textContent="Submit";
         let questionCards=[];
+        const flaggedQuestions=new Set();
         let questionNavigator=null;
         let currentQuestionIndex=0;
         let renderQuestionStep=()=>{};
@@ -2382,7 +2383,10 @@ function addPanelGuidance(panel) {
             const legend=document.createElement("div");legend.className="rseen-question-index";legend.textContent="QUESTION "+(index+1);
             const prompt=document.createElement("div");prompt.className="rseen-question-prompt";prompt.textContent=q.question_text;
             const marks=document.createElement("span");marks.className="rseen-question-marks";marks.textContent=String(q.marks)+" mark"+(Number(q.marks)===1?"":"s");
-            const questionMeta=document.createElement("div");questionMeta.className="rseen-question-meta";questionMeta.append(legend,marks);
+            const questionMeta=document.createElement("div");questionMeta.className="rseen-question-meta";
+            const flagButton=document.createElement("button");flagButton.type="button";flagButton.className="rseen-question-flag";flagButton.textContent="⚑ Flag for review";flagButton.setAttribute("aria-pressed","false");
+            flagButton.addEventListener("click",()=>{const flagged=flaggedQuestions.has(index);if(flagged)flaggedQuestions.delete(index);else flaggedQuestions.add(index);flagButton.classList.toggle("is-flagged",!flagged);flagButton.setAttribute("aria-pressed",String(!flagged));flagButton.textContent=flagged?"⚑ Flag for review":"⚑ Flagged for review";if(questionNavigator)renderQuestionStep(currentQuestionIndex);});
+            questionMeta.append(legend,marks,flagButton);
             group.append(questionMeta,prompt);
             if(q.question_type==="multiple_choice"&&Array.isArray(q.options)&&q.options.length){
               const optionList=document.createElement("div");optionList.className="rseen-option-list";optionList.setAttribute("role","radiogroup");optionList.setAttribute("aria-label","Answer choices");
@@ -2426,11 +2430,29 @@ function addPanelGuidance(panel) {
             examProgressText.textContent=answeredCount+" of "+questionCards.length+" answered";
             examProgressFill.style.width=(answeredCount/questionCards.length*100)+"%";
             previous.disabled=currentQuestionIndex===0;next.disabled=currentQuestionIndex===questionCards.length-1;
-            numberButtons.forEach((b,i)=>{b.classList.toggle("is-current",i===currentQuestionIndex);b.classList.toggle("is-answered",!!answerFields[i]?.read());});
+            numberButtons.forEach((b,i)=>{b.classList.toggle("is-current",i===currentQuestionIndex);b.classList.toggle("is-answered",!!answerFields[i]?.read());b.classList.toggle("is-flagged",flaggedQuestions.has(i));});
           }
           previous.addEventListener("click",()=>renderQuestionStep(currentQuestionIndex-1));
           next.addEventListener("click",()=>renderQuestionStep(currentQuestionIndex+1));
           controls.append(previous,button,next);navigator.append(controls,navigatorTitle,navigatorHint,numberGrid,navLegend,progress);questionNavigator=navigator;form.append(navigator);
+          const reviewPanel=document.createElement("section");reviewPanel.className="rseen-attempt-review";reviewPanel.hidden=true;
+          const reviewHeading=document.createElement("h3");reviewHeading.textContent="Review your answers";
+          const reviewIntro=document.createElement("p");reviewIntro.textContent="Check unanswered and flagged questions before you submit. You can return to any question.";
+          const reviewSummary=document.createElement("div");reviewSummary.className="rseen-review-summary";
+          const reviewList=document.createElement("div");reviewList.className="rseen-review-list";
+          const returnButton=document.createElement("button");returnButton.type="button";returnButton.className="btn btn-secondary";returnButton.textContent="Return to questions";
+          const confirmSubmit=document.createElement("button");confirmSubmit.type="button";confirmSubmit.className="btn btn-primary";confirmSubmit.textContent="Submit final answers";
+          returnButton.addEventListener("click",()=>{reviewPanel.hidden=true;questionNavigator.hidden=false;questionCards.forEach((item,i)=>item.hidden=i!==currentQuestionIndex);});
+          confirmSubmit.addEventListener("click",()=>{const unanswered=answerFields.filter(field=>!String(field.read()||"").trim()).length;if(unanswered&&!window.confirm("You still have "+unanswered+" unanswered question(s). Submit your attempt anyway? You cannot change it after submission."))return;submitAssessment("manual",true);});
+          reviewPanel.append(reviewHeading,reviewIntro,reviewSummary,reviewList,returnButton,confirmSubmit);form.append(reviewPanel);
+          const showAttemptReview=()=>{
+            questionCards.forEach(item=>item.hidden=true);questionNavigator.hidden=true;reviewPanel.hidden=false;
+            const answered=answerFields.filter(field=>String(field.read()||"").trim()).length;
+            const flagged=flaggedQuestions.size;const unanswered=answerFields.length-answered;
+            reviewSummary.textContent=answered+" answered · "+unanswered+" unanswered · "+flagged+" flagged for review";
+            reviewList.innerHTML="";
+            answerFields.forEach((field,index)=>{const row=document.createElement("button");row.type="button";row.className="rseen-review-row";const label=document.createElement("strong");label.textContent="Question "+(index+1);const state=document.createElement("span");state.textContent=String(field.read()||"").trim()?(flaggedQuestions.has(index)?"Answered · Flagged":"Answered"):(flaggedQuestions.has(index)?"Unanswered · Flagged":"Not answered");row.append(label,state);row.addEventListener("click",()=>{reviewPanel.hidden=true;questionNavigator.hidden=false;renderQuestionStep(index);});reviewList.append(row);});
+          };
           form.addEventListener("input",()=>{if(questionNavigator)renderQuestionStep(currentQuestionIndex);});
         }else{
           const answer=document.createElement("textarea");answer.required=true;answer.rows=5;answer.maxLength=20000;answer.placeholder="Type your completed course work here…";form.append(answer);answerFields.push({id:"course",read:()=>answer.value.trim(),write:value=>{answer.value=value||"";}});
@@ -2528,7 +2550,7 @@ function addPanelGuidance(panel) {
             if(reason!=="manual")setTimeout(()=>submitAssessment(reason,true),2500);
           }
         };
-        form.onsubmit=async event=>{event.preventDefault();await submitAssessment("manual",false);};
+        form.onsubmit=async event=>{event.preventDefault();if(questionCards.length){showAttemptReview();}else{await submitAssessment("manual",true);}};
         if(timed){
           const startButton=document.createElement("button");startButton.type="button";startButton.className="btn btn-primary";
           startButton.textContent=kind==="examination"?"Start 30-minute examination":"Start 12-minute test";
@@ -3643,7 +3665,7 @@ function addPanelGuidance(panel) {
           session_id:sessionSelect.value,subject_offering_id:offeringSelect.value,
           activity_type:typeSelect.value,title:titleInput.value.trim(),
           instructions:instructions.value.trim()||null,max_score:maxValue,
-          duration_minutes:typeSelect.value==="examination"?27:typeSelect.value==="test"?9:(duration.value?Number(duration.value):null),
+          duration_minutes:typeSelect.value==="examination"?30:typeSelect.value==="test"?12:(duration.value?Number(duration.value):null),
           available_from:available.value?new Date(available.value).toISOString():null,
           due_at:due.value?new Date(due.value).toISOString():null,
           is_published:published.checked,created_by:user.id
