@@ -4945,6 +4945,11 @@ async function renderStudentNotificationsPanel() {
 
     // The administrator shortcut stays discreetly hidden in the top-right of the welcome header.
     document.getElementById('admin-portal-btn')?.addEventListener('click', () => openPortal('admin'));
+    document.getElementById('welcome-leadership-cta')?.addEventListener('click', () => {
+      document.getElementById('open-leadership-dashboard')?.click();
+    });
+    document.getElementById('welcome-footer-login')?.addEventListener('click', () => openStudentLogin(false));
+    document.getElementById('welcome-footer-register')?.addEventListener('click', () => openStudentLogin(true));
     const leadershipHome = document.querySelector('#home-screen .welcome-wrap');
     const leadershipDashboard = document.getElementById('leadership-dashboard');
     document.getElementById('open-leadership-dashboard')?.addEventListener('click', async () => {
