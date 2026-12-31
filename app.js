@@ -98,7 +98,6 @@
         { id: "profile", label: "My Profile & Student ID", title: "My Profile & Student ID", content: "Your student identity and ID card." },
         { id: "subject-selection", label: "Subject Selection", title: "Subject Selection", content: "Choose exactly eight approved subjects." },
         { id: "my-subjects", label: "My Subjects", title: "My Subjects", content: "Your eight selected subjects and learning progress." },
-        { id: "assignments", label: "Assignments", title: "Assignments", content: "Your monthly assignments and submissions." },
         { id: "tests", label: "Tests", title: "Tests", content: "Your monthly timed tests." },
         { id: "examinations", label: "Examinations", title: "Examinations", content: "Your monthly timed examinations." },
         { id: "results", label: "Results", title: "My Published Results", content: "View your official published monthly results, category scores, weighted calculations, overall percentage, achievement level and detailed score sheet." },
@@ -125,7 +124,7 @@
         { id: "overview", label: "Dashboard", title: "Dashboard", content: "Your main view of student activity, payments, sessions and platform status." },
         { id: "profile", label: "Admin Profile", title: "Admin Profile", content: "Manage your administrator details and profile picture." },
         { id: "students", label: "Student Management", title: "Student Management", content: "Manage student accounts, profiles, class placement and account status." },
-        { id: "question-bank", label: "Assessment Management Centre", title: "Assessment Management Centre", content: "Create, review, approve and publish tests, assignments and examinations from the existing question bank." },
+        { id: "question-bank", label: "Assessment Management Centre", title: "Assessment Management Centre", content: "Create, review, approve and publish tests and examinations from the existing question bank." },
         { id: "add-leader", label: "Add Leader", title: "Add a RSEEN Leader", content: "Create and publish an official leadership profile." },
         { id: "edit-leader", label: "Edit Leader", title: "Edit RSEEN Leaders", content: "Update, publish, archive or remove leadership profiles and media." },
         { id: "elections-admin", label: "Elections Management", title: "Annual Elections Management", content: "Create annual elections, manage positions and candidates, and publish verified results." },
@@ -690,9 +689,9 @@
       if (selectionLocked) {
         const shortcuts=document.createElement("section");shortcuts.className="admin-record-card";
         const shortcutsTitle=document.createElement("h3");shortcutsTitle.textContent="Your monthly activities";
-        const shortcutsText=document.createElement("p");shortcutsText.textContent="Your eight subjects are already saved. Open your 5 random-subject assignments, 8 tests, 8 examinations and 8 course activities below.";
+        const shortcutsText=document.createElement("p");shortcutsText.textContent="Your eight subjects are already saved. Open your 8 tests, 8 examinations and 8 course activities below.";
         shortcuts.append(shortcutsTitle,shortcutsText);
-        [["Assignments","assignments"],["Tests","tests"],["Examinations","examinations"]].forEach(([label,panelId])=>{const action=document.createElement("button");action.type="button";action.textContent="Open "+label;action.addEventListener("click",()=>panelId==="learning-centre"?renderStudentLearningCentrePanel():renderStudentAiContentPanel(panelId));shortcuts.append(action);});
+        [["Tests","tests"],["Examinations","examinations"]].forEach(([label,panelId])=>{const action=document.createElement("button");action.type="button";action.textContent="Open "+label;action.addEventListener("click",()=>panelId==="learning-centre"?renderStudentLearningCentrePanel():renderStudentAiContentPanel(panelId));shortcuts.append(action);});
         panelContent.append(shortcuts);
       }
       if (student.class_level.startsWith("SSS") && !student.department) { status.textContent = "Your profile is missing your SSS department. Update your profile to Science, Arts or Commercial before selecting subjects."; button.disabled = true; }
@@ -716,10 +715,10 @@
           panelContent.innerHTML = "";
           const successCard = document.createElement("section"); successCard.className = "admin-record-card";
           const successTitle = document.createElement("h3"); successTitle.textContent = "Your 8 subjects are saved successfully";
-          const successText = document.createElement("p"); successText.textContent = "Your eight subjects are saved. RSEEN has selected five random subjects for assignments, while preparing tests, examinations and one course activity for each of your eight subjects.";
+          const successText = document.createElement("p"); successText.textContent = "Your eight subjects are saved. RSEEN is preparing tests, examinations and one course activity for each of your eight subjects.";
           successCard.append(successTitle,successText);
           const activityActions = document.createElement("div"); activityActions.className = "overview-plan-actions";
-          [["Assignments","assignments"],["Tests","tests"],["Examinations","examinations"],["Courses & Lessons","learning-centre"]].forEach(([label,panelId])=>{
+          [["Tests","tests"],["Examinations","examinations"],["Courses & Lessons","learning-centre"]].forEach(([label,panelId])=>{
             const action=document.createElement("button");action.type="button";action.textContent="Open "+label;
             action.addEventListener("click",()=>panelId==="learning-centre"?renderStudentLearningCentrePanel():renderStudentAiContentPanel(panelId));
             activityActions.append(action);
@@ -1876,7 +1875,7 @@ function addPanelGuidance(panel) {
     actionRow.className = "overview-action-row";
     const actions = isAdmin
       ? [["students","Student records"],["subscription","Review payments"],["sessions","Monthly sessions"],["question-bank","Question bank"],["results","Review results"],["complaints","Support inbox"]]
-      : [["subject-selection","Choose subjects"],["assignments","Assignments"],["tests","Tests"],["results","My results"]];
+      : [["subject-selection","Choose subjects"],["tests","Tests"],["results","My results"]];
     actions.forEach(([id, label]) => {
       const button = document.createElement("button");
       button.type = "button";
@@ -1979,7 +1978,7 @@ function addPanelGuidance(panel) {
       planNote.textContent = "The monthly assessment period runs from the 1st to the 20th. Your dashboard only shows tasks actually published for your account; unpublished activities are not counted as available work.";
       const planActions = document.createElement("div");
       planActions.className = "overview-plan-actions";
-      [["assignments","Open assignments"],["tests","Open tests"],["examinations","Open examinations"]].forEach(([id,label]) => {
+      [["tests","Open tests"],["examinations","Open examinations"]].forEach(([id,label]) => {
         const button = document.createElement("button"); button.type = "button"; button.textContent = label;
         button.addEventListener("click", () => { const target = currentPortal?.panels.find(item => item.id === id); if (target) selectPanel(target); });
         planActions.append(button);
@@ -2125,7 +2124,7 @@ function addPanelGuidance(panel) {
     };
     const sessionSelect=selectField("Monthly session",[]);
     const offeringSelect=selectField("Class and subject",[]);
-    const activity=selectField("Assessment category",[["assignment","Assignment"],["test","Test"],["examination","Examination"]]);
+    const activity=selectField("Assessment category",[["test","Test"],["examination","Examination"]]);
     if(preselectedType) activity.value=preselectedType;
     const questionType=selectField("Question format",[["multiple_choice","Multiple choice"],["short_answer","Short answer"],["essay","Essay"]]);
     const question=field("Question text","textarea");
@@ -2140,7 +2139,7 @@ function addPanelGuidance(panel) {
     const optionWraps=optionFields.map(x=>x.parentElement);
     const updateOptions=()=>{optionWraps.forEach(w=>w.hidden=questionType.value!=="multiple_choice");};
     const objectiveOptions=Array.from(questionType.options).filter(option=>["multiple_choice","true_false"].includes(option.value));
-    const syncQuestionFormat=()=>{const theoryOnly=activity.value==="assignment";objectiveOptions.forEach(option=>option.disabled=theoryOnly);if(theoryOnly&&["multiple_choice","true_false"].includes(questionType.value))questionType.value="essay";updateOptions();};
+    const syncQuestionFormat=()=>{updateOptions();};
     questionType.addEventListener("change",updateOptions);activity.addEventListener("change",syncQuestionFormat);syncQuestionFormat();
     panelContent.append(intro,chatButton,form);
     const [sessions,offerings]=await Promise.all([
@@ -3313,18 +3312,17 @@ function addPanelGuidance(panel) {
     renderMonthlyMarkingGuide("admin");
     const control=document.createElement("section");control.className="admin-record-card";
     const title=document.createElement("h3");title.textContent="Assessment Session Control";
-    const help=document.createElement("p");help.textContent="Use this single control to end all published assignments, tests and examinations that have not already ended. Students currently taking an assessment will be prompted to submit their saved answers, and new attempts will be blocked.";
+    const help=document.createElement("p");help.textContent="Use this control to end all published tests and examinations that have not already ended. Students currently taking an assessment will be prompted to submit their saved answers, and new attempts will be blocked.";
     const status=document.createElement("p");status.setAttribute("role","status");status.textContent="Checking active assessments…";
-    const endAll=document.createElement("button");endAll.type="button";endAll.className="btn btn-primary";endAll.textContent="End All Assignments, Tests & Examinations";endAll.disabled=true;
+    const endAll=document.createElement("button");endAll.type="button";endAll.className="btn btn-primary";endAll.textContent="End All Tests & Examinations";endAll.disabled=true;
     control.append(title,help,endAll,status);panelContent.append(control);
-    const live=await supabaseClient.from("academic_activities").select("id,title,activity_type,admin_ended_at").eq("is_published",true).in("activity_type",["assignment","test","examination"]).is("admin_ended_at",null).limit(500);
+    const live=await supabaseClient.from("academic_activities").select("id,title,activity_type,admin_ended_at").eq("is_published",true).in("activity_type",["test","examination"]).is("admin_ended_at",null).limit(500);
     if(live.error){status.textContent="Could not check assessments: "+live.error.message;return;}
     const active=live.data||[];
-    const assignments=active.filter(a=>a.activity_type==="assignment").length;
     const tests=active.filter(a=>a.activity_type==="test").length;
     const exams=active.filter(a=>a.activity_type==="examination").length;
-    status.textContent=active.length+" active published activities: "+assignments+" assignment(s), "+tests+" test(s), "+exams+" examination(s).";
-    if(!active.length){status.textContent="There are currently no published assignments, tests or examinations available to end. The button will become active when activities are published.";return;}
+    status.textContent=active.length+" active published activities: "+tests+" test(s), "+exams+" examination(s).";
+    if(!active.length){status.textContent="There are currently no published tests or examinations available to end. The button will become active when activities are published.";return;}
     endAll.disabled=false;
     endAll.onclick=async()=>{
       if(!window.confirm("End ALL "+active.length+" active published activities now? This includes "+assignments+" assignment(s), "+tests+" test(s) and "+exams+" examination(s), for every student. Students currently working on them will be prompted to submit their saved answers. This cannot be undone."))return;
