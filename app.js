@@ -2535,13 +2535,17 @@ function addPanelGuidance(panel) {
             if(saved.error)throw saved.error;
             await deleteRseenLocalDraft(activity.id);
             closeFocusMode();
-            status.textContent=saved.data?.auto_marked?"Submitted and automatically marked. Score: "+saved.data.score+"/"+activity.max_score:"Your answers have been submitted successfully.";
+            status.textContent=saved.data?.auto_marked?"Submitted and automatically marked. Score: "+saved.data.score+"/"+activity.max_score:saved.data?.already_submitted?"This activity was already submitted successfully. Your submission has been confirmed.":"Your answers have been submitted successfully.";
             await renderStudentAiContentPanel(panelId);
           }catch(error){
             await saveRseenLocalDraft(activity.id,response);
-            status.textContent="Submission is waiting for a connection. Your latest answers are protected on this device; keep this page open and reconnect.";
+            const submitError=String(error?.message||"Unknown submission error");
+            const networkFailure=!navigator.onLine||/network|fetch|timeout|temporar|502|503|504|failed to send/i.test(submitError);
+            status.textContent=networkFailure
+              ?"Connection interrupted. Your latest answers are protected on this device. Reconnect and tap Submit again."
+              :"Submission could not be completed: "+submitError;
             assessmentSubmissionInProgress=false;button.disabled=false;
-            if(reason!=="manual")setTimeout(()=>submitAssessment(reason,true),2500);
+            if(reason!=="manual"&&networkFailure)setTimeout(()=>submitAssessment(reason,true),3000);
           }
         };
         form.onsubmit=async event=>{event.preventDefault();if(questionCards.length){showAttemptReview();}else{await submitAssessment("manual",true);}};
