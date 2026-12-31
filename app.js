@@ -1887,12 +1887,12 @@ function addPanelGuidance(panel) {
             if(q.question_type==="multiple_choice"&&Array.isArray(q.options)&&q.options.length){
               q.options.forEach((option,optionIndex)=>{
                 const label=document.createElement("label");label.className="question-option";
-                const input=document.createElement("input");input.type="radio";input.name="answer_"+q.id;const optionLabel=option&&typeof option==="object"?(option.label||String.fromCharCode(65+optionIndex)):String.fromCharCode(65+optionIndex);const optionText=option&&typeof option==="object"?(option.text??option.value??""):option;input.value=option&&typeof option==="object"?optionLabel:String(option);input.required=optionIndex===0;
+                const input=document.createElement("input");input.type="radio";input.name="answer_"+q.id;const optionLabel=option&&typeof option==="object"?(option.label||String.fromCharCode(65+optionIndex)):String.fromCharCode(65+optionIndex);const optionText=option&&typeof option==="object"?(option.text??option.value??""):option;input.value=option&&typeof option==="object"?optionLabel:String(option);input.required=false;
                 label.append(input,document.createTextNode(optionLabel+". "+String(optionText)));group.append(label);
                 if(optionIndex===0)answerFields.push({id:q.id,read:()=>form.querySelector('input[name="answer_'+q.id+'"]:checked')?.value||"",write:value=>{const target=Array.from(form.querySelectorAll('input[name="answer_'+q.id+'"]')).find(el=>el.value===value);if(target)target.checked=true;}});
               });
             }else{
-              const answer=document.createElement("textarea");answer.required=true;answer.rows=q.question_type==="essay"?5:2;answer.maxLength=12000;answer.placeholder="Write your answer here…";group.append(answer);
+              const answer=document.createElement("textarea");answer.required=false;answer.rows=q.question_type==="essay"?5:2;answer.maxLength=12000;answer.placeholder="Write your answer here…";group.append(answer);
               answerFields.push({id:q.id,read:()=>answer.value.trim(),write:value=>{answer.value=value||"";}});
             }
             group.hidden=true;form.append(group);questionCards.push(group);
@@ -1961,7 +1961,7 @@ function addPanelGuidance(panel) {
         }
         form.onsubmit=async event=>{
           event.preventDefault();
-          const missing=answerFields.find(field=>!field.read());
+          const missing=answerFields.find(field=>!String(field.read()||"").trim());
           if(missing){status.textContent="Please answer every question before submitting.";return;}
           button.disabled=true;status.textContent="Submitting your work…";
           const saved=await supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:buildResponse()});
