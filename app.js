@@ -1554,6 +1554,40 @@ function addPanelGuidance(panel) {
     const old=panelContent.querySelector("#manual-question-queue");if(old)old.remove();
     const queue=document.createElement("section");queue.id="manual-question-queue";queue.className="admin-results-queue";
     const heading=document.createElement("h3");heading.textContent="Question review and bulk approval";
+    const chatgptActions=document.createElement("div");chatgptActions.className="admin-action-row";
+    const chatgptButton=document.createElement("button");chatgptButton.type="button";chatgptButton.className="btn btn-primary";chatgptButton.textContent="Open ChatGPT – Prepare Next Month";
+    const copyPromptButton=document.createElement("button");copyPromptButton.type="button";copyPromptButton.className="btn btn-secondary";copyPromptButton.textContent="Copy RSEEN Prompt";
+    const rseenMonthlyPrompt = [
+      "You are helping prepare the RSEEN (Rulconder Student Educational Examination Nation) monthly question bank. Read and follow every rule below. Do not claim that anything has been saved, approved, or published unless you actually have authorised access and verify it.",
+      "",
+      "GOAL: Prepare the complete question bank for the next monthly session in one organised batch, covering every active class and subject offering selected by the RSEEN administrator. Ask only for the target month/session if it is not supplied. Do not silently omit a class, department, or subject. First produce a coverage checklist and counts, then prepare the content.",
+      "",
+      "CLASSES: JSS 1, JSS 2, JSS 3, SSS 1, SSS 2, SSS 3. For JSS, use the exact active JSS subject list configured in RSEEN; do not add senior departments to JSS. For SSS, keep the three departments separate: Arts, Commercial, and Science. Each SSS department must have exactly 9 active subjects. Use the exact active subject offerings configured in RSEEN as the source of truth; do not create a General department or extra subjects.",
+      "",
+      "SSS SUBJECTS:",
+      "Arts: English Language, Mathematics, Civic Education, Government, History, Literature in English, Geography, French, Christian Religious Studies.",
+      "Commercial: English Language, Mathematics, Accounting, Commerce, Economics, Marketing, Data Processing, Business Studies, Civic Education.",
+      "Science: English Language, Mathematics, Biology, Chemistry, Physics, Further Mathematics, Agricultural Science, Computer Studies, Geography.",
+      "",
+      "QUESTION COUNTS FOR EACH ACTIVE SUBJECT OFFERING: 2 assignment questions, 20 test questions, and 40 examination questions. Keep all three assessment types clearly separated. This means 62 question records per subject offering. Do not stop after one subject; finish all subjects and all classes in the requested batch.",
+      "",
+      "ASSIGNMENTS: Use original, level-appropriate written/theory or practical-response prompts, with clear instructions, marks, expected answer points, and a teacher marking rubric. Provide a separate marking guide for each assignment question. Do not turn assignment questions into multiple-choice questions unless the administrator specifically asks.",
+      "",
+      "TESTS AND EXAMINATIONS: Every test and examination question must be a complete objective multiple-choice question with exactly FOUR meaningful answer options labelled A, B, C, and D. Never use placeholder options such as '(Objective)', 'Option A', or repeated filler. Include one correct answer letter, a concise explanation, and an appropriate mark for every question. Ensure the options are actually written out and are not blank.",
+      "",
+      "QUALITY RULES: Create original questions specifically for the exact class, level, department, and subject. Match the Nigerian curriculum and age/academic level, with sensible preparation for BECE, WAEC, NECO and JAMB where appropriate. Use moderate, fair difficulty unless the administrator requests otherwise. Avoid copying questions from another class or merely changing the class label. Avoid repeating the same question, concept, stem, or answer pattern within a subject. Ensure one unambiguously correct answer, plausible distractors, accurate keys, and explanations that teach the concept. Check spelling, calculations, dates, facts, and syllabus suitability. For calculations, show a reliable explanation. Do not invent official endorsement.",
+      "",
+      "RSEEN MONTHLY RULES: Monthly session runs from the 1st through the 20th. Monthly subscription is ₦500. Result weighting: Assignments 15%, Tests 20%, Examinations 60%, Courses 5%. Student assessment selection is exactly 8 subjects. Student-facing rules currently specify 5 monthly assignments across selected subjects, 8 tests, 8 examinations, and 8 courses; respect the actual configured RSEEN activity/subject offerings and do not create conflicting activity counts. Tests are 20 questions in 9 minutes; examinations are 40 questions in 27 minutes. Do not change these timings.",
+      "",
+      "OUTPUT / IMPORT READINESS: Organise output by class, then (for SSS) department, then subject, then activity type. For every record provide: class_level, department (blank for JSS), subject_name, activity_type, question_text, question_type, options (for objective questions as four labelled options A-D), answer_key, explanation, difficulty, and marks. For assignments also provide expected_answer_points and marking_rubric. Keep answer keys and marking guides in an administrator-only section; never expose them in the student-facing question text. Provide a machine-readable JSON batch or SQL/import script only after confirming the actual RSEEN schema and IDs. Never invent session IDs, subject_offering IDs, or claim direct database insertion without authorised connected access.",
+      "",
+      "COMPLETION CHECK: At the end, report a coverage matrix for all six classes and the three SSS departments, with counts of assignment/test/examination records and totals. Validate every objective question has exactly four non-empty options, a valid A-D answer key, and an explanation. Validate assignment questions have marking guides. Identify any missing or incomplete subject explicitly. Do not say '100% complete' unless the counts and validation checks prove it.",
+      "",
+      "Start by asking me for the target month/session only if I have not supplied it. Then prepare the entire batch in manageable parts while preserving the complete coverage checklist until every required class and subject is finished."
+    ].join("\n");
+    chatgptButton.addEventListener("click",()=>{const target="https://chatgpt.com/?q="+encodeURIComponent(rseenMonthlyPrompt);window.open(target,"_blank","noopener,noreferrer");});
+    copyPromptButton.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(rseenMonthlyPrompt);copyPromptButton.textContent="Prompt copied";setTimeout(()=>{copyPromptButton.textContent="Copy RSEEN Prompt";},2200);}catch(e){const field=document.createElement("textarea");field.value=rseenMonthlyPrompt;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.append(field);field.select();const copied=document.execCommand("copy");field.remove();copyPromptButton.textContent=copied?"Prompt copied":"Copy failed – open ChatGPT button";setTimeout(()=>{copyPromptButton.textContent="Copy RSEEN Prompt";},2600);}});
+    chatgptActions.append(chatgptButton,copyPromptButton);
     const guidance=document.createElement("p");guidance.textContent="Review the question, options, answer key and explanation before approval. Bulk approval applies only to active, pending questions matching the selected session, category and subject.";
     const filters=document.createElement("div");filters.className="admin-action-row";
     const sessionSelect=document.createElement("select");sessionSelect.className="form-control";sessionSelect.setAttribute("aria-label","Filter by monthly session");
