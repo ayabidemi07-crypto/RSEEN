@@ -2176,14 +2176,21 @@ function addPanelGuidance(panel) {
     const list=document.createElement("div");list.className="admin-results-queue";
     section.append(h,p,status,list);panelContent.append(section);
     status.textContent="Loading submissions awaiting marking…";
-    const [subRes,activityRes,studentRes]=await Promise.all([
+    const [subRes,activityRes,studentRes,questionRes]=await Promise.all([
       supabaseClient.from("activity_submissions").select("id,activity_id,student_id,response_text,answers,score,status,submitted_at,examiner_feedback").in("status",["submitted","pending_review"]).order("submitted_at",{ascending:true}).limit(250),
       supabaseClient.from("academic_activities").select("id,title,activity_type,max_score,subject_offering_id").limit(1000),
-      supabaseClient.rpc("admin_list_rseen_students")
+      supabaseClient.rpc("admin_list_rseen_students"),
+      supabaseClient.from("question_bank_items").select("id,subject_offering_id,activity_type,question_text,answer_key,marks,explanation").eq("is_approved",true).eq("is_active",true).limit(2000)
     ]);
-    if(subRes.error||activityRes.error||studentRes.error){status.textContent="Marking queue could not load: "+(subRes.error||activityRes.error||studentRes.error).message;return;}
+    if(subRes.error||activityRes.error||studentRes.error||questionRes.error){status.textContent="Marking queue could not load: "+(subRes.error||activityRes.error||studentRes.error||questionRes.error).message;return;}
     const activities=new Map((activityRes.data||[]).map(x=>[x.id,x]));
     const students=new Map((studentRes.data||[]).map(x=>[x.user_id,x]));
+    const markingGuides=new Map();
+    (questionRes.data||[]).forEach(q=>{
+      const key=q.subject_offering_id+"|"+q.activity_type;
+      if(!markingGuides.has(key))markingGuides.set(key,[]);
+      markingGuides.get(key).push(q);
+    });
     const pending=(subRes.data||[]).filter(x=>{
       const a=activities.get(x.activity_id);
       return a && (x.score===null || (x.response_text&&String(x.response_text).trim()));
@@ -2196,6 +2203,20 @@ function addPanelGuidance(panel) {
       const title=document.createElement("h4");title.textContent=(student.full_name||student.email||"Student")+" · "+(activity.title||"Assessment");
       const meta=document.createElement("p");meta.textContent=[student.class_level,activity.activity_type,new Date(sub.submitted_at).toLocaleString()].filter(Boolean).join(" · ");
       const answer=document.createElement("pre");answer.className="rseen-answer-preview";answer.textContent=sub.response_text||JSON.stringify(sub.answers||{},null,2);
+      const guideRows=markingGuides.get(activity.subject_offering_id+"|"+activity.activity_type)||[];
+      const guide=document.createElement("details");guide.className="admin-marking-scheme";
+      const summary=document.createElement("summary");summary.textContent="Approved question bank & marking guidance ("+guideRows.length+" question(s))";guide.append(summary);
+      if(guideRows.length){
+        guideRows.forEach(q=>{
+          const item=document.createElement("div");item.className="admin-marking-guide-item";
+          const question=document.createElement("p");question.textContent=q.question_text;
+          const scheme=document.createElement("pre");scheme.className="rseen-answer-preview";
+          scheme.textContent="Marks: "+(q.marks??"—")+"\nApproved answer / rubric: "+(typeof q.answer_key==="object"?JSON.stringify(q.answer_key):String(q.answer_key??"Not supplied"))+"\nExplanation: "+(q.explanation||"Not supplied");
+          item.append(question,scheme);guide.append(item);
+        });
+      }else{
+        const missing=document.createElement("p");missing.textContent="No approved marking guide was found for this subject and assessment type. Check the question bank before completing marking.";guide.append(missing);
+      }
       const max=Number(activity.max_score||100);
       const markLabel=document.createElement("label");markLabel.className="form-field";markLabel.textContent="Marks awarded (maximum "+max+")";
       const mark=document.createElement("input");mark.type="number";mark.min="0";mark.max=String(max);mark.step="0.5";mark.required=true;mark.value=sub.score==null?"":String(sub.score);markLabel.append(mark);
@@ -2217,7 +2238,7 @@ function addPanelGuidance(panel) {
         result.textContent="Mark saved. The submission is now marked.";
         card.dataset.marked="true";save.disabled=true;
       };
-      card.append(title,meta,answer,markLabel,feedbackLabel,save,result);list.append(card);
+      card.append(title,meta,answer,guide,markLabel,feedbackLabel,save,result);list.append(card);
     });
   }
 
