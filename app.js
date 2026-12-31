@@ -2561,6 +2561,61 @@ function addPanelGuidance(panel) {
     const descriptionWrap=document.createElement("label");descriptionWrap.className="leadership-form-field";descriptionWrap.textContent="Election description";const description=document.createElement("textarea");description.rows=3;descriptionWrap.append(description);form.append(descriptionWrap);
     const create=document.createElement("button");create.type="submit";create.className="btn btn-primary";create.textContent="Create annual election";form.append(create);panelContent.append(form);
     const list=document.createElement("div");panelContent.append(list);
+
+    const reviewWrap=document.createElement("section");reviewWrap.className="leadership-admin-card";
+    const reviewTitle=document.createElement("h3");reviewTitle.textContent="Student Leadership Applications & Feedback";reviewWrap.append(reviewTitle);
+    const reviewTabs=document.createElement("div");reviewTabs.style.display="flex";reviewTabs.style.flexWrap="wrap";reviewTabs.style.gap="8px";
+    const applicationsArea=document.createElement("div");reviewWrap.append(reviewTabs,applicationsArea);panelContent.insertBefore(reviewWrap,form);
+    const loadApplications=async()=>{
+      applicationsArea.innerHTML="Loading student applications…";
+      const res=await supabaseClient.from("rseen_leadership_applications").select("*").order("created_at",{ascending:false});
+      applicationsArea.innerHTML="";
+      if(res.error){applicationsArea.textContent="Could not load applications: "+res.error.message;return;}
+      if(!res.data?.length){applicationsArea.textContent="No student applications have been submitted yet.";return;}
+      for(const a of res.data){
+        const card=document.createElement("section");card.className="leadership-admin-card";
+        const h=document.createElement("h4");h.textContent=a.full_name+" · "+a.status.toUpperCase();const role=document.createElement("p");role.textContent="Requested position: "+a.position_id;
+        const meta=document.createElement("p");meta.textContent=[a.class_level,a.school_name,a.qualifications].filter(Boolean).join(" · ");
+        const bio=document.createElement("p");bio.textContent="Biography: "+a.biography;
+        const manifesto=document.createElement("p");manifesto.textContent="Manifesto: "+a.manifesto;
+        card.append(h,role,meta,bio,manifesto);
+        if(a.photo_url){const img=document.createElement("img");img.src=a.photo_url;img.alt=a.full_name;img.style.width="90px";img.style.borderRadius="12px";card.append(img);}
+        const [election,position,profile]=await Promise.all([
+          supabaseClient.from("rseen_elections").select("id,title,status").eq("id",a.election_id).maybeSingle(),
+          supabaseClient.from("rseen_election_positions").select("position_title").eq("id",a.position_id).maybeSingle(),
+          supabaseClient.from("profiles").select("full_name").eq("id",a.student_id).maybeSingle()
+        ]);
+        role.textContent="Requested position: "+(position.data?.position_title||"Position")+" · "+(election.data?.title||"Election");
+        const student=document.createElement("p");student.textContent="Applicant account: "+(profile.data?.full_name||"Student")+" · "+a.student_id;card.append(student);
+        if(a.status==="pending"&&election.data?.status!=="closed"&&election.data?.status!=="cancelled"){
+          const note=document.createElement("textarea");note.rows=2;note.placeholder="Optional note to student";card.append(note);
+          const approve=document.createElement("button");approve.type="button";approve.className="btn btn-primary";approve.textContent="Approve & add as candidate";
+          approve.onclick=async()=>{
+            if(!window.confirm("Approve "+a.full_name+" for "+(position.data?.position_title||"this position")+" and publish their candidate profile?"))return;
+            approve.disabled=true;
+            const inserted=await supabaseClient.from("rseen_election_candidates").insert({election_id:a.election_id,position_id:a.position_id,full_name:a.full_name,class_level:a.class_level,qualifications:a.qualifications,campaign_slogan:a.campaign_slogan,biography:a.biography,manifesto:a.manifesto,photo_url:a.photo_url}).select("id").single();
+            if(inserted.error){status.textContent="Candidate approval failed: "+inserted.error.message;approve.disabled=false;return;}
+            const upd=await supabaseClient.from("rseen_leadership_applications").update({status:"approved",candidate_id:inserted.data.id,admin_note:note.value.trim()||null,reviewed_by:(await supabaseClient.auth.getUser()).data.user.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",a.id).eq("status","pending");
+            if(upd.error){status.textContent="Candidate was created, but application status could not be updated: "+upd.error.message;approve.disabled=false;return;}
+            status.textContent="Application approved and candidate added.";await loadApplications();
+          };
+          const reject=document.createElement("button");reject.type="button";reject.className="btn btn-secondary";reject.textContent="Reject application";
+          reject.onclick=async()=>{if(!window.confirm("Reject this leadership application?"))return;reject.disabled=true;const u=await supabaseClient.from("rseen_leadership_applications").update({status:"rejected",admin_note:note.value.trim()||null,reviewed_by:(await supabaseClient.auth.getUser()).data.user.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",a.id).eq("status","pending");status.textContent=u.error?"Could not reject application: "+u.error.message:"Application rejected.";await loadApplications();};
+          card.append(approve,reject);
+        }else if(a.admin_note){const n=document.createElement("p");n.textContent="Admin note: "+a.admin_note;card.append(n);}
+        applicationsArea.append(card);
+      }
+    };
+    const loadFeedback=async()=>{
+      applicationsArea.innerHTML="Loading student feedback…";
+      const res=await supabaseClient.from("rseen_leadership_feedback").select("*").order("created_at",{ascending:false});
+      applicationsArea.innerHTML="";
+      if(res.error){applicationsArea.textContent="Could not load feedback: "+res.error.message;return;}
+      if(!res.data?.length){applicationsArea.textContent="No leadership feedback has been received.";return;}
+      res.data.forEach(f=>{const card=document.createElement("section");card.className="leadership-admin-card";const p=document.createElement("p");p.textContent=(f.is_anonymous?"Anonymous student":f.student_id)+" · "+new Date(f.created_at).toLocaleString()+" · "+f.status.toUpperCase();const msg=document.createElement("p");msg.textContent=f.feedback;const sel=document.createElement("select");["new","reviewed","resolved"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v.toUpperCase();o.selected=v===f.status;sel.append(o);});sel.onchange=async()=>{const u=await supabaseClient.from("rseen_leadership_feedback").update({status:sel.value}).eq("id",f.id);status.textContent=u.error?"Could not update feedback status: "+u.error.message:"Feedback status updated.";};card.append(p,msg,sel);applicationsArea.append(card);});
+    };
+    const tab=(label,fn,primary)=>{const b=document.createElement("button");b.type="button";b.className="btn "+(primary?"btn-primary":"btn-secondary");b.textContent=label;b.onclick=fn;reviewTabs.append(b);};
+    tab("Applications",loadApplications,true);tab("Feedback inbox",loadFeedback,false);
     const load=async()=>{
       const res=await supabaseClient.from("rseen_elections").select("*").order("election_year",{ascending:false});
       if(res.error){list.textContent="Could not load elections: "+res.error.message;return;}
@@ -2625,7 +2680,7 @@ function addPanelGuidance(panel) {
         }
         if(election.status==="draft"||election.status==="scheduled"){
           const publish=document.createElement("button");publish.type="button";publish.className="btn btn-secondary";publish.textContent="Publish election & positions";
-          publish.onclick=async()=>{for(const [i,pos] of ["President","Vice President","General Secretary","Financial Secretary","Public Relations Officer"].entries()){const ins=await supabaseClient.from("rseen_election_positions").insert({election_id:election.id,position_title:pos,display_order:i});if(ins.error&&ins.error.code!=="23505"){status.textContent=ins.error.message;return;}}const upd=await supabaseClient.from("rseen_elections").update({status:"scheduled",updated_at:new Date().toISOString()}).eq("id",election.id);status.textContent=upd.error?upd.error.message:"Election published. Add candidates to each position.";await load();};card.append(publish);
+          publish.onclick=async()=>{for(const [i,pos] of ["Student President","Vice President","Administrative Secretary","Financial Secretary","Public Relations Officer"].entries()){const ins=await supabaseClient.from("rseen_election_positions").insert({election_id:election.id,position_title:pos,display_order:i});if(ins.error&&ins.error.code!=="23505"){status.textContent=ins.error.message;return;}}const upd=await supabaseClient.from("rseen_elections").update({status:"scheduled",updated_at:new Date().toISOString()}).eq("id",election.id);status.textContent=upd.error?upd.error.message:"Election published. Add candidates to each position.";await load();};card.append(publish);
         }
         if(election.status==="scheduled"&&new Date(election.starts_at)<=new Date()&&new Date(election.ends_at)>new Date()){
           const open=document.createElement("button");open.type="button";open.className="btn btn-primary";open.textContent="Open voting";open.onclick=async()=>{const upd=await supabaseClient.from("rseen_elections").update({status:"open",updated_at:new Date().toISOString()}).eq("id",election.id);status.textContent=upd.error?upd.error.message:"Voting is now open.";await load();};card.append(open);
@@ -2651,6 +2706,7 @@ function addPanelGuidance(panel) {
       status.textContent="Annual election created. Publish it and add candidates below.";form.reset();await load();create.disabled=false;
     };
     await load();
+    await loadApplications();
   }
 
   async function renderLeadershipCouncil() {
