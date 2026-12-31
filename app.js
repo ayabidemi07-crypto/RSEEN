@@ -2563,20 +2563,26 @@ function addPanelGuidance(panel) {
       const reactionCounts=document.createElement("span");reactionCounts.textContent="Loading student feedback…";
       reactionBar.append(reactionCounts);
       (async()=>{
+        const like=document.createElement("button");like.type="button";like.className="btn btn-secondary";like.textContent="👍 Like";
+        const dislike=document.createElement("button");dislike.type="button";dislike.className="btn btn-secondary";dislike.textContent="👎 Dislike";
+        const paintCounts=(data)=>{const d=data||{};reactionCounts.textContent="👍 "+Number(d.likes||0)+" likes · 👎 "+Number(d.dislikes||0)+" dislikes";like.textContent=d.my_reaction==="like"?"✓ Liked":"👍 Like";dislike.textContent=d.my_reaction==="dislike"?"✓ Disliked":"👎 Dislike";};
         const auth=await supabaseClient.auth.getUser();const user=auth.data?.user;
-        if(!user){reactionCounts.textContent="Sign in as a student to like or dislike this leader.";body.append(reactionBar);return;}
-        const student=await supabaseClient.from("student_profiles").select("user_id").eq("user_id",user.id).maybeSingle();
+        if(!user){reactionCounts.textContent="Sign in with your student account to like or dislike this leader.";body.append(reactionBar);return;}
         const summary=await supabaseClient.rpc("get_rseen_leadership_reaction_summary",{p_leader_id:leader.id});
-        const counts=summary.data||{};
-        reactionCounts.textContent="👍 "+Number(counts.likes||0)+" likes · 👎 "+Number(counts.dislikes||0)+" dislikes";
-        if(student.data){
-          const like=document.createElement("button");like.type="button";like.className="btn btn-secondary";like.textContent=(counts.my_reaction==="like"?"✓ Liked":"👍 Like");
-          const dislike=document.createElement("button");dislike.type="button";dislike.className="btn btn-secondary";dislike.textContent=(counts.my_reaction==="dislike"?"✓ Disliked":"👎 Dislike");
-          const send=async(choice)=>{like.disabled=true;dislike.disabled=true;const saved=await supabaseClient.rpc("set_rseen_leadership_reaction",{p_leader_id:leader.id,p_reaction:choice});if(saved.error){reactionCounts.textContent=saved.error.message;}else{const d=saved.data||{};reactionCounts.textContent="👍 "+Number(d.likes||0)+" likes · 👎 "+Number(d.dislikes||0)+" dislikes";like.textContent=d.my_reaction==="like"?"✓ Liked":"👍 Like";dislike.textContent=d.my_reaction==="dislike"?"✓ Disliked":"👎 Dislike";}like.disabled=false;dislike.disabled=false;};
-          like.onclick=()=>send("like");dislike.onclick=()=>send("dislike");reactionBar.append(like,dislike);
-        }
-        body.append(reactionBar);
-      })();
+        if(summary.error){reactionCounts.textContent="Student feedback is temporarily unavailable. Please try again.";body.append(reactionBar);return;}
+        paintCounts(summary.data);
+        const send=async(choice)=>{
+          like.disabled=true;dislike.disabled=true;reactionCounts.textContent="Saving your feedback…";
+          try{
+            const saved=await supabaseClient.rpc("set_rseen_leadership_reaction",{p_leader_id:leader.id,p_reaction:choice});
+            if(saved.error){reactionCounts.textContent=saved.error.message||"Your feedback could not be saved. Please try again.";}
+            else{paintCounts(saved.data);}
+          }catch(error){reactionCounts.textContent="Connection problem. Please try again.";}
+          finally{like.disabled=false;dislike.disabled=false;}
+        };
+        like.onclick=()=>send("like");dislike.onclick=()=>send("dislike");
+        reactionBar.append(like,dislike);body.append(reactionBar);
+      })().catch(error=>{reactionCounts.textContent="Student feedback could not be loaded. Please refresh and try again.";if(!reactionBar.isConnected)body.append(reactionBar);});
       body.append(name,role,bio,button);card.append(portrait,body);return card;
     };
     if(featured.length){
