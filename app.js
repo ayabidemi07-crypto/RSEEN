@@ -2625,10 +2625,9 @@ function addPanelGuidance(panel) {
           const blankAssignment=kind==="assignment"&&!hasAnyAnswer;
           const timedOut=reason==="time-expired"||(attemptExpiresAt!==null&&Date.now()>=attemptExpiresAt);
           try{
-            // A blank assignment is sent as an actually empty value so the database's
-            // blank-submission path is used; do not let draft sync block final submission.
-            // At the deadline, submit the latest server-saved draft for timed assessments.
-            if(!timedOut&&!blankAssignment)await saveDraft();
+            // Submit the current on-screen answers directly. Draft syncing is best-effort
+            // and must never block the final submission request on a slow mobile connection.
+            // The submission RPC persists the complete answer payload atomically.
             const saved=await supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:(timedOut||blankAssignment)?"":response});
             if(saved.error)throw saved.error;
             await deleteRseenLocalDraft(activity.id);
