@@ -1100,9 +1100,9 @@
       text(data.result_finalized?Number(data.score_percent).toFixed(2)+"%":"PENDING",390,681,31,"#125a39","900");
       text("GRADE  "+(data.rating_band||"Pending"),620,681,22,"#a47418","800");
       if(data.position)text("POSITION  "+data.position,840,681,16,"#345d47","700","right");
-      // Keep the verification QR/link compact and clear of the score area.
-      if(qr)ctx.drawImage(qr,1050,590,92,92);
-      text("VERIFY ID",1096,700,10,"#557361","700","center");
+      // Keep the verification link discreet and outside the monthly score card.
+      if(qr)ctx.drawImage(qr,1080,615,64,64);
+      text("VERIFY",1112,692,9,"#557361","700","center");
       ctx.fillStyle="#103c2b";ctx.fillRect(25,H-80,W-50,35);
       text("LEARN  •  PREPARE  •  EXCEL",W/2,H-55,18,"#f1d27c","800","center");
     }else{
