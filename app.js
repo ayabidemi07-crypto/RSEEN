@@ -237,7 +237,7 @@
     const levelOptions = ["JSS 1","JSS 2","JSS 3","SSS 1","SSS 2","SSS 3"];
     form.innerHTML = `
       <div class="form-field"><label for="rseen-email">Gmail address</label><input id="rseen-email" name="email" type="email" autocomplete="username" required></div>
-      <div class="form-field"><label for="rseen-password">${isAdmin ? "Administrator password" : "Student login code"}</label><input id="rseen-password" name="password" type="password" minlength="8" autocomplete="current-password" required placeholder="${isAdmin ? "Enter administrator password" : "Enter the code you created during registration"}"></div>
+      <div class="form-field"><label for="rseen-password">${isAdmin ? "Administrator password" : "Student login code"}</label><input id="rseen-password" name="password" type="password" autocomplete="current-password" required placeholder="${isAdmin ? "Enter administrator password" : "Enter the code you created during registration"}"></div>
       ${!isAdmin ? '<div id="rseen-register-fields" hidden><div class="form-field"><label for="rseen-fullname">Full name</label><input id="rseen-fullname" name="full_name" maxlength="120" autocomplete="name" placeholder="Enter your full name"></div><div class="form-field"><label for="rseen-level">Academic level</label><select id="rseen-level" name="class_level"><option value="">Select your class</option>'+levelOptions.map(x=>'<option value="'+x+'">'+x+'</option>').join("")+'</select></div><div class="form-field" id="rseen-dept-wrap" hidden><label for="rseen-dept">SSS department</label><select id="rseen-dept" name="department"><option value="">Select department</option><option>Science</option><option>Arts</option><option>Commercial</option></select></div></div>' : ""}
       <button class="btn btn-primary" type="submit">Sign In</button>
       ${!isAdmin ? '<button class="btn btn-secondary" id="rseen-register" type="button">New student? Create an account</button>' : ""}
@@ -314,6 +314,7 @@
         register.textContent = "Complete Student Registration";
         form.querySelector('button[type="submit"]').hidden = true;
         password.autocomplete = "new-password";
+        password.minLength = 8;
         password.placeholder = "Create a login code (at least 8 characters)";
         form.querySelector("#rseen-fullname").required = true;
         level.required = true;
