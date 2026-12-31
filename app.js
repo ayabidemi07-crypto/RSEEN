@@ -805,6 +805,26 @@
     return section;
   }
 
+  async function renderAdminCoursesPanel(){
+    panelContent.innerHTML="";const intro=document.createElement("p");intro.textContent="Create and publish lessons, courses, notes, videos and revision materials for a specific class, department and subject. Published changes are shared across student devices.";panelContent.append(intro);
+    const card=document.createElement("section");card.className="admin-record-card rseen-course-manager";const h=document.createElement("h3");h.textContent="Course & Resource Publisher";card.append(h);
+    const form=document.createElement("form");form.className="auth-form";const status=document.createElement("p");status.setAttribute("role","status");const fields={};
+    function field(k,label,type,required,opts){const w=document.createElement("div");w.className="form-field";const l=document.createElement("label");l.textContent=label;let x;if(type==="select"){x=document.createElement("select");opts.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;x.append(o);});}else if(type==="textarea"){x=document.createElement("textarea");x.rows=k==="content"?8:3;}else{x=document.createElement("input");x.type=type;}x.name=k;x.required=!!required;w.append(l,x);form.append(w);fields[k]=x;return x;}
+    const type=field("resource_type","Content type","select",true,[["course","Course overview"],["lesson","Lesson / topic"],["document","PDF / textbook / notes"],["video","Video lesson"],["link","External link"],["past_question","Past questions"],["revision","Revision material"]]);
+    const level=field("class_level","Class level","select",true,["JSS 1","JSS 2","JSS 3","SSS 1","SSS 2","SSS 3"].map(x=>[x,x]));
+    const dept=field("department","Department","select",false,[["","All / not applicable"],["General","All departments"],["Arts","Arts"],["Commercial","Commercial"],["Science","Science"]]);
+    const subject=field("subject_id","Subject","select",false,[["","All subjects"]]);field("title","Title","text",true);field("topic","Topic / unit","text");field("unit_number","Unit number","number");field("lesson_order","Lesson order","number");field("estimated_minutes","Estimated minutes","number");field("learning_objectives","Learning objectives","textarea");field("description","Short description","textarea");field("content_format","Content format","select",false,[["text","Written lesson"],["video","Video"],["pdf","PDF"],["mixed","Mixed"]]);field("content","Lesson content / notes","textarea");field("resource_url","PDF / video / external URL","url");
+    const published=field("is_published","Publication","select",true,[["false","Save as draft"],["true","Publish now"]]);
+    const save=document.createElement("button");save.type="submit";save.className="btn btn-primary";save.textContent="Save resource";const clear=document.createElement("button");clear.type="button";clear.className="btn btn-secondary";clear.textContent="Clear";form.append(save,clear,status);card.append(form);
+    const list=document.createElement("div");list.className="rseen-course-list";card.append(list);panelContent.append(card);let editId=null,rows=[];
+    async function loadSubjects(){const [s,o]=await Promise.all([supabaseClient.from("subjects").select("id,name").order("name"),supabaseClient.from("subject_offerings").select("subject_id,class_level,department").eq("is_active",true)]);if(s.error||o.error)throw(s.error||o.error);const ids=new Set((o.data||[]).filter(x=>x.class_level===level.value&&(!x.department||!dept.value||x.department===dept.value||x.department==="General")).map(x=>x.subject_id));subject.innerHTML="";const blank=document.createElement("option");blank.value="";blank.textContent="All subjects";subject.append(blank);(s.data||[]).filter(x=>ids.has(x.id)).forEach(x=>{const op=document.createElement("option");op.value=x.id;op.textContent=x.name;subject.append(op);});}
+    level.onchange=()=>loadSubjects().catch(e=>status.textContent=e.message);dept.onchange=()=>loadSubjects().catch(e=>status.textContent=e.message);
+    function reset(){form.reset();editId=null;save.textContent="Save resource";loadSubjects().catch(e=>status.textContent=e.message);}clear.onclick=reset;
+    form.onsubmit=async e=>{e.preventDefault();save.disabled=true;status.textContent="Saving…";try{const p={resource_type:type.value,class_level:level.value,department:dept.value||null,subject_id:subject.value||null,title:fields.title.value.trim(),topic:fields.topic.value.trim()||null,unit_number:fields.unit_number.value?Number(fields.unit_number.value):null,lesson_order:fields.lesson_order.value?Number(fields.lesson_order.value):null,estimated_minutes:fields.estimated_minutes.value?Number(fields.estimated_minutes.value):null,learning_objectives:fields.learning_objectives.value.trim()||null,description:fields.description.value.trim()||null,content_format:fields.content_format.value||"text",content:fields.content.value.trim()||null,resource_url:fields.resource_url.value.trim()||null,is_published:published.value==="true",updated_at:new Date().toISOString()};if(p.resource_url){const u=new URL(p.resource_url);if(!["https:","http:"].includes(u.protocol))throw Error("Use a valid HTTP or HTTPS URL.");}let r;if(editId)r=await supabaseClient.from("learning_resources").update(p).eq("id",editId);else{p.created_by=(await supabaseClient.auth.getSession()).data.session.user.id;r=await supabaseClient.from("learning_resources").insert(p);}if(r.error)throw r.error;status.textContent=p.is_published?"Published. Students in the selected class and subject can now access it.":"Draft saved; it is hidden from students.";reset();await refresh();}catch(err){status.textContent="Save failed: "+err.message;}finally{save.disabled=false;}};
+    async function refresh(){list.innerHTML="<p>Loading…</p>";const r=await supabaseClient.from("learning_resources").select("id,title,resource_type,class_level,department,topic,is_published").is("exam_name",null).order("updated_at",{ascending:false}).limit(150);if(r.error){list.textContent=r.error.message;return;}rows=r.data||[];list.innerHTML="";const search=document.createElement("input");search.placeholder="Search saved courses and resources";search.type="search";const filter=document.createElement("select");[["all","All"],["true","Published"],["false","Drafts"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;filter.append(o);});const out=document.createElement("div");function draw(){out.innerHTML="";rows.filter(x=>(filter.value==="all"||String(x.is_published)===filter.value)&&(!search.value||[x.title,x.topic,x.class_level,x.department,x.resource_type].join(" ").toLowerCase().includes(search.value.toLowerCase()))).forEach(x=>{const c=document.createElement("article");c.className="rseen-course-row";const t=document.createElement("strong");t.textContent=x.title;const m=document.createElement("p");m.textContent=[x.resource_type,x.class_level,x.department,x.topic,x.is_published?"Published":"Draft"].filter(Boolean).join(" · ");const actions=document.createElement("div");actions.className="admin-action-row";const ed=document.createElement("button");ed.className="btn btn-secondary";ed.type="button";ed.textContent="Edit";ed.onclick=async()=>{const got=await supabaseClient.from("learning_resources").select("*").eq("id",x.id).single();if(got.error){status.textContent=got.error.message;return;}const v=got.data;editId=x.id;dept.value=v.department||"";await loadSubjects();Object.entries(fields).forEach(([k,el])=>{if(v[k]!==null&&v[k]!==undefined)el.value=String(v[k]);});subject.value=v.subject_id||"";published.value=String(v.is_published);save.textContent="Save changes";form.scrollIntoView({behavior:"smooth"});};const toggle=document.createElement("button");toggle.className="btn btn-secondary";toggle.type="button";toggle.textContent=x.is_published?"Unpublish":"Publish";toggle.onclick=async()=>{const u=await supabaseClient.from("learning_resources").update({is_published:!x.is_published,updated_at:new Date().toISOString()}).eq("id",x.id);if(u.error)status.textContent=u.error.message;else await refresh();};actions.append(ed,toggle);c.append(t,m,actions);out.append(c);});}search.oninput=draw;filter.onchange=draw;list.append(search,filter,out);draw();}
+    await loadSubjects();await refresh();
+  }
+
   async function renderAdminManager(panel) {
     panelContent.innerHTML="";
     const configs=ADMIN_MANAGER_CONFIG[panel.id];
@@ -2349,40 +2369,12 @@ function addPanelGuidance(panel) {
     return {user,profile:profile.data||{},student:student.data||{}};
   }
 
-  async function appendStudentResourceCards(mode, target=panelContent) {
-    const identity=await getStudentIdentity();
-    const result=await supabaseClient.from("learning_resources")
-      .select("id,resource_type,exam_name,class_level,department,title,description,content,resource_url,created_at")
-      .eq("is_published",true).order("created_at",{ascending:false}).limit(150);
-    if(result.error)throw result.error;
-    const level=identity.student.class_level, department=identity.student.department;
-    const rows=(result.data||[]).filter(item=>{
-      if(item.class_level&&level&&item.class_level!==level)return false;
-      if(item.department&&item.department!=="General"&&department&&item.department!==department)return false;
-      if(mode==="external")return Boolean(item.exam_name);
-      if(mode==="learning")return !item.exam_name&&["course","lesson"].includes(String(item.resource_type||"").toLowerCase());
-      return !item.exam_name;
-    });
-    const section=document.createElement("section");section.className="admin-record-card";
-    const heading=document.createElement("h3");
-    heading.textContent=mode==="external"?"Published external examination materials":mode==="learning"?"Lessons and guided learning resources":"Published study materials";
-    section.append(heading);
-    if(!rows.length){const empty=document.createElement("p");empty.textContent="No matching materials have been published for your class yet.";section.append(empty);}
-    rows.forEach(item=>{
-      const card=document.createElement("article");card.className="student-hub-card";
-      const title=document.createElement("h4");title.textContent=item.title||"Learning resource";
-      const meta=document.createElement("small");meta.textContent=[item.resource_type,item.exam_name,item.class_level,item.department].filter(Boolean).join(" · ");
-      card.append(title,meta);
-      if(item.description){const desc=document.createElement("p");desc.textContent=item.description;card.append(desc);}
-      if(item.content){const body=document.createElement("p");body.textContent=item.content;body.style.whiteSpace="pre-wrap";card.append(body);}
-      if(item.resource_url){
-        try{const url=new URL(item.resource_url);if(["https:","http:"].includes(url.protocol)){const link=document.createElement("a");link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open / Download resource";card.append(link);}}
-        catch(_){}
-      }
-      section.append(card);
-    });
-    target.append(section);
-    return rows.length;
+  async function appendStudentResourceCards(mode,target=panelContent){
+    const identity=await getStudentIdentity();const [rr,sr]=await Promise.all([supabaseClient.from("learning_resources").select("id,resource_type,exam_name,class_level,department,subject_id,title,description,content,resource_url,topic,estimated_minutes,learning_objectives,created_at,updated_at").eq("is_published",true).order("updated_at",{ascending:false}).limit(200),supabaseClient.from("subject_selections").select("subject_offerings(subject_id)").eq("student_id",identity.user.id)]);if(rr.error||sr.error)throw(rr.error||sr.error);
+    const chosen=new Set((sr.data||[]).map(x=>x.subject_offerings?.subject_id).filter(Boolean));const level=identity.student.class_level,department=identity.student.department;
+    const rows=(rr.data||[]).filter(x=>(!x.class_level||x.class_level===level)&&(!x.department||x.department==="General"||!department||x.department===department)&&(!x.subject_id||chosen.has(x.subject_id))&&(mode==="external"?!!x.exam_name:mode==="learning"?!x.exam_name&&["course","lesson","video"].includes(x.resource_type):!x.exam_name));
+    const section=document.createElement("section");section.className="admin-record-card rseen-student-library";const h=document.createElement("h3");h.textContent=mode==="external"?"Published external examination materials":mode==="learning"?"Your courses and lessons":"Your study library";const intro=document.createElement("p");intro.textContent="Resources are filtered for your class, department and selected subjects.";const tools=document.createElement("div");tools.className="rseen-library-tools";const search=document.createElement("input");search.type="search";search.placeholder="Search title or topic";const filter=document.createElement("select");[["all","All types"],["course","Courses"],["lesson","Lessons"],["document","PDFs and notes"],["video","Videos"],["link","Links"],["past_question","Past questions"],["revision","Revision"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;filter.append(o);});tools.append(search,filter);const list=document.createElement("div");list.className="rseen-student-resource-list";section.append(h,intro,tools,list);
+    function draw(){list.innerHTML="";const term=search.value.toLowerCase().trim();const visible=rows.filter(x=>(filter.value==="all"||x.resource_type===filter.value)&&(!term||[x.title,x.topic,x.description,x.resource_type].join(" ").toLowerCase().includes(term)));const count=document.createElement("p");count.textContent=visible.length+" resource(s)";list.append(count);if(!visible.length){const empty=document.createElement("p");empty.textContent="No matching resources have been published yet.";list.append(empty);}visible.forEach(x=>{const c=document.createElement("article");c.className="rseen-student-resource-card";const t=document.createElement("h4");t.textContent=x.title;const meta=document.createElement("small");meta.textContent=[x.resource_type,x.class_level,x.department,x.topic,x.estimated_minutes?x.estimated_minutes+" min":""].filter(Boolean).join(" · ");c.append(t,meta);if(x.description){const p=document.createElement("p");p.textContent=x.description;c.append(p);}if(x.learning_objectives){const p=document.createElement("p");p.textContent="Learning objectives: "+x.learning_objectives;c.append(p);}if(x.content){const d=document.createElement("details");const sum=document.createElement("summary");sum.textContent="Open lesson content";const body=document.createElement("div");body.className="rseen-resource-content";body.textContent=x.content;d.append(sum,body);c.append(d);}if(x.resource_url){try{const u=new URL(x.resource_url);if(["https:","http:"].includes(u.protocol)){const a=document.createElement("a");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=x.resource_type==="video"?"Watch lesson":"Open / Download";c.append(a);}}catch(_){}}list.append(c);});}search.oninput=draw;filter.onchange=draw;draw();target.append(section);return rows.length;
   }
 
   async function renderStudentLearningCentrePanel() {
@@ -2743,6 +2735,8 @@ function addPanelGuidance(panel) {
         await renderLeadershipAdmin("edit");
       } else if (panel.id === "question-bank") {
         await renderManualQuestionBankPanel();
+      } else if (panel.id === "courses") {
+        await renderAdminCoursesPanel();
       } else if (["assignments","tests","examinations","learning-centre"].includes(panel.id)) {
         const typeByPanel={assignments:"assignment",tests:"test",examinations:"examination","learning-centre":"course"};
         await renderAdminActivitiesPanel(panel.id==="assignments"?"all":typeByPanel[panel.id]);
