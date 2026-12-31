@@ -2312,7 +2312,7 @@ function addPanelGuidance(panel) {
     const heading=document.createElement("h3");heading.textContent=kind.charAt(0).toUpperCase()+kind.slice(1)+" · "+active.data.title;
     const intro=document.createElement("p");intro.textContent="Complete the activity and submit your own response before its deadline. Each activity can be submitted once. Your administrator will review and mark written responses.";
     panelContent.append(heading,intro);
-    if(!visibleActivities.length){const empty=document.createElement("p");empty.textContent="No complete published "+kind+" activities are available for your selected subjects yet. RSEEN will show an activity only after the administrator has approved the full question set.";panelContent.append(empty);return;}
+    if(!visibleActivities.length){const empty=document.createElement("section");empty.className="admin-record-card";const message=document.createElement("p");message.textContent=kind==="course"?"No monthly course activities have been published for your nine selected subjects yet. Your daily course lesson and learning resources are shown below while RSEEN Administration prepares the monthly course activities.":"No complete published "+kind+" activities are available for your selected subjects yet. RSEEN will show an activity only after the administrator has approved the full question set.";empty.append(message);panelContent.append(empty);return;}
     visibleActivities.forEach(activity=>{
       const card=document.createElement("section");card.className="admin-record-card";
       const h=document.createElement("h4");h.textContent=activity.title;
@@ -3769,8 +3769,10 @@ function addPanelGuidance(panel) {
 
   async function renderStudentLearningCentrePanel() {
     panelContent.innerHTML="";
-    try{await renderStudentDailyCourse();}catch(error){const note=document.createElement("p");note.textContent="Daily course error: "+error.message;panelContent.append(note);}
+    // Render the monthly course activity first because its loader replaces panelContent.
+    // Then append the daily lesson and library so they remain visible together.
     await renderStudentAiContentPanel("learning-centre");
+    try{await renderStudentDailyCourse();}catch(error){const note=document.createElement("p");note.textContent="Daily course error: "+error.message;panelContent.append(note);}
     try{await appendStudentResourceCards("learning");}
     catch(error){const note=document.createElement("p");note.textContent="Learning resources could not be loaded: "+error.message;panelContent.append(note);}
   }
