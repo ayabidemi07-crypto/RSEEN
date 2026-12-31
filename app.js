@@ -5267,6 +5267,33 @@ async function renderStudentNotificationsPanel() {
         copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(student.student_code);copy.textContent="Copied!";setTimeout(()=>copy.textContent="Copy Student Code",1800);}catch(_){window.prompt("Copy your student code:",student.student_code);}});
         actions.append(download,copy);
 
+        // Personal student QR: opens the student portal; authentication remains mandatory.
+        const studentQrSection=document.createElement("section");
+        studentQrSection.className="admin-record-card rseen-student-qr";
+        const studentQrTitle=document.createElement("h3");studentQrTitle.textContent="My Student Dashboard QR Code";
+        const studentQrNote=document.createElement("p");studentQrNote.textContent="Scan this code to open the RSEEN student portal. Sign in securely to access your dashboard.";
+        const studentQrImage=document.createElement("img");
+        const studentQrTarget=new URL("/",window.location.origin);
+        studentQrTarget.searchParams.set("rseen_student",student.student_code||"student");
+        studentQrImage.alt="Personal RSEEN student portal QR code";
+        studentQrImage.width=220;studentQrImage.height=220;
+        studentQrImage.loading="lazy";
+        studentQrImage.style.cssText="display:block;width:220px;height:220px;max-width:100%;margin:12px auto;background:#fff;border:8px solid #fff;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.12)";
+        studentQrImage.src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&format=png&margin=10&data="+encodeURIComponent(studentQrTarget.toString());
+        const studentQrLink=document.createElement("a");studentQrLink.href=studentQrTarget.toString();studentQrLink.target="_blank";studentQrLink.rel="noopener noreferrer";studentQrLink.textContent="Open my student portal link";
+        studentQrLink.style.cssText="display:block;text-align:center;overflow-wrap:anywhere";
+        const studentQrDownload=document.createElement("button");studentQrDownload.type="button";studentQrDownload.className="btn btn-secondary";studentQrDownload.textContent="Download My QR Code";
+        const studentQrStatus=document.createElement("p");studentQrStatus.setAttribute("role","status");studentQrStatus.setAttribute("aria-live","polite");
+        studentQrDownload.disabled=!student.student_code;
+        studentQrDownload.addEventListener("click",async()=>{
+          studentQrDownload.disabled=true;studentQrStatus.textContent="Preparing your QR code…";
+          try{const response=await fetch(studentQrImage.src);if(!response.ok)throw new Error("QR image service unavailable");const blob=await response.blob();const objectUrl=URL.createObjectURL(blob);const link=document.createElement("a");link.href=objectUrl;link.download="RSEEN-"+student.student_code+"-Dashboard-QR.png";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(objectUrl);studentQrStatus.textContent="Your QR code has been downloaded.";}
+          catch(error){studentQrStatus.textContent="Could not download automatically. Open the QR image and save it from your browser.";}
+          finally{studentQrDownload.disabled=false;}
+        });
+        studentQrSection.append(studentQrTitle,studentQrNote,studentQrImage,studentQrLink,studentQrDownload,studentQrStatus);
+
+
         const completeness=document.createElement("div");completeness.className="student-profile-completeness";
         const required=[Boolean(profile.full_name),Boolean(user.email),Boolean(student.student_code),Boolean(student.class_level),Boolean(profile.phone),Boolean(student.school_name),Boolean(student.nationality),Boolean(student.country_of_study),!student.class_level?.startsWith("SSS")||Boolean(student.department)];
         const percent=Math.round(required.filter(Boolean).length/required.length*100);
@@ -5569,6 +5596,12 @@ async function renderStudentNotificationsPanel() {
     document.getElementById('welcome-login-btn')?.addEventListener('click', () => openStudentLogin(false));
     document.getElementById('welcome-register-btn')?.addEventListener('click', () => openStudentLogin(true));
     document.querySelectorAll('[data-open-student]').forEach(button => button.addEventListener('click', () => openStudentLogin(false)));
+    // QR links always open the student portal first. A signed-in student proceeds to
+    // their dashboard; otherwise the normal secure student sign-in screen is shown.
+    try {
+      const qrStudentCode=new URLSearchParams(window.location.search).get("rseen_student");
+      if(qrStudentCode) window.setTimeout(()=>openPortal("student"),0);
+    } catch(error) { console.warn("RSEEN student QR route could not be read:",error); }
     const welcomeYear = document.getElementById('welcome-year');
     if (welcomeYear) welcomeYear.textContent = "2027";
     // Keep the welcome hero on a normal, versioned static image URL.
