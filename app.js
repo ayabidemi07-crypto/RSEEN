@@ -42,7 +42,8 @@
         { id: "rewards", label: "Rewards & Prizes", title: "Rewards & Prizes", content: "Your approved awards, prizes and payout details." },
         { id: "certificates", label: "My Certificates", title: "My Certificates", content: "Your published and verifiable certificates." },
         { id: "achievements", label: "My Achievements", title: "My Achievements", content: "Your academic milestones and badges." },
-        { id: "announcements", label: "Notifications & Announcements", title: "Notifications & Announcements", content: "Important RSEEN notices and messages." },
+        { id: "announcements", label: "Notifications & Announcements", title: "Notifications & Announcements", content: "Important RSEEN notices, media and voice notes." },
+        { id: "celebrations-promotions", label: "Celebrations & Promotions", title: "Celebrations & Promotions", content: "RSEEN celebrations, achievements, campaigns and special promotions." },
         { id: "subscription", label: "Subscription & Payment", title: "Subscription & Payment", content: "Your monthly fee, payment receipts and status." },
         { id: "help", label: "Complaints & Support", title: "Complaints & Support", content: "Send complaints, track tickets and receive administrator replies." },
         { id: "faq", label: "FAQ & Help Centre", title: "FAQ & Help Centre", content: "Read answers to common RSEEN questions." },
@@ -74,7 +75,8 @@
         { id: "subscription", label: "Payments & Subscriptions", title: "Payments & Subscriptions", content: "Review monthly fees, payment evidence and payment decisions." },
         { id: "sessions", label: "Monthly Sessions", title: "Monthly Sessions", content: "Create and manage the monthly academic cycle and deadlines." },
         { id: "external-exam-preparation", label: "External Exam Preparation", title: "External Exam Preparation", content: "Manage preparation resources for WAEC, NECO, JAMB, BECE and other examinations." },
-        { id: "announcements", label: "Announcements", title: "Announcements", content: "Create and distribute important student and staff announcements." },
+        { id: "announcements", label: "Announcements", title: "Announcements", content: "Publish rich announcements with text, photos, videos and voice notes." },
+        { id: "celebrations-promotions", label: "Celebrations & Promotions", title: "Celebrations & Promotions", content: "Publish celebrations, achievements and promotions to student dashboards." },
         { id: "complaints", label: "Complaints & Support", title: "Complaints & Support", content: "Review, prioritise and resolve student support tickets." },
         { id: "faq", label: "FAQ Management", title: "FAQ Management", content: "Publish and maintain the shared RSEEN help centre." },
         { id: "settings", label: "System Settings", title: "System Settings", content: "Manage platform-wide configuration and operational settings." }
@@ -3082,6 +3084,112 @@ async function renderRseenFAQPanel(){
  }
 }
 
+
+  async function renderCommunityPublisher(mode, typeFilter = null) {
+    const isAdmin=mode==="admin";
+    const auth=await supabaseClient.auth.getSession(), user=auth.data?.session?.user;
+    if(!user)return renderAuthPanel(mode);
+    panelContent.innerHTML="";
+    const heading=document.createElement("h3");
+    heading.textContent=isAdmin?(typeFilter==="announcement"?"Announcement Publisher":"Celebrations & Promotions Manager"):(typeFilter==="announcement"?"RSEEN Announcements":"Celebrations & Promotions");
+    panelContent.append(heading);
+    const intro=document.createElement("p");
+    intro.textContent=isAdmin?"Create posts with text, photos, videos, audio or recorded voice notes. Publish now, save drafts or schedule for later.":"Read official RSEEN announcements, celebrations and promotions, including photos, videos and voice notes.";
+    panelContent.append(intro);
+    const attachMedia=(card,item)=>{
+      if(!item.media_url)return;
+      const t=item.media_type||"";let el;
+      if(t.startsWith("image/")){el=document.createElement("img");el.src=item.media_url;el.alt=item.media_name||item.title;el.loading="lazy";el.style.cssText="width:100%;max-height:420px;object-fit:contain;border-radius:12px;margin-top:10px";}
+      else if(t.startsWith("video/")){el=document.createElement("video");el.src=item.media_url;el.controls=true;el.playsInline=true;el.style.cssText="width:100%;max-height:420px;border-radius:12px;margin-top:10px";}
+      else if(t.startsWith("audio/")){el=document.createElement("audio");el.src=item.media_url;el.controls=true;el.style.cssText="width:100%;margin-top:10px";}
+      else {el=document.createElement("a");el.href=item.media_url;el.target="_blank";el.rel="noopener noreferrer";el.textContent="Open attachment";}
+      card.append(el);
+    };
+    if(isAdmin){
+      const box=document.createElement("section");box.className="admin-record-card";
+      const form=document.createElement("form");form.className="auth-form";
+      const makeField=(label,control)=>{const w=document.createElement("div");w.className="form-field";const l=document.createElement("label");l.textContent=label;w.append(l,control);return w;};
+      const title=document.createElement("input");title.required=true;title.maxLength=180;title.placeholder="Post title";
+      const kind=document.createElement("select");[["announcement","Announcement"],["celebration","Celebration"],["promotion","Promotion"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;kind.append(o);});kind.value=typeFilter||"announcement";if(typeFilter==="announcement")kind.disabled=true;
+      const audience=document.createElement("select");[["all","All dashboards"],["students","Students only"],["admins","Admins only"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;audience.append(o);});
+      const body=document.createElement("textarea");body.rows=6;body.maxLength=12000;body.placeholder="Write the message or description. Emojis and paragraphs are supported.";
+      const file=document.createElement("input");file.type="file";file.accept="image/*,video/mp4,video/webm,audio/*";
+      const schedule=document.createElement("input");schedule.type="datetime-local";
+      const hint=document.createElement("small");hint.textContent="Optional media: image, MP4/WebM video, audio file or voice note (max 100 MB).";
+      const rec=document.createElement("button");rec.type="button";rec.className="btn btn-secondary";rec.textContent="🎙 Record voice note";
+      const publish=document.createElement("button");publish.type="submit";publish.className="btn btn-primary";publish.textContent="Publish now";
+      const draft=document.createElement("button");draft.type="button";draft.className="btn btn-secondary";draft.textContent="Save draft";
+      const clear=document.createElement("button");clear.type="button";clear.className="btn btn-secondary";clear.textContent="Clear form";
+      const status=document.createElement("p");status.setAttribute("role","status");
+      form.append(makeField("Title",title),makeField("Post type",kind),makeField("Audience",audience),makeField("Message",body),makeField("Attach photo, video or audio",file),hint,rec,makeField("Schedule (optional)",schedule),publish,draft,clear,status);box.append(form);panelContent.append(box);
+      let editId=null,keepMedia=null,voiceBlob=null,recorder=null,stream=null,chunks=[];
+      const reset=()=>{form.reset();kind.value=typeFilter||"announcement";if(typeFilter==="announcement")kind.disabled=true;editId=null;keepMedia=null;voiceBlob=null;file.value="";schedule.value="";hint.textContent="Optional media: image, MP4/WebM video, audio file or voice note (max 100 MB).";publish.textContent="Publish now";};
+      clear.onclick=()=>{reset();status.textContent="Form cleared.";};
+      rec.onclick=async()=>{
+        if(recorder?.state==="recording"){recorder.stop();rec.textContent="🎙 Record voice note";return;}
+        try{
+          if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined")throw Error("Voice recording is not supported here. Upload an audio file instead.");
+          stream=await navigator.mediaDevices.getUserMedia({audio:true});const mime=["audio/webm;codecs=opus","audio/webm","audio/ogg"].find(x=>MediaRecorder.isTypeSupported?.(x));
+          recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);chunks=[];
+          recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};
+          recorder.onstop=()=>{voiceBlob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});file.value="";hint.textContent="Voice note recorded ("+Math.ceil(voiceBlob.size/1024)+" KB); it will upload when saved.";stream?.getTracks().forEach(t=>t.stop());stream=null;};
+          recorder.start();rec.textContent="■ Stop recording";status.textContent="Recording… press Stop when finished.";
+        }catch(e){status.textContent=e.message;status.style.color="#b42318";}
+      };
+      async function save(publishNow){
+        publish.disabled=true;draft.disabled=true;status.style.color="";status.textContent="Saving…";
+        try{
+          let media_url=keepMedia?.media_url||null,media_type=keepMedia?.media_type||null,media_name=keepMedia?.media_name||null;
+          const upload=voiceBlob?new File([voiceBlob],"voice-note-"+Date.now()+".webm",{type:voiceBlob.type}):(file.files?.[0]||null);
+          if(upload){
+            if(upload.size>100*1024*1024)throw Error("Attachment exceeds 100 MB.");
+            if(!/^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm)|audio\/(mpeg|mp4|ogg|webm|wav))$/i.test(upload.type))throw Error("Unsupported media type. Use an image, MP4/WebM video or supported audio.");
+            const safe=upload.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100),path=user.id+"/"+Date.now()+"-"+safe;
+            const up=await supabaseClient.storage.from("rseen-community-media").upload(path,upload,{contentType:upload.type,upsert:false});if(up.error)throw up.error;
+            media_url=supabaseClient.storage.from("rseen-community-media").getPublicUrl(path).data.publicUrl;media_type=upload.type;media_name=upload.name;
+          }
+          const scheduled_at=schedule.value?new Date(schedule.value).toISOString():null;
+          const row={content_type:kind.value,title:title.value.trim(),body:body.value.trim(),audience:audience.value,media_url,media_type,media_name,scheduled_at,is_published:!!publishNow,published_at:publishNow?new Date().toISOString():null,updated_at:new Date().toISOString()};
+          if(!row.title)throw Error("Enter a title.");
+          let result;
+          if(editId)result=await supabaseClient.from("rseen_community_posts").update(row).eq("id",editId).select("id").single();
+          else result=await supabaseClient.from("rseen_community_posts").insert({...row,created_by:user.id}).select("id").single();
+          if(result.error)throw result.error;
+          status.style.color="#137547";status.textContent=publishNow?(scheduled_at&&new Date(scheduled_at)>new Date()?"Post scheduled.":"Post published."):"Draft saved.";
+          reset();await load();
+        }catch(e){status.style.color="#b42318";status.textContent="Save failed: "+(e.message||"Unknown error");}
+        finally{publish.disabled=false;draft.disabled=false;}
+      }
+      form.onsubmit=e=>{e.preventDefault();save(true);};draft.onclick=()=>save(false);
+      const list=document.createElement("div");list.style.marginTop="16px";panelContent.append(list);
+      async function load(){
+        list.textContent="Loading posts…";let q=supabaseClient.from("rseen_community_posts").select("*").order("created_at",{ascending:false}).limit(100);if(typeFilter)q=q.eq("content_type",typeFilter);
+        const r=await q;list.innerHTML="";if(r.error){list.textContent="Could not load posts: "+r.error.message;return;}if(!r.data?.length){list.textContent="No posts yet.";return;}
+        r.data.forEach(item=>{
+          const card=document.createElement("article");card.className="admin-record-card";const h=document.createElement("h4");h.textContent=item.title;const p=document.createElement("p");p.textContent=item.body||"";const meta=document.createElement("small");meta.textContent=item.content_type+" · "+item.audience+" · "+(item.is_published?"Published":"Draft")+(item.scheduled_at?" · Scheduled "+new Date(item.scheduled_at).toLocaleString():"");card.append(h,p,meta);attachMedia(card,item);
+          const edit=document.createElement("button");edit.type="button";edit.className="btn btn-secondary";edit.textContent="Edit";edit.onclick=()=>{editId=item.id;title.value=item.title;kind.value=item.content_type;audience.value=item.audience;body.value=item.body||"";schedule.value=item.scheduled_at?new Date(item.scheduled_at).toISOString().slice(0,16):"";keepMedia=item.media_url?{media_url:item.media_url,media_type:item.media_type,media_name:item.media_name}:null;hint.textContent=keepMedia?"Existing attachment retained unless replaced.":"No attachment.";publish.textContent=item.is_published?"Update post":"Publish now";box.scrollIntoView({behavior:"smooth",block:"start"});};
+          const del=document.createElement("button");del.type="button";del.className="btn btn-secondary";del.textContent="Delete";del.onclick=async()=>{if(!confirm("Delete this post?"))return;const d=await supabaseClient.from("rseen_community_posts").delete().eq("id",item.id);if(d.error)meta.textContent="Delete failed: "+d.error.message;else card.remove();};
+          card.append(edit,del);list.append(card);
+        });
+      }
+      await load();
+    }else{
+      const list=document.createElement("div");panelContent.append(list);list.textContent="Loading posts…";
+      let q=supabaseClient.from("rseen_community_posts").select("id,content_type,title,body,audience,media_url,media_type,media_name,scheduled_at,published_at,created_at").eq("is_published",true).or("audience.eq.all,audience.eq.students").order("published_at",{ascending:false}).limit(100);
+      if(typeFilter)q=q.eq("content_type",typeFilter);
+      const [posts,legacy]=await Promise.all([q,typeFilter==="announcement"?supabaseClient.from("notifications").select("id,recipient_id,title,message,category,is_read,created_at").or("recipient_id.is.null,recipient_id.eq."+user.id).order("created_at",{ascending:false}).limit(100):Promise.resolve({data:[],error:null})]);
+      list.innerHTML="";if(posts.error){list.textContent="Could not load posts: "+posts.error.message;return;}
+      const items=posts.data||[];(legacy.data||[]).forEach(n=>items.push({id:"legacy-"+n.id,content_type:"announcement",title:n.title,body:n.message,created_at:n.created_at,legacy:n}));
+      items.sort((a,b)=>new Date(b.published_at||b.created_at)-new Date(a.published_at||a.created_at));
+      if(!items.length){list.textContent="No published posts yet.";return;}
+      items.forEach(item=>{
+        const card=document.createElement("article");card.className="admin-record-card";const h=document.createElement("h4");h.textContent=item.title;const p=document.createElement("p");p.textContent=item.body||"";const meta=document.createElement("small");meta.textContent=(item.content_type||"announcement")+" · "+new Date(item.published_at||item.created_at).toLocaleString();card.append(h,p,meta);attachMedia(card,item);
+        if(item.legacy&&!item.legacy.is_read&&item.legacy.recipient_id){const mark=document.createElement("button");mark.type="button";mark.className="btn btn-secondary";mark.textContent="Mark as read";mark.onclick=async()=>{const x=await supabaseClient.from("notifications").update({is_read:true}).eq("id",item.legacy.id).eq("recipient_id",user.id);if(x.error)meta.textContent="Could not mark read: "+x.error.message;else{meta.textContent+=" · Read";mark.remove();}};card.append(mark);}
+        list.append(card);
+      });
+    }
+  }
+
 async function renderStudentNotificationsPanel() {
     if(await getPlatformSetting("announcements_enabled",true)===false)return renderMessage("RSEEN announcements are temporarily paused.");
     const auth=await supabaseClient.auth.getSession(),user=auth.data.session?.user;
@@ -3245,6 +3353,10 @@ async function renderStudentNotificationsPanel() {
       } else if (panel.id === "overview") {
         const data = result.data || {};
         renderDashboardOverview("admin", data);
+      } else if (panel.id === "announcements") {
+        await renderCommunityPublisher("admin", "announcement");
+      } else if (panel.id === "celebrations-promotions") {
+        await renderCommunityPublisher("admin", null);
       } else if (panel.id === "subscription") {
         await renderAdminPaymentPanel();
       } else if (panel.id === "results") {
@@ -3321,7 +3433,8 @@ async function renderStudentNotificationsPanel() {
       else if (panel.id === "help") await renderStudentSupportPanel();
       else if (panel.id === "faq") await renderRseenFAQPanel();
       else if (panel.id === "faq") await renderRseenFaqPanel(false);
-      else if (panel.id === "announcements") await renderStudentNotificationsPanel();
+      else if (panel.id === "announcements") await renderCommunityPublisher("student", "announcement");
+      else if (panel.id === "celebrations-promotions") await renderCommunityPublisher("student", null);
       else if (panel.id === "rewards") await renderStudentRewardsPanel();
       else if (panel.id === "achievements") await renderStudentAchievementsPanel();
       else if (panel.id === "monthly-progress") await renderStudentMonthlyProgressPanel();
