@@ -1596,10 +1596,10 @@ profile:["Your student identity","Keep your name and school details accurate. Yo
 assignments:["Practice and demonstrate understanding","Read instructions and deadlines before submitting. Save your work and confirm its submission status."],
 tests:["Check what you have learned","Attempt tests in a quiet place with a stable connection. Use released feedback to improve."],
 examinations:["Your formal monthly assessment","Read the instructions and time limit before starting. Submit your own work and avoid refreshing during an exam."],
-"monthly-progress":["Your monthly activity tracker","Track your 8 tests, 8 examinations and 8 course activities before the 20th."],
+"monthly-progress":["Your monthly activity tracker","Track your 8 tests, 8 examinations and 8 course activities from the 1st through the 20th. A new monthly session begins on the 1st of the next month."],
 achievements:["Your academic milestones","Review achievements earned through finalized results and awards published by RSEEN."],
 results:["Understand your academic performance","View your official category marks, weighted overall percentage and achievement level. Results are read-only; use Result Appeals & Academic Review if you believe a correction is needed."],
-"monthly-marking":["Understand the monthly marking system","Eight selected subjects produce 24 monthly activities: 8 tests, 8 examinations and 8 course activities. Each test has 12 minutes and each examination has 30 minutes. Complete all activities between the 1st and 20th; your final score uses the approved 25/70/5 weights."],
+"monthly-marking":["Understand the monthly marking system","Eight selected subjects produce 24 monthly activities: 8 tests, 8 examinations and 8 course activities. Each test has 12 minutes and each examination has 30 minutes. Complete all activities from the 1st through the 20th. The new monthly session starts on the 1st of the next month; your final score uses the approved 25/70/5 weights."],
 rewards:["Celebrate your academic progress","Check your award status and eligibility. Share bank details only through the secure platform when requested."],
 scholarships:["Explore scholarship opportunities","Read eligibility rules and deadlines before applying. Submit accurate information and keep your application reference."],
 certificates:["Your verified achievements","Check your name, class and session. Use the certificate verification details when sharing an issued certificate."],
@@ -1618,12 +1618,12 @@ assignments:["Manage assignments and assessments","Set instructions, marks, sche
 "edit-leader":["Keep the leadership directory accurate","Update appointments, photographs, biographies and videos. Unpublish a profile before removing it when a leader leaves office."],
 courses:["Organise learning materials","Use clear titles, objectives and class/subject tags. Check links and files before publishing."],
 results:["Review results before release","Check missing submissions, marking consistency and the approved 15/20/60/5 weighting. Verify scores before publishing rankings."],
-"assessment-rules":["Protect the approved marking framework","Keep the 15/20/60/5 weighting, eight subjects and 1st–20th monthly period consistent across student activities and result calculations."],
+"assessment-rules":["Protect the approved marking framework","Keep the approved Tests 25%, Examinations 70%, Courses 5% weighting, eight subjects and 1st–20th monthly assessment period consistent across student activities and result calculations."],
 rewards:["Manage awards and payouts transparently","Confirm eligibility and payout details securely. Record each approval and payment outcome."],
 scholarships:["Oversee scholarship applications","Publish transparent criteria and deadlines. Review applications consistently and document decisions."],
 certificates:["Issue trustworthy certificates","Verify student identity, approved results and eligibility before issuing a unique certificate."],
 subscription:["Review monthly payments","Match proof and reference details before confirming or rejecting a payment. Do not rely on screenshots alone."],
-sessions:["Control the monthly academic cycle","Set the 1st–20th dates and ₦500 fee. Activate only after subjects and activities are ready."],
+sessions:["Control the monthly academic cycle","Set each monthly session to start on the 1st and end on the 20th, with the ₦500 fee where applicable. The next session restarts on the 1st of the following month. Activate only after subjects and activities are ready."],
 "external-exam-preparation":["Manage external exam preparation","Organise lawful resources by exam, class, subject and topic. Check quality and permissions before publishing."],
 announcements:["Communicate clearly with students","Use a specific title, audience and deadline. Preview messages before sending."],
 complaints:["Resolve student support cases","Prioritise urgent access, payment and exam issues. Keep responses respectful and documented."],
@@ -1976,7 +1976,7 @@ function addPanelGuidance(panel) {
       });
       const planNote = document.createElement("p");
       planNote.className = "overview-guide-note";
-      planNote.textContent = "The monthly assessment period runs from the 1st to the 20th. Your dashboard only shows tasks actually published for your account; unpublished activities are not counted as available work.";
+      planNote.textContent = "The monthly assessment period runs from the 1st through the 20th (20 days). Results are prepared and published after the deadline, and the next monthly session begins on the 1st of the following month. Your dashboard only shows tasks actually published for your account; unpublished activities are not counted as available work.";
       const planActions = document.createElement("div");
       planActions.className = "overview-plan-actions";
       [["tests","Open tests"],["examinations","Open examinations"]].forEach(([id,label]) => {
