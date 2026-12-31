@@ -500,7 +500,7 @@
     try {
       const [studentRes, sessionRes] = await Promise.all([
         supabaseClient.from("student_profiles").select("class_level,department").eq("user_id",user.id).maybeSingle(),
-        supabaseClient.from("monthly_sessions").select("id,title,monthly_fee_ngn,starts_on,ends_on").lte("starts_on",new Date().toISOString().slice(0,10)).gte("ends_on",new Date().toISOString().slice(0,10)).order("starts_on",{ascending:false}).limit(1).maybeSingle()
+        supabaseClient.from("monthly_sessions").select("id,title,monthly_fee_ngn,starts_on,ends_on").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle()
       ]);
       if (studentRes.error) throw studentRes.error;
       if (sessionRes.error) throw sessionRes.error;
@@ -515,13 +515,14 @@
       if (offers.error) throw offers.error;
       if (saved.error) throw saved.error;
       if (paid.error) throw paid.error;
-      const available = (offers.data || []).filter(x => !x.department ? !student.class_level.startsWith("SSS") : x.department === student.department);
+      const available = (offers.data || []).filter(x => student.class_level.startsWith("SSS") ? x.department === student.department : !x.department).sort((a,b)=>(a.subjects?.name||"").localeCompare(b.subjects?.name||""));
       const selected = new Set((saved.data || []).map(x => x.subject_offering_id));
       panelContent.innerHTML = "";
       const h = document.createElement("h3"); h.textContent = active.title + " — " + student.class_level;
-      const p = document.createElement("p"); p.textContent = "Monthly fee: ₦" + Number(active.monthly_fee_ngn).toLocaleString("en-NG") + ". Confirmed payment is required."; 
+      const p = document.createElement("p"); p.textContent = "Monthly fee: ₦" + Number(active.monthly_fee_ngn).toLocaleString("en-NG") + ". Choose exactly 8 subjects for your class" + (student.class_level.startsWith("SSS") ? " and " + (student.department || "your department") : "") + ". Once saved, your 32 monthly activities will be prepared."; 
       const form = document.createElement("form"); form.className = "auth-form";
       const count = document.createElement("p");
+      count.className = "subject-selection-count";
       const status = document.createElement("p"); status.setAttribute("role","status");
       const list = document.createElement("div"); list.style.display = "grid"; list.style.gap = "10px";
       available.forEach(item => {
@@ -533,12 +534,21 @@
       });
       const button = document.createElement("button"); button.type = "submit"; button.className = "btn btn-primary"; button.textContent = "Save exactly 8 subjects";
       const selectionLocked=selected.size===8;
-      const refreshCount = () => { const n = form.querySelectorAll("input[name=subject]:checked").length; count.textContent = n + " of 8 subjects selected."; form.querySelectorAll("input[name=subject]").forEach(x => { x.disabled = selectionLocked || (n >= 8 && !x.checked); }); };
+      const refreshCount = () => { const n = form.querySelectorAll("input[name=subject]:checked").length; count.textContent = n + " of 8 subjects selected" + (n===8 ? " · Ready to save" : " · " + (8-n) + " more needed"); form.querySelectorAll("input[name=subject]").forEach(x => { x.disabled = selectionLocked || (n >= 8 && !x.checked); }); button.disabled = selectionLocked || n!==8 || !paid.data?.length || available.length<8; };
       if(selectionLocked){button.disabled=true;status.textContent="Your eight subjects are saved and locked for this monthly session. They remain unchanged until the session end date.";}
       list.addEventListener("change",refreshCount);
       form.append(count,list,button,status); panelContent.append(h,p,form); refreshCount();
       if (!paid.data || !paid.data.length) { status.textContent = "Your monthly payment must be confirmed by an administrator before saving subjects."; button.disabled = true; }
-      if (!available.length) { status.textContent = "No subjects have been configured for your class in this session."; button.disabled = true; }
+      if (selectionLocked) {
+        const shortcuts=document.createElement("section");shortcuts.className="admin-record-card";
+        const shortcutsTitle=document.createElement("h3");shortcutsTitle.textContent="Your monthly activities";
+        const shortcutsText=document.createElement("p");shortcutsText.textContent="Your eight subjects are already saved. Open your 8 assignments, 8 tests, 8 examinations and 8 course activities below.";
+        shortcuts.append(shortcutsTitle,shortcutsText);
+        [["Assignments","assignments"],["Tests","tests"],["Examinations","examinations"],["Courses & Lessons","learning-centre"]].forEach(([label,panelId])=>{const action=document.createElement("button");action.type="button";action.textContent="Open "+label;action.addEventListener("click",()=>panelId==="learning-centre"?renderStudentLearningCentrePanel():renderStudentAiContentPanel(panelId));shortcuts.append(action);});
+        panelContent.append(shortcuts);
+      }
+      if (student.class_level.startsWith("SSS") && !student.department) { status.textContent = "Your profile is missing your SSS department. Update your profile to Science, Arts or Commercial before selecting subjects."; button.disabled = true; }
+      else if (available.length < 8) { status.textContent = "Only " + available.length + " approved subjects are configured for your class and department. RSEEN Administration must add at least eight before you can continue."; button.disabled = true; }
       form.onsubmit = async event => {
         event.preventDefault();
         if(selectionLocked){status.textContent="Your subject selection is locked until this monthly session ends.";return;}
@@ -558,7 +568,7 @@
           panelContent.innerHTML = "";
           const successCard = document.createElement("section"); successCard.className = "admin-record-card";
           const successTitle = document.createElement("h3"); successTitle.textContent = "Your 8 subjects are saved successfully";
-          const successText = document.createElement("p"); successText.textContent = "Your monthly learning activities are now linked to these subjects. Open any section below to see the work published for you.";
+          const successText = document.createElement("p"); successText.textContent = "Your eight subjects are saved. RSEEN has linked your monthly assignments, tests and examinations to them and prepared one course activity for each subject — 32 activities in total.";
           successCard.append(successTitle,successText);
           const activityActions = document.createElement("div"); activityActions.className = "overview-plan-actions";
           [["Assignments","assignments"],["Tests","tests"],["Examinations","examinations"],["Courses & Lessons","learning-centre"]].forEach(([label,panelId])=>{
@@ -566,7 +576,7 @@
             action.addEventListener("click",()=>panelId==="learning-centre"?renderStudentLearningCentrePanel():renderStudentAiContentPanel(panelId));
             activityActions.append(action);
           });
-          const note=document.createElement("p");note.textContent="Each of the four sections will show activities for your eight selected subjects as soon as the administrator has published the required content.";
+          const note=document.createElement("p");note.textContent="You can now begin your monthly work. Assignments, tests and examinations require the approved question sets; your eight course activities are prepared automatically.";
           successCard.append(activityActions,note);panelContent.append(successCard);
         } catch (err) { status.textContent = err.message || "Unable to save subjects."; button.disabled = false; }
       };
@@ -580,7 +590,7 @@
     try {
       const today=new Date().toISOString().slice(0,10);
       const sessionResult = await supabaseClient.from("monthly_sessions")
-        .select("id,title,starts_on,ends_on").lte("starts_on",today).gte("ends_on",today)
+        .select("id,title,starts_on,ends_on").eq("status","active")
         .order("starts_on",{ascending:false}).limit(1).maybeSingle();
       if (sessionResult.error) throw sessionResult.error;
       if (!sessionResult.data) {
@@ -3117,9 +3127,9 @@ function addPanelGuidance(panel) {
     intro.textContent="Every student selects exactly 8 approved subjects. The final monthly grade is calculated from examinations, tests and assignments. Courses contribute to the final score alongside assignments, tests and examinations.";
     const weights=document.createElement("div");weights.className="monthly-marking-grid";
     [
-      ["Assignments","5 assignments · 2 theory questions each","15%"],
-      ["Tests","8 tests · 20 questions each · 9 minutes each","20%"],
-      ["Examinations","8 examinations · 40 questions each · 27 minutes each","60%"],
+      ["Assignments","8 assignments · 2 theory questions each","15%"],
+      ["Tests","8 tests · 20 questions each · 12 minutes each","20%"],
+      ["Examinations","8 examinations · 40 questions each · 30 minutes each","60%"],
       ["Courses","8 learning activities","5%"]
     ].forEach(([name,count,weight])=>{
       const card=document.createElement("article");card.className="overview-stat-card";
