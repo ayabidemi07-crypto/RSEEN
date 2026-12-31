@@ -3096,7 +3096,7 @@ function addPanelGuidance(panel) {
   async function renderStudentResultsPanel() {
     panelContent.innerHTML="<p>Loading your approved monthly results…</p>";
     const auth=await supabaseClient.auth.getSession();const user=auth.data.session?.user;if(!user){renderMessage("Please sign in to view your results.");return;}
-    const result=await supabaseClient.from("student_results").select("assignment_percent,test_percent,examination_percent,course_percent,overall_percent,position,level_position,rating_band,finalized,monthly_sessions(title)").eq("student_id",user.id).eq("finalized",true).order("finalized_at",{ascending:false}).limit(12);
+    const result=await supabaseClient.from("student_results").select("assignment_percent,test_percent,examination_percent,course_percent,overall_percent,position,level_position,rating_band,finalized,monthly_sessions(title)").eq("student_id",user.id).eq("finalized",true).order("finalized_at",{ascending:false}).limit(100);
     if(result.error){renderMessage("Your results could not be loaded: "+result.error.message);return;}
     panelContent.innerHTML="";
     if(!result.data?.length){const empty=document.createElement("p");empty.textContent="Your approved monthly results will appear here after the administrator publishes them.";panelContent.append(empty);return;}
@@ -3123,17 +3123,17 @@ function addPanelGuidance(panel) {
         const small=document.createElement("small");small.textContent=label;rank.append(strong,small);ranks.append(rank);
       });
       const categories=document.createElement("div");categories.className="student-result-categories";
-      [["Assignments",row.assignment_percent,10],["Tests",row.test_percent,30],["Examinations",row.examination_percent,60],["Courses",row.course_percent,null]].forEach(([label,value,weight])=>{
+      [["Assignments",row.assignment_percent,15],["Tests",row.test_percent,20],["Examinations",row.examination_percent,60],["Courses",row.course_percent,5]].forEach(([label,value,weight])=>{
         const line=document.createElement("div");line.className="student-result-category";
         const top=document.createElement("div");top.className="student-result-category-top";
-        const name=document.createElement("strong");name.textContent=label+(weight===null?" · learning progress (not graded)":" · "+weight+"% weight");
+        const name=document.createElement("strong");name.textContent=label+(" · "+weight+"% weight");
         const percent=document.createElement("span");percent.textContent=Number(value||0).toFixed(1)+"%";
         top.append(name,percent);
         const track=document.createElement("div");track.className="student-result-track";
         const fill=document.createElement("span");fill.style.width=Math.max(0,Math.min(100,Number(value)||0))+"%";track.append(fill);
         line.append(top,track);categories.append(line);
       });
-      const footer=document.createElement("p");footer.className="student-result-footnote";footer.textContent="Published monthly result · Final score = Assignments 10% + Tests 30% + Examinations 60%. Courses are excluded.";
+      const footer=document.createElement("p");footer.className="student-result-footnote";footer.textContent="Published monthly result · Final score = Assignments 15% + Tests 20% + Examinations 60% + Courses 5%.";
       card.append(head,award,ranks,categories,footer);panelContent.append(card);
     });
   }
