@@ -1256,32 +1256,66 @@
     };
     const text=(value,x,y,size,color="#80572d",weight="600",align="left",font="Georgia, serif")=>{ctx.fillStyle=color;ctx.font=weight+" "+size+"px "+font;ctx.textAlign=align;ctx.textBaseline="alphabetic";ctx.fillText(String(value??""),x,y);};
     const imageFromUrl=async(url)=>{if(!url)return null;try{const controller=new AbortController();const timer=window.setTimeout(()=>controller.abort(),4500);try{const response=await fetch(url,{mode:"cors",cache:"no-store",signal:controller.signal});if(!response.ok)return null;const blob=await response.blob();if(typeof createImageBitmap==="function")return await createImageBitmap(blob);return await new Promise(resolve=>{const image=new Image();const objectUrl=URL.createObjectURL(blob);image.onload=()=>{URL.revokeObjectURL(objectUrl);resolve(image);};image.onerror=()=>{URL.revokeObjectURL(objectUrl);resolve(null);};image.src=objectUrl;});}finally{window.clearTimeout(timer);}}catch(_){return null;}};
-    const qrUrl="https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=4&data="+encodeURIComponent(location.origin+"/verify.html?type="+(isId?"id":"certificate")+"&code="+(data.verification_code||""));
+    const qrTarget=isId?(location.origin+"/?rseen_student="+encodeURIComponent(data.student_code||"")):(location.origin+"/verify.html?type=certificate&code="+encodeURIComponent(data.verification_code||""));
+    const qrUrl="https://api.qrserver.com/v1/create-qr-code/?size="+(isId?"260x260":"180x180")+"&margin=4&data="+encodeURIComponent(qrTarget);
     const qr=await imageFromUrl(qrUrl);
     const avatar=await imageFromUrl(data.avatar_url);
     if(isId){
-      const grad=ctx.createLinearGradient(0,0,W,H);grad.addColorStop(0,"#f8fcf9");grad.addColorStop(1,"#eaf3ed");ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
-      rounded(20,20,W-40,H-40,34,"#ffffff","#c99a32");
-      ctx.fillStyle="#103c2b";ctx.fillRect(25,25,W-50,150);
-      ctx.fillStyle="#d6ae50";ctx.fillRect(25,170,W-50,9);
-      text("RSEEN",65,105,62,"#ffffff","900","left","Arial, sans-serif");
-      text("RULCONDER STUDENT EDUCATIONAL EXAMINATION NATION",65,145,20,"#e8f3eb","700","left","Arial, sans-serif");
-      text("OFFICIAL STUDENT IDENTIFICATION",W-65,100,22,"#f3d47b","800","right","Arial, sans-serif");
-      rounded(70,220,250,330,16,"#f0f4f1","#d6e1d9");
-      if(avatar){ctx.save();ctx.beginPath();ctx.roundRect(75,225,240,320,12);ctx.clip();ctx.drawImage(avatar,75,225,240,320);ctx.restore();}
-      else{text((data.full_name||"S").trim().charAt(0).toUpperCase(),195,410,120,"#236045","800","center","Arial, sans-serif");}
-      text(data.full_name||"RSEEN STUDENT",365,265,38,"#153d2d","800","left","Arial, sans-serif");
-      const lines=[["STUDENT CODE",data.student_code],["CLASS",data.class_level],["DEPARTMENT",data.department||"Not applicable"],["SCHOOL",data.school_name||"Not provided"],["ADMISSION YEAR",data.admission_year||"Not recorded"]];
-      lines.forEach((row,i)=>{const y=325+i*55;text(row[0],365,y,17,"#718176","700","left","Arial, sans-serif");text(row[1]||"—",570,y,23,"#1d3b2c","700","left","Arial, sans-serif");});
-      rounded(365,615,500,80,14,"#f5faf6","#dce9df");
-      text("MONTHLY PERFORMANCE",390,645,16,"#567261","800","left","Arial, sans-serif");
-      text(data.result_finalized?Number(data.score_percent).toFixed(2)+"%":"PENDING",390,681,31,"#125a39","900","left","Arial, sans-serif");
-      text("GRADE  "+(data.rating_band||"Pending"),620,681,22,"#a47418","800","left","Arial, sans-serif");
-      if(data.position)text("POSITION  "+data.position,840,681,16,"#345d47","700","right","Arial, sans-serif");
-      if(qr)ctx.drawImage(qr,1080,615,64,64);
-      text("VERIFY",1112,692,9,"#557361","700","center","Arial, sans-serif");
-      ctx.fillStyle="#103c2b";ctx.fillRect(25,H-80,W-50,35);
-      text("LEARN  •  PREPARE  •  EXCEL",W/2,H-55,18,"#f1d27c","800","center","Arial, sans-serif");
+      const band=String(data.rating_band||"").toLowerCase();
+      let category="Bronze",accent="#a85b2b",accent2="#f1c18a",dark="#65351e",seal="#b96a35",ribbon="#8b3d22";
+      if(band.includes("pro gold")||band.includes("super gold")){category="Pro Gold";accent="#c69a24";accent2="#ffe58a";dark="#073e2a";seal="#e0bd43";ribbon="#075b39";}
+      else if(band.includes("mini gold")||band==="gold"||band.includes(" gold")){category="Gold";accent="#c18b12";accent2="#ffe17a";dark="#765000";seal="#e4b72a";ribbon="#9b6a08";}
+      else if(band.includes("mini silver")||band.includes("super silver")||band.includes("silver")){category="Silver";accent="#8b949e";accent2="#e5e9ed";dark="#39434d";seal="#c3cbd2";ribbon="#56616b";}
+      else if(band.includes("bronze")){category="Bronze";}
+      const isPro=category==="Pro Gold";
+      const bg=ctx.createLinearGradient(0,0,W,H);
+      if(isPro){bg.addColorStop(0,"#063d2a");bg.addColorStop(.55,"#075b39");bg.addColorStop(1,"#022d20");}
+      else{bg.addColorStop(0,"#fffdf5");bg.addColorStop(.55,category==="Silver"?"#f2f4f6":"#fff6e4");bg.addColorStop(1,category==="Silver"?"#e2e6ea":"#f5e5c8");}
+      ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+      rounded(18,18,W-36,H-36,42,isPro?"#06432e":"#fffaf0",accent);
+      rounded(34,34,W-68,H-68,34,null,accent2);
+      // Ornate metallic frame and corner flourishes.
+      ctx.strokeStyle=accent2;ctx.lineWidth=5;
+      for(const [x,y,sx,sy] of [[55,55,1,1],[W-55,55,-1,1],[55,H-55,1,-1],[W-55,H-55,-1,-1]]){
+        ctx.save();ctx.translate(x,y);ctx.scale(sx,sy);ctx.beginPath();ctx.moveTo(0,105);ctx.bezierCurveTo(8,20,70,0,135,18);ctx.bezierCurveTo(90,58,55,88,0,105);ctx.stroke();
+        for(let n=0;n<3;n++){ctx.beginPath();ctx.ellipse(45+n*24,70-n*22,30,11,-.55,0,Math.PI*2);ctx.stroke();}ctx.restore();
+      }
+      const logo=await imageFromUrl("/assets/file_000000009e009210a5c4a2741a91a7b1.png");
+      if(logo){ctx.drawImage(logo,72,65,175,175);}
+      else{text("RSEEN",160,155,56,isPro?"#ffe17a":"#075b39","900","center","Arial, sans-serif");}
+      text("RSEEN",310,112,82,isPro?"#ffe17a":"#075b39","900","left","Arial, sans-serif");
+      text("RULCONDER STUDENT EDUCATIONAL",315,158,27,isPro?"#ffffff":"#171717","800","left","Arial, sans-serif");
+      text("EXAMINATION NATION",315,194,27,isPro?"#ffffff":"#171717","800","left","Arial, sans-serif");
+      text("Learn  •  Excel  •  Achieve",315,232,25,isPro?"#f5d879":"#075b39","italic 700","left");
+      rounded(300,252,780,70,24,"#075b39",accent2);
+      text("STUDENT ID CARD",690,300,42,"#ffffff","900","center","Arial, sans-serif");
+      // Category medallion.
+      ctx.save();ctx.translate(1370,190);ctx.fillStyle=dark;ctx.strokeStyle=accent2;ctx.lineWidth=10;ctx.beginPath();ctx.arc(0,0,112,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.strokeStyle=accent;ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,91,0,Math.PI*2);ctx.stroke();
+      text("★",0,-46,35,accent2,"900","center","Arial, sans-serif");
+      text(category.toUpperCase(),0,10,category==="PRO GOLD"?27:32,accent2,"900","center","Arial, sans-serif");
+      text("CATEGORY",0,48,20,isPro?"#ffffff":"#fffaf0","800","center","Arial, sans-serif");
+      text("★  ★  ★",0,80,22,accent2,"800","center","Arial, sans-serif");ctx.restore();
+      // Student photograph.
+      rounded(72,365,390,500,24,isPro?"#f7f0dc":"#ffffff",accent);
+      if(avatar){ctx.save();ctx.beginPath();ctx.roundRect(84,377,366,476,18);ctx.clip();ctx.drawImage(avatar,84,377,366,476);ctx.restore();}
+      else{text(String(data.full_name||"S").trim().charAt(0).toUpperCase(),267,650,150,isPro?"#075b39":"#236045","900","center","Arial, sans-serif");}
+      // Student details.
+      const ink=isPro?"#ffffff":"#171717",muted=isPro?"#d4e8dc":"#5b625e";
+      const fit=(value,max,size)=>{let z=size;ctx.font="800 "+z+"px Arial, sans-serif";while(ctx.measureText(String(value||"—")).width>max&&z>24){z-=2;ctx.font="800 "+z+"px Arial, sans-serif";}return z;};
+      const field=(label,value,x,y,max=600)=>{text(label,x,y,22,muted,"800","left","Arial, sans-serif");text(value||"—",x,y+43,34,ink,"800","left","Arial, sans-serif");};
+      text(String(data.full_name||"RSEEN STUDENT"),520,405,fit(data.full_name||"RSEEN STUDENT",650,48),ink,"900","left","Arial, sans-serif");
+      ctx.strokeStyle=accent2;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(520,435);ctx.lineTo(1170,435);ctx.stroke();
+      field("STUDENT ID",data.student_code,520,495,650);
+      field("CLASS",data.class_level,520,605,300);
+      field("COUNTRY",data.country_of_study||data.nationality||"—",850,605,320);
+      field("SESSION",data.session_title||"Current Session",520,715,650);
+      if(data.school_name)field("SCHOOL",data.school_name,520,820,650);
+      // Dashboard QR (authentication is still required when the student scans).
+      if(qr){rounded(1230,555,285,300,24,"#ffffff",accent);ctx.drawImage(qr,1255,580,235,205);text("Scan to view",1372,815,23,"#075b39","900","center","Arial, sans-serif");text("student dashboard",1372,842,21,"#075b39","800","center","Arial, sans-serif");}
+      text("A Leader in African Education",W/2,930,31,isPro?"#ffe17a":"#493a2c","italic 700","center");
+      ctx.strokeStyle=accent2;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(100,950);ctx.lineTo(520,950);ctx.moveTo(1080,950);ctx.lineTo(1500,950);ctx.stroke();
+      text("DIRECTOR GENERAL",W/2,980,17,isPro?"#ffffff":"#333333","800","center","Arial, sans-serif");
     }else{
       // Four official RSEEN certificate families. The original crest is loaded from the
       // same asset used by the live site's favicon and header; never redraw or substitute it.
@@ -5245,35 +5279,27 @@ async function renderStudentNotificationsPanel() {
         };
         const idCard = document.createElement("article");
         idCard.className = "rseen-student-id-card";
-        const idTop = document.createElement("div");idTop.className = "rseen-id-top";
-        const brand = document.createElement("strong");brand.textContent = "RSEEN";
-        const brandSub = document.createElement("span");brandSub.textContent = "STUDENT IDENTIFICATION";
-        idTop.append(brand,brandSub);
-        const idBody = document.createElement("div");idBody.className = "rseen-id-body";
-        const idPhoto = document.createElement("div");idPhoto.className = "rseen-id-photo";
-        if (avatarUrl) { const img=document.createElement("img");img.src=avatarUrl;img.alt="Student profile photograph";idPhoto.appendChild(img); }
-        else { idPhoto.textContent=(idData.full_name||"S").trim().charAt(0).toUpperCase(); }
-        const idDetails = document.createElement("div");idDetails.className = "rseen-id-details";
-        const idName = document.createElement("h4");idName.textContent=idData.full_name;
-        const fields = [
-          ["Student code",student.student_code||"Pending"],["Class level",student.class_level||"Not assigned"],
-          ["Department",student.department||"Not applicable"],["School",student.school_name||"Not provided"],
-          ["Admission year",student.admission_year||"Not recorded"],
-          ["Monthly score",idResult?Number(idResult.overall_percent).toFixed(2)+"%":"Pending final result"],
-          ["Grade",idResult?.rating_band||"Pending"]
-        ];
-        idDetails.appendChild(idName);
-        fields.forEach(([key,value])=>{const line=document.createElement("p");const label=document.createElement("span");label.textContent=key+": ";const val=document.createElement("strong");val.textContent=String(value);line.append(label,val);idDetails.appendChild(line);});
-        idBody.append(idPhoto,idDetails);
-        const idFooter=document.createElement("div");idFooter.className="rseen-id-footer";idFooter.textContent="LEARN • PREPARE • EXCEL";
-        idCard.append(idTop,idBody,idFooter);
+        idCard.style.cssText="width:100%;max-width:900px;margin:14px auto;padding:8px;background:#fff;border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.12)";
+        const idPreview=document.createElement("img");idPreview.alt="Your RSEEN category student ID card";
+        idPreview.style.cssText="display:block;width:100%;height:auto;border-radius:12px";
+        idPreview.src="/assets/rseen-logo.svg";
+        buildRseenDownloadBlob("student_id",{...idData,country_of_study:student.country_of_study||student.nationality,nationality:student.nationality})
+          .then(blob=>{const previewUrl=URL.createObjectURL(blob);idPreview.src=previewUrl;idPreview.onload=()=>URL.revokeObjectURL(previewUrl);})
+          .catch(error=>console.warn("Student ID preview could not be rendered:",error));
+        idCard.append(idPreview);
         const actions=document.createElement("div");actions.className="student-id-actions";
         const download=document.createElement("button");download.type="button";download.className="btn btn-primary";download.textContent="Download Student ID Card";download.disabled=!student.student_code;
         const downloadStatus=document.createElement("p");downloadStatus.setAttribute("role","status");downloadStatus.setAttribute("aria-live","polite");
         download.addEventListener("click",async()=>{
-          const generated=await supabaseClient.rpc("generate_rseen_student_document",{p_document_type:"student_id"});
-          if(generated.error){downloadStatus.textContent=generated.error.message;return;}
-          await downloadRseenDocument("student_id",generated.data,download,downloadStatus);
+          download.disabled=true;download.textContent="Generating ID card…";downloadStatus.textContent="Preparing your official RSEEN student ID card…";
+          try{
+            const generated=await supabaseClient.rpc("generate_rseen_student_document",{p_document_type:"student_id"});
+            if(generated.error)throw generated.error;
+            const payload=Array.isArray(generated.data)?generated.data[0]:generated.data;
+            if(!payload||payload.document_type!=="student_id"||!payload.verification_code)throw new Error("RSEEN did not return a complete student ID record. Please refresh and try again.");
+            const cardData={...payload,full_name:idData.full_name,avatar_url:idData.avatar_url,student_code:idData.student_code,class_level:idData.class_level,department:idData.department,school_name:idData.school_name,admission_year:idData.admission_year,country_of_study:student.country_of_study||student.nationality,nationality:student.nationality,session_title:idSession?.title||payload.session_title,score_percent:idResult?.overall_percent,rating_band:idResult?.rating_band||payload.rating_band,result_finalized:Boolean(idResult)};
+            await downloadRseenDocument("student_id",cardData,download,downloadStatus);
+          }catch(error){downloadStatus.textContent=error.message||"Student ID generation failed. Please try again.";download.disabled=false;download.textContent="Download Student ID Card";}
         });
         const copy=document.createElement("button");copy.type="button";copy.className="btn btn-secondary";copy.textContent="Copy Student Code";
         copy.disabled=!student.student_code;
