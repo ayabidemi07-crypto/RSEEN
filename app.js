@@ -1421,10 +1421,28 @@
     navigationGroups.forEach(group => {
       const members = group.ids.map(id => currentPortal.panels.find(panel => panel.id === id)).filter(Boolean);
       if (!members.length) return;
-      const heading = document.createElement("div");
+      const heading = document.createElement("button");
       heading.className = "nav-group-heading";
-      heading.textContent = group.title;
-      heading.setAttribute("role","presentation");
+      heading.type = "button";
+      heading.setAttribute("aria-expanded","true");
+      heading.setAttribute("aria-label","Collapse "+group.title);
+      const headingLabel = document.createElement("span");
+      headingLabel.textContent = group.title;
+      const headingChevron = document.createElement("span");
+      headingChevron.className = "nav-group-chevron";
+      headingChevron.setAttribute("aria-hidden","true");
+      headingChevron.textContent = "⌄";
+      heading.append(headingLabel,headingChevron);
+      heading.addEventListener("click",()=>{
+        const expanded = heading.getAttribute("aria-expanded") === "true";
+        heading.setAttribute("aria-expanded",String(!expanded));
+        heading.setAttribute("aria-label",(expanded?"Expand ":"Collapse ")+group.title);
+        let sibling = heading.nextElementSibling;
+        while(sibling && !sibling.classList.contains("nav-group-heading")){
+          if(sibling.classList.contains("nav-item")) sibling.hidden = expanded;
+          sibling = sibling.nextElementSibling;
+        }
+      });
       sidebarNav.appendChild(heading);
       members.forEach(panel => {
         groupedIds.add(panel.id);
@@ -1455,17 +1473,23 @@
       panelSearch.value = "";
       panelSearch.oninput = () => {
         const query = panelSearch.value.trim().toLowerCase();
-        sidebarNav.querySelectorAll(".nav-item").forEach(item => {
-          item.hidden = !!query && !item.textContent.toLowerCase().includes(query);
-        });
         sidebarNav.querySelectorAll(".nav-group-heading").forEach(heading => {
           let sibling = heading.nextElementSibling;
           let hasVisibleItem = false;
+          const collapsed = heading.getAttribute("aria-expanded") === "false";
           while (sibling && !sibling.classList.contains("nav-group-heading")) {
-            if (sibling.classList.contains("nav-item") && !sibling.hidden) hasVisibleItem = true;
+            if (sibling.classList.contains("nav-item")) {
+              const matches = !query || sibling.textContent.toLowerCase().includes(query);
+              sibling.hidden = query ? !matches : collapsed;
+              if (matches) hasVisibleItem = true;
+            }
             sibling = sibling.nextElementSibling;
           }
           heading.hidden = !!query && !hasVisibleItem;
+        });
+        // Keep any ungrouped pages searchable too.
+        sidebarNav.querySelectorAll(":scope > .nav-item").forEach(item => {
+          item.hidden = !!query && !item.textContent.toLowerCase().includes(query);
         });
       };
     }
@@ -4401,6 +4425,8 @@ async function renderStudentNotificationsPanel() {
     const contentHeader = panelTitle?.closest(".content-header");
     if (contentHeader) contentHeader.hidden = currentPortal === PORTALS.admin && panel.id === "overview";
     if (panelTitle) panelTitle.textContent = currentPortal === PORTALS.admin && panel.id === "overview" ? "" : panel.title;
+    const panelBreadcrumb = document.getElementById("panel-breadcrumb");
+    if (panelBreadcrumb) panelBreadcrumb.textContent = panel.title || "Workspace";
     if (!panelContent) return;
     panelContent.innerHTML = "";
     const portalKey = currentPortal === PORTALS.admin ? "admin" : "student";
