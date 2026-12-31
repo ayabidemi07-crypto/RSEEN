@@ -5303,7 +5303,7 @@ async function renderStudentNotificationsPanel() {
         const fill=document.createElement("span");fill.style.width=percent+"%";track.appendChild(fill);
         const completeNote=document.createElement("p");completeNote.textContent=percent===100?"Your essential student profile is complete. "+(payoutComplete?"Your reward payout details are also saved.":"You can add bank payout details later if you become eligible for a cash reward."):"Add your name, phone number, African nationality, country of study, school and class details to complete your student identity. Profile photo and bank payout details are optional and do not lock your dashboard.";
         completeness.append(completeTitle,track,completeNote);
-        identity.append(identityHeading,idCard,actions,downloadStatus,completeness);
+        identity.append(identityHeading,idCard,actions,downloadStatus,studentQrSection,completeness);
         panelContent.appendChild(identity);
       }
 
