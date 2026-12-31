@@ -3577,6 +3577,84 @@ async function renderStudentNotificationsPanel() {
           <p id="profile-status" role="status" aria-live="polite" hidden></p>
         </form>`;
 
+      if (!isAdmin) {
+        const identity = document.createElement("section");
+        identity.className = "student-identity-centre";
+        const identityHeading = document.createElement("div");
+        identityHeading.className = "student-identity-heading";
+        const headingCopy = document.createElement("div");
+        const kicker = document.createElement("span");
+        kicker.className = "overview-section-kicker";
+        kicker.textContent = "OFFICIAL STUDENT IDENTITY";
+        const identityTitle = document.createElement("h3");
+        identityTitle.textContent = "My RSEEN Student ID";
+        const identityNote = document.createElement("p");
+        identityNote.textContent = "Review your registered details and prepare a printable student ID card.";
+        headingCopy.append(kicker,identityTitle,identityNote);
+        identityHeading.appendChild(headingCopy);
+
+        const idCard = document.createElement("article");
+        idCard.className = "rseen-student-id-card";
+        const idTop = document.createElement("div");
+        idTop.className = "rseen-id-top";
+        const brand = document.createElement("strong");
+        brand.textContent = "RSEEN";
+        const brandSub = document.createElement("span");
+        brandSub.textContent = "STUDENT IDENTIFICATION";
+        idTop.append(brand,brandSub);
+        const idBody = document.createElement("div");
+        idBody.className = "rseen-id-body";
+        const idPhoto = document.createElement("div");
+        idPhoto.className = "rseen-id-photo";
+        if (avatarUrl) { const img=document.createElement("img"); img.src=avatarUrl; img.alt="Student profile photograph"; idPhoto.appendChild(img); }
+        else { idPhoto.textContent=(profile.full_name||"S").trim().charAt(0).toUpperCase(); }
+        const idDetails = document.createElement("div");
+        idDetails.className = "rseen-id-details";
+        const idName = document.createElement("h4");
+        idName.textContent = profile.full_name || "Student name not set";
+        const fields = [
+          ["Student code",student.student_code||"Pending"],
+          ["Class level",student.class_level||"Not assigned"],
+          ["Department",student.department||"Not applicable"],
+          ["School",student.school_name||"Not provided"],
+          ["Admission year",student.admission_year||"Not recorded"]
+        ];
+        idDetails.appendChild(idName);
+        fields.forEach(([key,value])=>{const line=document.createElement("p");const label=document.createElement("span");label.textContent=key+": ";const val=document.createElement("strong");val.textContent=String(value);line.append(label,val);idDetails.appendChild(line);});
+        idBody.append(idPhoto,idDetails);
+        const idFooter=document.createElement("div");idFooter.className="rseen-id-footer";idFooter.textContent="LEARN • PREPARE • EXCEL";
+        idCard.append(idTop,idBody,idFooter);
+
+        const actions=document.createElement("div");actions.className="student-id-actions";
+        const print=document.createElement("button");print.type="button";print.className="btn btn-primary";print.textContent="Print / Save Student ID";
+        print.disabled=!student.student_code;
+        print.addEventListener("click",()=>{
+          const win=window.open("about:blank","_blank");
+          if(!win){window.alert("Allow pop-ups to print your student ID.");return;}
+          const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+          const photo=avatarUrl?'<img src="'+esc(avatarUrl)+'" alt="Student photo">':'<div class="photo-fallback">'+esc((profile.full_name||"S").trim().charAt(0).toUpperCase())+'</div>';
+          const rows=fields.map(([k,v])=>'<p><span>'+esc(k)+'</span><b>'+esc(v)+'</b></p>').join("");
+          win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>RSEEN Student ID</title><style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#eef2f7;padding:28px;color:#122747}.card{width:86mm;min-height:54mm;margin:20px auto;border:2px solid #d49b20;border-radius:13px;overflow:hidden;background:white;box-shadow:0 5px 20px #0002}.top{background:#10284f;color:white;padding:12px 15px;border-bottom:4px solid #d49b20}.top b{display:block;font-size:21px;letter-spacing:2px}.top span{font-size:9px;letter-spacing:1.2px}.body{display:flex;gap:12px;padding:13px}.photo,.photo-fallback{width:23mm;height:28mm;object-fit:cover;border:1px solid #d9e0eb;border-radius:5px;background:#eef2f7;display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:bold;color:#173d78}.details{flex:1;min-width:0}.details h2{font-size:13px;margin:0 0 8px;color:#10284f}.details p{font-size:8px;margin:4px 0;display:flex;justify-content:space-between;gap:6px}.details p span{color:#65738a}.details p b{text-align:right}.foot{background:#10284f;color:#f5c75c;text-align:center;padding:7px;font-size:8px;font-weight:bold;letter-spacing:1px}@media print{body{background:white;padding:0}.card{margin:0;box-shadow:none}}</style></head><body><article class="card"><header class="top"><b>RSEEN</b><span>RULCONDER STUDENT EDUCATIONAL EXAMINATION NATION</span></header><main class="body">'+photo+'<section class="details"><h2>'+esc(profile.full_name||"Student")+'</h2>'+rows+'</section></main><footer class="foot">LEARN • PREPARE • EXCEL</footer></article><script>window.onload=()=>window.print()<\/script></body></html>');
+          win.document.close();
+        });
+        const copy=document.createElement("button");copy.type="button";copy.className="btn btn-secondary";copy.textContent="Copy Student Code";
+        copy.disabled=!student.student_code;
+        copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(student.student_code);copy.textContent="Copied!";setTimeout(()=>copy.textContent="Copy Student Code",1800);}catch(_){window.prompt("Copy your student code:",student.student_code);}});
+        actions.append(print,copy);
+
+        const completeness=document.createElement("div");completeness.className="student-profile-completeness";
+        const required=[Boolean(profile.full_name),Boolean(user.email),Boolean(student.student_code),Boolean(student.class_level)];
+        const optional=[Boolean(profile.phone),Boolean(student.school_name),Boolean(avatarUrl),Boolean(student.admission_year)];
+        const percent=Math.round((required.filter(Boolean).length+optional.filter(Boolean).length)/8*100);
+        const completeTitle=document.createElement("strong");completeTitle.textContent="Profile completeness · "+percent+"%";
+        const track=document.createElement("div");track.className="student-profile-progress";
+        const fill=document.createElement("span");fill.style.width=percent+"%";track.appendChild(fill);
+        const completeNote=document.createElement("p");completeNote.textContent=percent===100?"Your profile has all currently available details.":"Add a phone number, school name and profile photo where available to complete your student profile.";
+        completeness.append(completeTitle,track,completeNote);
+        identity.append(identityHeading,idCard,actions,completeness);
+        panelContent.appendChild(identity);
+      }
+
       const photoInput = document.getElementById("profile-photo-input");
       const photoStatus = document.getElementById("profile-photo-status");
       if (photoInput) photoInput.addEventListener("change", async () => {
