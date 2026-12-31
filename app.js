@@ -2462,8 +2462,28 @@ function addPanelGuidance(panel) {
       if(key==="campaigns"){
         const h=document.createElement("h3");h.textContent="Campaign Centre";body.append(h);
         const es=await supabaseClient.from("rseen_elections").select("id,title,election_year,status").neq("status","draft").order("election_year",{ascending:false});
-        for(const e of es.data||[]){const p=await supabaseClient.from("rseen_election_positions").select("id,position_title").eq("election_id",e.id).order("display_order");for(const position of p.data||[]){const cs=await supabaseClient.from("rseen_election_candidates").select("full_name,class_level,qualifications,biography,manifesto,photo_url,campaign_poster_url,campaign_video_url,campaign_slogan").eq("position_id",position.id).order("full_name");(cs.data||[]).forEach(c=>{const card=document.createElement("section");card.className="leadership-admin-card";const head=document.createElement("h4");head.textContent=e.title+" · "+position.position_title;const name=document.createElement("h3");name.textContent=c.full_name;card.append(head);if(c.photo_url){const img=document.createElement("img");img.src=c.photo_url;img.alt=c.full_name;img.style.width="100px";img.style.borderRadius="14px";card.append(img);}card.append(name);const meta=document.createElement("p");meta.textContent=[c.class_level,c.qualifications].filter(Boolean).join(" · ");const slogan=document.createElement("strong");slogan.textContent=c.campaign_slogan||"";const bio=document.createElement("p");bio.textContent=c.biography||"";const man=document.createElement("p");man.textContent="Manifesto: "+(c.manifesto||"Not supplied");card.append(meta,slogan,bio,man);if(c.campaign_poster_url){const img=document.createElement("img");img.src=c.campaign_poster_url;img.alt="Campaign poster";img.style.maxWidth="100%";card.append(img);}if(c.campaign_video_url){const v=document.createElement("video");v.src=c.campaign_video_url;v.controls=true;v.style.maxWidth="100%";card.append(v);}body.append(card);});}}
-        if(!body.querySelector(".leadership-admin-card")){const p=document.createElement("p");p.textContent="Approved candidate campaign profiles will appear here.";body.append(p);}return;
+        let campaignCount=0;
+        for(const e of es.data||[]){
+          const p=await supabaseClient.from("rseen_election_positions").select("id,position_title").eq("election_id",e.id).order("display_order");
+          for(const position of p.data||[]){
+            const cs=await supabaseClient.from("rseen_election_candidates").select("full_name,class_level,qualifications,biography,manifesto,photo_url,campaign_poster_url,campaign_video_url,campaign_slogan").eq("position_id",position.id).order("full_name");
+            for(const c of cs.data||[]){
+              campaignCount++;
+              const card=document.createElement("section");card.className="leadership-admin-card";
+              const head=document.createElement("h4");head.textContent=e.title+" · "+position.position_title;
+              const name=document.createElement("h3");name.textContent=c.full_name;card.append(head);
+              if(c.photo_url){const img=document.createElement("img");img.src=c.photo_url;img.alt=c.full_name;img.style.width="100px";img.style.borderRadius="14px";card.append(img);}
+              card.append(name);const meta=document.createElement("p");meta.textContent=[c.class_level,c.qualifications].filter(Boolean).join(" · ");
+              const slogan=document.createElement("strong");slogan.textContent=c.campaign_slogan||"";
+              const bio=document.createElement("p");bio.textContent=c.biography||"";
+              const man=document.createElement("p");man.textContent="Manifesto: "+(c.manifesto||"Not supplied");card.append(meta,slogan,bio,man);
+              if(c.campaign_poster_url){const img=document.createElement("img");img.src=c.campaign_poster_url;img.alt="Campaign poster";img.style.maxWidth="100%";card.append(img);}
+              if(c.campaign_video_url){const v=document.createElement("video");v.src=c.campaign_video_url;v.controls=true;v.style.maxWidth="100%";card.append(v);}
+              body.append(card);
+            }
+          }
+        }
+        if(!campaignCount){const p=document.createElement("p");p.textContent="Approved candidate campaign profiles will appear here.";body.append(p);}return;
       }
       if(key==="calendar"){
         const h=document.createElement("h3");h.textContent="Election Calendar";body.append(h);
@@ -2483,7 +2503,8 @@ function addPanelGuidance(panel) {
         const form=document.createElement("form");form.className="leadership-admin-form";const label=document.createElement("label");label.className="leadership-form-field";label.textContent="Your feedback or concern";const area=document.createElement("textarea");area.rows=4;area.required=true;area.minLength=10;area.maxLength=2000;label.append(area);form.append(label);
         const anonWrap=document.createElement("label");const anon=document.createElement("input");anon.type="checkbox";anonWrap.append(anon,document.createTextNode(" Submit anonymously to other students"));form.append(anonWrap);
         const submit=document.createElement("button");submit.type="submit";submit.className="btn btn-primary";submit.textContent="Send feedback";form.append(submit);form.onsubmit=async ev=>{ev.preventDefault();const user=await supabaseClient.auth.getUser();submit.disabled=true;const saved=await supabaseClient.from("rseen_leadership_feedback").insert({student_id:user.data.user.id,feedback:area.value.trim(),is_anonymous:anon.checked});const msg=document.createElement("p");msg.textContent=saved.error?"Feedback could not be sent: "+saved.error.message:"Thank you. Your feedback has been sent to the RSEEN admin team.";form.append(msg);submit.disabled=false;if(!saved.error)area.value="";};body.append(form);
-        const user=await supabaseClient.auth.getUser();const mine=await supabaseClient.from("rseen_leadership_feedback").select("feedback,status,created_at").eq("student_id",user.data.user.id).order("created_at",{ascending:false}).limit(10);(mine.data||[]).forEach(f=>{const p=document.createElement("p");p.textContent=new Date(f.created_at).toLocaleDateString()+" · "+f.status.toUpperCase()+" · "+f.feedback;body.append(p);});return;
+        const user=await supabaseClient.auth.getUser();const mine=await supabaseClient.from("rseen_leadership_feedback").select("feedback,status,created_at").eq("student_id",user.data.user.id).order("created_at",{ascending:false}).limit(10);(mine.data||[]).forEach(f=>{const p=document.createElement("p");p.textContent=new Date(f.created_at).toLocaleDateString()+" · "+f.status.toUpperCase()+" · "+f.feedback;body.append(p);});
+        const certTitle=document.createElement("h3");certTitle.textContent="Leadership Service Certificates";const certInfo=document.createElement("p");certInfo.textContent="Students who are elected and complete their approved term may receive an official RSEEN Leadership Service Certificate after the administrator verifies their service. Certificates will be issued from the admin dashboard.";body.append(certTitle,certInfo);return;
       }
     };
     sections.forEach(([key,label],index)=>{const b=document.createElement("button");b.type="button";b.className="btn "+(index===0?"btn-primary":"btn-secondary");b.dataset.key=key;b.textContent=label;b.onclick=()=>show(key);tabs.append(b);});
