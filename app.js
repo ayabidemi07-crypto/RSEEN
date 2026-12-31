@@ -1797,6 +1797,98 @@ function addPanelGuidance(panel) {
     side.append(sideKicker, sideTitle, checklist);
     lower.append(focus, side);
     root.appendChild(lower);
+    // Expanded dashboard guidance: show the agreed monthly learning structure
+    // to students, and practical management shortcuts to administrators.
+    if (!document.getElementById("rseen-overview-upgrade-styles")) {
+      const style = document.createElement("style");
+      style.id = "rseen-overview-upgrade-styles";
+      style.textContent = `
+        .overview-month-plan,.overview-admin-guide{margin:18px 0;padding:20px;border:1px solid #dce6f0;border-radius:18px;background:linear-gradient(135deg,#f7fbff,#fff)}
+        .overview-month-plan h3,.overview-admin-guide h3{margin:5px 0 8px;color:#173f6b}
+        .overview-plan-grid,.overview-admin-guide-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+        .overview-plan-item,.overview-admin-guide-item{padding:14px;border:1px solid #e2eaf2;border-radius:13px;background:#fff;min-width:0}
+        .overview-plan-item strong,.overview-admin-guide-item strong{display:block;font-size:20px;color:#173f6b}
+        .overview-plan-item span,.overview-admin-guide-item span{display:block;font-size:13px;font-weight:700;margin-top:4px}
+        .overview-plan-item small,.overview-admin-guide-item small{display:block;color:#64748b;margin-top:5px;line-height:1.45}
+        .overview-plan-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+        .overview-plan-actions button{border:1px solid #cbd9e8;border-radius:9px;padding:9px 12px;background:#fff;color:#17436d;font-weight:700}
+        .overview-guide-note{margin:12px 0 0;color:#52657a;font-size:13px;line-height:1.5}
+        @media(max-width:700px){.overview-plan-grid,.overview-admin-guide-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-month-plan,.overview-admin-guide{padding:15px}}
+        @media(max-width:380px){.overview-plan-grid,.overview-admin-guide-grid{grid-template-columns:1fr}}
+      `;
+      document.head.appendChild(style);
+    }
+    if (!isAdmin) {
+      const plan = document.createElement("section");
+      plan.className = "overview-month-plan";
+      const planKicker = document.createElement("span");
+      planKicker.className = "overview-section-kicker";
+      planKicker.textContent = "YOUR MONTHLY STUDY PLAN";
+      const planTitle = document.createElement("h3");
+      planTitle.textContent = "36 learning activities. One focused month.";
+      const planIntro = document.createElement("p");
+      planIntro.textContent = "After selecting your nine subjects, your monthly programme is organised into four activity types.";
+      const planGrid = document.createElement("div");
+      planGrid.className = "overview-plan-grid";
+      [
+        ["9","Assignments","15% of your monthly score"],
+        ["9","Tests","20% of your monthly score"],
+        ["9","Examinations","60% of your monthly score"],
+        ["9","Courses","5% of your monthly score"]
+      ].forEach(([count,name,weight]) => {
+        const item = document.createElement("article");
+        item.className = "overview-plan-item";
+        const number = document.createElement("strong"); number.textContent = count;
+        const label = document.createElement("span"); label.textContent = name;
+        const detail = document.createElement("small"); detail.textContent = weight;
+        item.append(number,label,detail); planGrid.append(item);
+      });
+      const planNote = document.createElement("p");
+      planNote.className = "overview-guide-note";
+      planNote.textContent = "The monthly assessment period runs from the 1st to the 20th. Your dashboard only shows tasks actually published for your account; unpublished activities are not counted as available work.";
+      const planActions = document.createElement("div");
+      planActions.className = "overview-plan-actions";
+      [["assignments","Open assignments"],["tests","Open tests"],["examinations","Open examinations"],["learning-centre","Open courses"]].forEach(([id,label]) => {
+        const button = document.createElement("button"); button.type = "button"; button.textContent = label;
+        button.addEventListener("click", () => { const target = currentPortal?.panels.find(item => item.id === id); if (target) selectPanel(target); });
+        planActions.append(button);
+      });
+      plan.append(planKicker,planTitle,planIntro,planGrid,planNote,planActions);
+      root.appendChild(plan);
+    } else {
+      const guide = document.createElement("section");
+      guide.className = "overview-admin-guide";
+      const guideKicker = document.createElement("span");
+      guideKicker.className = "overview-section-kicker";
+      guideKicker.textContent = "ADMINISTRATION WORKFLOW";
+      const guideTitle = document.createElement("h3");
+      guideTitle.textContent = "Keep the monthly programme moving";
+      const guideIntro = document.createElement("p");
+      guideIntro.textContent = "Use these checkpoints to manage enrolment, learning activities, results and student support in the right order.";
+      const guideGrid = document.createElement("div");
+      guideGrid.className = "overview-admin-guide-grid";
+      [
+        ["01","Student records","Check class placement, profile details and account status.","students"],
+        ["02","Payments","Review evidence and confirm eligible monthly subscriptions.","subscription"],
+        ["03","Subjects & sessions","Check the active session and subject catalogue before enrolment.","sessions"],
+        ["04","Assessments","Review questions and publish the correct monthly activities.","question-bank"],
+        ["05","Results & awards","Approve scores, review rankings and record champion gifts.","results"],
+        ["06","Student support","Respond to complaints and follow up unresolved tickets.","complaints"]
+      ].forEach(([number,name,detail,id]) => {
+        const item = document.createElement("article"); item.className = "overview-admin-guide-item";
+        const num = document.createElement("strong"); num.textContent = number;
+        const label = document.createElement("span"); label.textContent = name;
+        const note = document.createElement("small"); note.textContent = detail;
+        const action = document.createElement("button"); action.type = "button"; action.className = "overview-action-button"; action.textContent = "Open →";
+        action.addEventListener("click", () => { const target = currentPortal?.panels.find(panel => panel.id === id); if (target) selectPanel(target); });
+        item.append(num,label,note,action); guideGrid.append(item);
+      });
+      const guideNote = document.createElement("p"); guideNote.className = "overview-guide-note";
+      guideNote.textContent = "Dashboard figures come from protected administrator data. If a count is unavailable, open the relevant management panel to inspect the underlying records.";
+      guide.append(guideKicker,guideTitle,guideIntro,guideGrid,guideNote);
+      root.appendChild(guide);
+    }
+
     const note = document.createElement("p");
     note.className = "overview-data-note";
     note.textContent = isAdmin
