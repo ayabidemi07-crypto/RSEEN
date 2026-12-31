@@ -3864,6 +3864,11 @@ async function renderStudentNotificationsPanel() {
   function applyRseenLiteMode(enabled) {
     document.body.classList.toggle("rseen-lite-mode", Boolean(enabled));
     const toggle = document.getElementById("rseen-lite-toggle");
+    const heroImage = document.querySelector(".graduation-hero-image");
+    if (heroImage) {
+      if (enabled) heroImage.removeAttribute("src");
+      else if (!heroImage.getAttribute("src")) heroImage.setAttribute("src", heroImage.dataset.src || "/assets/rseen-classroom-background.webp");
+    }
     if (toggle) {
       toggle.setAttribute("aria-pressed", enabled ? "true" : "false");
       toggle.textContent = enabled ? "Lite mode: On" : "Lite mode: Off";
