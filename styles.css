@@ -2960,3 +2960,39 @@ html,body{min-height:100%;background:#f3f8f5}
  #dashboard-shell #manual-question-queue select{flex-basis:100%;width:100%}
  #dashboard-shell .question-answer-card{padding:12px}
 }
+
+
+/* Consistent panel sizing: keep every panel neatly inside the dashboard frame */
+#dashboard-shell .main-content,
+#dashboard-shell .panel-content,
+#dashboard-shell #panel-content,
+#dashboard-shell .content-header{min-width:0;max-width:100%;box-sizing:border-box}
+#dashboard-shell .panel-content{width:100%;max-width:1180px;margin-inline:auto;overflow-wrap:anywhere}
+#dashboard-shell .panel-content *,
+#dashboard-shell #panel-content *{box-sizing:border-box;max-width:100%}
+#dashboard-shell .panel-content>section,
+#dashboard-shell #panel-content>section,
+#dashboard-shell .panel-content .admin-record-card,
+#dashboard-shell #panel-content .admin-record-card{width:100%;min-width:0;margin-inline:0}
+#dashboard-shell .panel-content table,
+#dashboard-shell #panel-content table{width:100%;max-width:100%;table-layout:auto}
+#dashboard-shell .panel-content [style*="overflow-x"],
+#dashboard-shell #panel-content [style*="overflow-x"]{max-width:100%;min-width:0}
+#dashboard-shell .panel-content img,
+#dashboard-shell #panel-content img{max-width:100%;height:auto}
+#dashboard-shell .panel-content input,
+#dashboard-shell .panel-content select,
+#dashboard-shell .panel-content textarea,
+#dashboard-shell #panel-content input,
+#dashboard-shell #panel-content select,
+#dashboard-shell #panel-content textarea{width:100%;min-width:0}
+@media(max-width:760px){
+ #dashboard-shell .main-content{min-width:0;width:100%;overflow-x:hidden}
+ #dashboard-shell .panel-content,#dashboard-shell #panel-content{width:100%;max-width:100%;padding:0}
+ #dashboard-shell .panel-content>section,
+ #dashboard-shell #panel-content>section,
+ #dashboard-shell .admin-record-card{padding:14px!important;border-radius:12px!important}
+ #dashboard-shell .panel-content table,
+ #dashboard-shell #panel-content table{display:block;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
+ #dashboard-shell .panel-content td,#dashboard-shell .panel-content th{padding:9px 8px}
+}
