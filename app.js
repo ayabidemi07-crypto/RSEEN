@@ -2571,7 +2571,24 @@ function addPanelGuidance(panel) {
   async function renderElectionAdminPanel(){
     panelContent.innerHTML="";
     const intro=document.createElement("p");intro.textContent="Create one election each calendar year. Add candidates under each position, publish the election, then open voting only during the scheduled window. Votes are secret and locked after submission.";panelContent.append(intro);
-    const status=document.createElement("p");status.setAttribute("role","status");panelContent.append(status);
+    const status=document.createElement("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");panelContent.append(status);
+    const overview=document.createElement("section");overview.className="leadership-admin-card";
+    const overviewTitle=document.createElement("h3");overviewTitle.textContent="Election overview";overview.append(overviewTitle);
+    const metrics=document.createElement("div");metrics.style.display="grid";metrics.style.gridTemplateColumns="repeat(auto-fit,minmax(135px,1fr))";metrics.style.gap="10px";overview.append(metrics);panelContent.append(overview);
+    const refreshMetrics=async()=>{
+      const [all,active,candidates,pending]=await Promise.all([
+        supabaseClient.from("rseen_elections").select("id",{count:"exact",head:true}),
+        supabaseClient.from("rseen_elections").select("id",{count:"exact",head:true}).in("status",["scheduled","open"]),
+        supabaseClient.from("rseen_election_candidates").select("id",{count:"exact",head:true}),
+        supabaseClient.from("rseen_leadership_applications").select("id",{count:"exact",head:true}).eq("status","pending")
+      ]);
+      metrics.innerHTML="";
+      [["Total elections",all.count],["Upcoming / active",active.count],["Candidates",candidates.count],["Pending applications",pending.count]].forEach(([label,value])=>{
+        const tile=document.createElement("div");tile.style.cssText="padding:14px;border:1px solid var(--border-color,#ddd);border-radius:12px";
+        const number=document.createElement("strong");number.style.cssText="display:block;font-size:1.5rem";number.textContent=value==null?"—":String(value);
+        const caption=document.createElement("span");caption.textContent=label;tile.append(number,caption);metrics.append(tile);
+      });
+    };
     const form=document.createElement("form");form.className="leadership-admin-form";
     const field=(label,type,name,value="")=>{const wrap=document.createElement("label");wrap.className="leadership-form-field";wrap.textContent=label;const input=document.createElement("input");input.type=type;input.name=name;input.value=value;input.required=true;wrap.append(input);form.append(wrap);return input;};
     const title=field("Election title","text","title","RSEEN Annual Leadership Election");
@@ -2637,6 +2654,15 @@ function addPanelGuidance(panel) {
     const tab=(label,fn,primary)=>{const b=document.createElement("button");b.type="button";b.className="btn "+(primary?"btn-primary":"btn-secondary");b.textContent=label;b.onclick=fn;reviewTabs.append(b);};
     tab("Applications",loadApplications,true);tab("Feedback inbox",loadFeedback,false);
     const load=async()=>{
+      // Reconcile the scheduled voting window whenever the admin opens or refreshes this panel.
+      const now=new Date();
+      const scheduled=await supabaseClient.from("rseen_elections").select("id,starts_at,ends_at").eq("status","scheduled");
+      for(const item of scheduled.data||[]){
+        if(new Date(item.ends_at)<=now) await supabaseClient.from("rseen_elections").update({status:"closed",updated_at:now.toISOString()}).eq("id",item.id).eq("status","scheduled");
+        else if(new Date(item.starts_at)<=now) await supabaseClient.from("rseen_elections").update({status:"open",updated_at:now.toISOString()}).eq("id",item.id).eq("status","scheduled");
+      }
+      const opened=await supabaseClient.from("rseen_elections").select("id,ends_at").eq("status","open");
+      for(const item of opened.data||[]) if(new Date(item.ends_at)<=now) await supabaseClient.from("rseen_elections").update({status:"closed",updated_at:now.toISOString()}).eq("id",item.id).eq("status","open");
       const res=await supabaseClient.from("rseen_elections").select("*").order("election_year",{ascending:false});
       if(res.error){list.textContent="Could not load elections: "+res.error.message;return;}
       list.innerHTML="";
@@ -2726,6 +2752,7 @@ function addPanelGuidance(panel) {
       status.textContent="Annual election created. Publish it and add candidates below.";form.reset();await load();create.disabled=false;
     };
     await load();
+    await refreshMetrics();
     await loadApplications();
   }
 
