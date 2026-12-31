@@ -744,7 +744,7 @@
         if(config.table==="system_settings" || config.table==="website_content")payload.updated_by=user.id;
         if(config.table==="support_tickets"){payload.updated_at=new Date().toISOString();if(Object.prototype.hasOwnProperty.call(payload,"admin_response")){payload.admin_responded_by=user.id;payload.admin_response_at=new Date().toISOString();}}
         if(config.table==="student_results" && ["assignment_percent","test_percent","examination_percent","course_percent"].every(k=>Number.isFinite(Number(payload[k])))){
-          payload.overall_percent=Number((Number(payload.assignment_percent)*0.15+Number(payload.test_percent)*0.20+Number(payload.examination_percent)*0.60+Number(payload.course_percent)*0.05).toFixed(2));
+          payload.overall_percent=Number((Number(payload.assignment_percent)*0.10+Number(payload.test_percent)*0.30+Number(payload.examination_percent)*0.60).toFixed(2));
         }
         let result;
         if(config.table==="monthly_sessions"){
@@ -1961,7 +1961,7 @@ function addPanelGuidance(panel) {
       "",
       "QUALITY RULES: Create original questions specifically for the exact class, level, department, and subject. Match the Nigerian curriculum and age/academic level, with sensible preparation for BECE, WAEC, NECO and JAMB where appropriate. Use moderate, fair difficulty unless the administrator requests otherwise. Avoid copying questions from another class or merely changing the class label. Avoid repeating the same question, concept, stem, or answer pattern within a subject. Ensure one unambiguously correct answer, plausible distractors, accurate keys, and explanations that teach the concept. Check spelling, calculations, dates, facts, and syllabus suitability. For calculations, show a reliable explanation. Do not invent official endorsement.",
       "",
-      "RSEEN MONTHLY RULES: Monthly session runs from the 1st through the 20th. Monthly subscription is ₦500. Result weighting: Assignments 15%, Tests 20%, Examinations 60%, Courses 5%. Student assessment selection is exactly 8 subjects. Student-facing rules currently specify 5 monthly assignments across selected subjects, 8 tests, 8 examinations, and 8 courses; respect the actual configured RSEEN activity/subject offerings and do not create conflicting activity counts. Tests are 20 questions in 9 minutes; examinations are 40 questions in 27 minutes. Do not change these timings.",
+      "RSEEN MONTHLY RULES: Monthly session runs from the 1st through the 20th. Monthly subscription is ₦500. Result weighting: Assignments 10%, Tests 30%, Examinations 60%. Courses are excluded from the final grade. Student assessment selection is exactly 8 subjects. Student-facing rules currently specify 5 monthly assignments across selected subjects, 8 tests, 8 examinations, and 8 courses; respect the actual configured RSEEN activity/subject offerings and do not create conflicting activity counts. Tests are 20 questions in 9 minutes; examinations are 40 questions in 27 minutes. Do not change these timings.",
       "",
       "OUTPUT / IMPORT READINESS: Organise output by class, then (for SSS) department, then subject, then activity type. For every record provide: class_level, department (blank for JSS), subject_name, activity_type, question_text, question_type, options (for objective questions as four labelled options A-D), answer_key, explanation, difficulty, and marks. For assignments also provide expected_answer_points and marking_rubric. Keep answer keys and marking guides in an administrator-only section; never expose them in the student-facing question text. Provide a machine-readable JSON batch or SQL/import script only after confirming the actual RSEEN schema and IDs. Never invent session IDs, subject_offering IDs, or claim direct database insertion without authorised connected access.",
       "",
@@ -3044,17 +3044,17 @@ function addPanelGuidance(panel) {
         const small=document.createElement("small");small.textContent=label;rank.append(strong,small);ranks.append(rank);
       });
       const categories=document.createElement("div");categories.className="student-result-categories";
-      [["Assignments",row.assignment_percent,15],["Tests",row.test_percent,20],["Examinations",row.examination_percent,60],["Courses",row.course_percent,5]].forEach(([label,value,weight])=>{
+      [["Assignments",row.assignment_percent,10],["Tests",row.test_percent,30],["Examinations",row.examination_percent,60],["Courses",row.course_percent,null]].forEach(([label,value,weight])=>{
         const line=document.createElement("div");line.className="student-result-category";
         const top=document.createElement("div");top.className="student-result-category-top";
-        const name=document.createElement("strong");name.textContent=label+" · "+weight+"% weight";
+        const name=document.createElement("strong");name.textContent=label+(weight===null?" · learning progress (not graded)":" · "+weight+"% weight");
         const percent=document.createElement("span");percent.textContent=Number(value||0).toFixed(1)+"%";
         top.append(name,percent);
         const track=document.createElement("div");track.className="student-result-track";
         const fill=document.createElement("span");fill.style.width=Math.max(0,Math.min(100,Number(value)||0))+"%";track.append(fill);
         line.append(top,track);categories.append(line);
       });
-      const footer=document.createElement("p");footer.className="student-result-footnote";footer.textContent="Published monthly result · Weighted assessment: Assignments 15%, Tests 20%, Examinations 60%, Courses 5%.";
+      const footer=document.createElement("p");footer.className="student-result-footnote";footer.textContent="Published monthly result · Final score = Assignments 10% + Tests 30% + Examinations 60%. Courses are excluded.";
       card.append(head,award,ranks,categories,footer);panelContent.append(card);
     });
   }
