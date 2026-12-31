@@ -4250,3 +4250,6 @@ html body form.rseen-secure-assessment .rseen-question-number.is-current:not(.is
   color:#ffffff!important;
   border:2px solid #087443!important;
 }
+
+/* Persistent sign-out action in the mobile navigation drawer. */
+.sidebar-logout-btn{width:100%;margin-top:12px;min-height:44px}
