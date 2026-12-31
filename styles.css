@@ -3213,3 +3213,39 @@ body.rseen-lite-mode #home-screen .graduation-hero-image{display:block!important
  #home-screen .graduation-hero-image{object-position:58% center!important;}
  #home-screen .brand-lockup img{width:48px!important;height:48px!important;min-width:48px!important;}
 }
+
+
+/* Dedicated, distraction-reduced RSEEN test/examination screen. */
+body.rseen-assessment-focus-active{overflow:hidden!important;overscroll-behavior:none!important;}
+.rseen-assessment-focus-mode{
+ position:fixed!important;inset:0!important;z-index:2147483000!important;
+ display:block!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+ width:100vw!important;height:100dvh!important;min-height:100vh!important;
+ margin:0!important;padding:0 0 max(24px,env(safe-area-inset-bottom))!important;
+ background:#f4f7f8!important;color:#15232a!important;
+ -webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;
+}
+.rseen-focus-header{
+ position:sticky!important;top:0!important;z-index:5!important;
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:12px!important;padding:13px 18px!important;
+ background:#075b43!important;color:#fff!important;
+ box-shadow:0 2px 12px rgba(0,0,0,.14)!important;
+}
+.rseen-focus-header strong{font-size:14px!important;letter-spacing:.04em!important;}
+.rseen-focus-header span{font-size:12px!important;text-align:right!important;max-width:52%!important;}
+.rseen-assessment-focus-mode>.admin-record-card{
+ width:min(920px,calc(100% - 24px))!important;margin:18px auto 30px!important;
+ padding:clamp(16px,3vw,28px)!important;background:#fff!important;
+ border:1px solid #dce5e8!important;border-radius:16px!important;
+ box-shadow:0 8px 32px rgba(20,40,50,.08)!important;
+}
+.rseen-assessment-focus-mode .rseen-secure-assessment{display:block!important;}
+.rseen-assessment-focus-mode .rseen-question-step{margin:14px 0!important;}
+.rseen-assessment-focus-mode input,.rseen-assessment-focus-mode textarea{font-size:16px!important;}
+.rseen-assessment-focus-mode .rseen-question-number-grid{display:flex!important;flex-wrap:wrap!important;gap:7px!important;}
+@media(max-width:600px){
+ .rseen-focus-header{padding:12px!important;align-items:flex-start!important;flex-direction:column!important;gap:5px!important;}
+ .rseen-focus-header span{max-width:100%!important;text-align:left!important;}
+ .rseen-assessment-focus-mode>.admin-record-card{width:calc(100% - 16px)!important;margin:8px auto 20px!important;padding:14px!important;}
+}
