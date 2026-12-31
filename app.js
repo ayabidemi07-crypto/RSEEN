@@ -3944,48 +3944,146 @@ function addPanelGuidance(panel) {
   }
 
   async function appendStudentResourceCards(mode,target=panelContent){
-    const identity=await getStudentIdentity();const [rr,sr]=await Promise.all([supabaseClient.from("learning_resources").select("id,resource_type,exam_name,class_level,department,subject_id,title,description,content,resource_url,topic,estimated_minutes,learning_objectives,exam_year,exam_subject,source_name,source_verified,access_note,library_category,author_name,reading_level,is_featured,created_at,updated_at").eq("is_published",true).order("is_featured",{ascending:false}).order("updated_at",{ascending:false}).limit(500),supabaseClient.from("subject_selections").select("subject_offerings(subject_id)").eq("student_id",identity.user.id)]);if(rr.error||sr.error)throw(rr.error||sr.error);
+    const identity=await getStudentIdentity();const activeSession=await supabaseClient.from("monthly_sessions").select("id").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle();if(activeSession.error)throw activeSession.error;const [rr,sr]=await Promise.all([supabaseClient.from("learning_resources").select("id,resource_type,exam_name,class_level,department,subject_id,title,description,content,resource_url,topic,estimated_minutes,learning_objectives,exam_year,exam_subject,source_name,source_verified,access_note,library_category,author_name,reading_level,is_featured,created_at,updated_at").eq("is_published",true).order("is_featured",{ascending:false}).order("updated_at",{ascending:false}).limit(500),activeSession.data?supabaseClient.from("subject_selections").select("subject_offerings(subject_id)").eq("student_id",identity.user.id).eq("session_id",activeSession.data.id):Promise.resolve({data:[],error:null})]);if(rr.error||sr.error)throw(rr.error||sr.error);
     const chosen=new Set((sr.data||[]).map(x=>x.subject_offerings?.subject_id).filter(Boolean));const level=identity.student.class_level,department=identity.student.department;
     const rows=(rr.data||[]).filter(x=>(!x.class_level||x.class_level===level)&&(!x.department||x.department==="General"||!department||x.department===department)&&(!x.subject_id||chosen.has(x.subject_id))&&(mode==="external"?!!x.exam_name&&((level==="JSS 3"&&x.exam_name==="BECE")||(level==="SSS 3"&&["WAEC","NECO","JAMB"].includes(x.exam_name))):mode==="learning"?!x.exam_name&&["course","lesson","video"].includes(x.resource_type):!x.exam_name));
-    const section=document.createElement("section");section.className="admin-record-card rseen-student-library";const h=document.createElement("h3");h.textContent=mode==="external"?"Your External Exam Preparation":mode==="learning"?"Your courses and lessons":"RSEEN Digital Library";const intro=document.createElement("p");const examEligible=level==="JSS 3"||level==="SSS 3";intro.textContent=mode==="external"?(level==="JSS 3"?"JSS3 BECE preparation only.":level==="SSS 3"?"SSS3 WAEC, NECO and JAMB preparation only.":"External examination preparation is reserved for JSS3 (BECE) and SSS3 (WAEC, NECO and JAMB)."):"Resources are filtered for your class, department and selected subjects.";section.append(h,intro);const tools=document.createElement("div");tools.className="rseen-library-tools";const search=document.createElement("input");search.type="search";search.placeholder="Search title or topic";const filter=document.createElement("select");[["all","All content"],["course","Courses"],["lesson","Lessons"],["study_guide","Books and study guides"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;filter.append(o);});const categoryFilter=document.createElement("select");[["all","All library sections"],["textbook","Textbooks"],["story","Storybooks"],["funny","Funny stories"],["emotional","Emotional stories"],["motivational","Motivational reading"],["biography","Biographies & role models"],["fiction","Fiction & adventures"],["life_skills","Life skills"],["science","Science & discovery"],["general","General knowledge"],["exam_revision","Exam revision"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;categoryFilter.append(o);});const examFilter=document.createElement("select");examFilter.innerHTML="<option value=\"all\">All examinations</option>";if(mode==="external"){[...new Set(rows.map(x=>x.exam_name).filter(Boolean))].forEach(name=>{const o=document.createElement("option");o.value=name;o.textContent=name;examFilter.append(o);});}if(mode==="general")tools.append(search,filter,categoryFilter);else tools.append(search,filter);if(mode==="external")tools.append(examFilter);const list=document.createElement("div");list.className="rseen-student-resource-list";section.append(h,intro,tools,list);
+    const section=document.createElement("section");section.className="admin-record-card rseen-student-library";const h=document.createElement("h3");h.textContent=mode==="external"?"Your External Exam Preparation":mode==="learning"?"Your courses and lessons":"RSEEN Digital Library";const intro=document.createElement("p");const examEligible=level==="JSS 3"||level==="SSS 3";intro.textContent=mode==="external"?(level==="JSS 3"?"JSS3 BECE preparation only.":level==="SSS 3"?"SSS3 WAEC, NECO and JAMB preparation only.":"External examination preparation is reserved for JSS3 (BECE) and SSS3 (WAEC, NECO and JAMB)."):"Resources are filtered for your class, department and selected subjects.";section.append(h,intro);const tools=document.createElement("div");tools.className="rseen-library-tools";const search=document.createElement("input");search.type="search";search.placeholder="Search title or topic";const filter=document.createElement("select");[["all","All content"],["course","Courses"],["lesson","Lessons"],["video","Videos"],["study_guide","Books and study guides"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;filter.append(o);});const categoryFilter=document.createElement("select");[["all","All library sections"],["textbook","Textbooks"],["story","Storybooks"],["funny","Funny stories"],["emotional","Emotional stories"],["motivational","Motivational reading"],["biography","Biographies & role models"],["fiction","Fiction & adventures"],["life_skills","Life skills"],["science","Science & discovery"],["general","General knowledge"],["exam_revision","Exam revision"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;categoryFilter.append(o);});const examFilter=document.createElement("select");examFilter.innerHTML="<option value=\"all\">All examinations</option>";if(mode==="external"){[...new Set(rows.map(x=>x.exam_name).filter(Boolean))].forEach(name=>{const o=document.createElement("option");o.value=name;o.textContent=name;examFilter.append(o);});}if(mode==="general")tools.append(search,filter,categoryFilter);else tools.append(search,filter);if(mode==="external")tools.append(examFilter);const list=document.createElement("div");list.className="rseen-student-resource-list";section.append(h,intro,tools,list);
     function draw(){list.innerHTML="";const term=search.value.toLowerCase().trim();const visible=rows.filter(x=>(filter.value==="all"||x.resource_type===filter.value)&&(mode!=="general"||categoryFilter.value==="all"||(x.library_category||"textbook")===categoryFilter.value)&&(mode!=="external"||!examFilter||examFilter.value==="all"||x.exam_name===examFilter.value)&&(!term||[x.title,x.topic,x.description,x.resource_type,x.exam_name,x.exam_subject,x.exam_year,x.library_category,x.author_name].join(" ").toLowerCase().includes(term)));const count=document.createElement("p");count.textContent=visible.length+" resource(s)";list.append(count);if(!visible.length){const empty=document.createElement("p");empty.textContent=mode==="external"?(level==="JSS 3"?"No BECE materials have been published for JSS3 yet.":level==="SSS 3"?"No WAEC, NECO or JAMB materials have been published for SSS3 yet.":"This panel is only available to JSS3 and SSS3 students."):"No matching resources have been published yet.";list.append(empty);}visible.forEach(x=>{const c=document.createElement("article");c.className="rseen-student-resource-card rseen-library-item";if(x.is_featured)c.classList.add("is-featured");const t=document.createElement("h4");t.textContent=x.title;const meta=document.createElement("small");meta.textContent=[x.library_category||x.resource_type,x.author_name?"By "+x.author_name:"",x.reading_level,x.resource_type,x.exam_name,x.class_level,x.department,x.exam_subject,x.exam_year,x.topic,x.source_name,x.source_verified?"Source checked":"",x.estimated_minutes?x.estimated_minutes+" min":""].filter(Boolean).join(" · ");c.append(t,meta);if(x.description){const p=document.createElement("p");p.textContent=x.description;c.append(p);}if(x.access_note){const p=document.createElement("p");p.textContent="Access note: "+x.access_note;c.append(p);}if(x.learning_objectives){const p=document.createElement("p");p.textContent="Learning objectives: "+x.learning_objectives;c.append(p);}if(x.content){const d=document.createElement("details");const sum=document.createElement("summary");sum.textContent="Open lesson content";const body=document.createElement("div");body.className="rseen-resource-content";body.textContent=x.content;d.append(sum,body);c.append(d);}if(x.resource_url){try{const u=new URL(x.resource_url);if(["https:","http:"].includes(u.protocol)){const a=document.createElement("a");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=x.resource_type==="video"?"Watch lesson":"Open / Download";c.append(a);}}catch(_){}}list.append(c);});}search.oninput=draw;filter.onchange=draw;if(mode==="general")categoryFilter.onchange=draw;if(mode==="external")examFilter.onchange=draw;draw();target.append(section);return rows.length;
   }
 
   async function renderStudentDailyCourse(){
-    const section=document.createElement("section");section.className="admin-record-card rseen-daily-course";
-    const heading=document.createElement("h3");heading.textContent="Today's Personal Course";
-    const intro=document.createElement("p");intro.textContent="One course lesson each day. Learn, ask questions and track your progress.";
-    const status=document.createElement("p");status.setAttribute("role","status");status.textContent="Loading today's course…";
-    section.append(heading,intro,status);panelContent.append(section);
-    const result=await supabaseClient.rpc("get_rseen_daily_course");
-    if(result.error){status.textContent=result.error.message.includes("No published daily course")?"No course has been published for your class yet. RSEEN Administration must publish a daily lesson.":"Today's course could not load: "+result.error.message;return;}
-    const course=result.data?.[0];if(!course){status.textContent="No daily course is available yet.";return;}
-    status.textContent=course.course_date+" · "+(course.estimated_minutes||20)+" minutes";
-    const title=document.createElement("h4");title.textContent=course.title;
-    const description=document.createElement("p");description.textContent=course.description||course.topic||"Read today's lesson.";
-    section.append(title,description);
-    if(course.learning_objectives){const goals=document.createElement("p");goals.textContent="Learning goals: "+course.learning_objectives;section.append(goals);}
-    if(course.content){const body=document.createElement("div");body.className="rseen-resource-content";body.textContent=course.content;section.append(body);}
-    if(course.resource_url){try{const url=new URL(course.resource_url);if(["https:","http:"].includes(url.protocol)){const link=document.createElement("a");link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open course material";section.append(link);}}catch(_){}}
-    if(course.completed_at){const done=document.createElement("p");done.textContent="Completed today. Come back tomorrow for your next course.";section.append(done);}
-    else{const reflection=document.createElement("textarea");reflection.rows=3;reflection.maxLength=1500;reflection.placeholder="What is one important thing you learned today? (optional)";
-      const complete=document.createElement("button");complete.type="button";complete.className="btn btn-primary";complete.textContent="Mark Today's Course Complete";const feedback=document.createElement("p");feedback.setAttribute("role","status");
-      complete.onclick=async()=>{complete.disabled=true;feedback.textContent="Saving your progress…";const saved=await supabaseClient.rpc("complete_rseen_daily_course",{p_assignment_id:course.assignment_id,p_reflection:reflection.value.trim()||null});if(saved.error){feedback.textContent="Could not save completion: "+saved.error.message;complete.disabled=false;}else{feedback.textContent="Today's course completed. Well done!";complete.textContent="Completed";}};
-      section.append(reflection,complete,feedback);
+    const section=document.createElement("section");
+    section.className="admin-record-card rseen-daily-course";
+    const heading=document.createElement("h3");
+    heading.textContent="Today's Personal Course";
+    const intro=document.createElement("p");
+    intro.textContent="One course lesson each day. Read the lesson, review its learning goals and record what you learned.";
+    const status=document.createElement("p");
+    status.setAttribute("role","status");
+    status.setAttribute("aria-live","polite");
+    status.textContent="Loading today's course…";
+    section.append(heading,intro,status);
+    panelContent.append(section);
+    let result;
+    try{
+      result=await supabaseClient.rpc("get_rseen_daily_course");
+    }catch(error){
+      status.textContent="Today's course could not load: "+(error?.message||"Please check your connection and refresh.");
+      return;
     }
-  }
-
-  async function renderStudentLearningCentrePanel() {
+    if(result.error){
+      const message=String(result.error.message||"");
+      status.textContent=message.includes("No published daily course")
+        ?"No course has been published for your class yet. RSEEN Administration must publish a daily lesson."
+        :"Today's course could not load: "+(message||"Please refresh and try again.");
+      return;
+    }
+    const course=result.data?.[0];
+    if(!course){
+      status.textContent="No daily course is available yet. Please check again later.";
+      return;
+    }
+    status.textContent=(course.course_date||"Today's lesson")+" · "+(course.estimated_minutes||20)+" minutes";
+    const title=document.createElement("h4");
+    title.textContent=course.title||"Today's lesson";
+    const description=document.createElement("p");
+    description.textContent=course.description||course.topic||"Read today's lesson carefully.";
+    section.append(title,description);
+    if(course.learning_objectives){
+      const goals=document.createElement("p");
+      goals.textContent="Learning goals: "+course.learning_objectives;
+      section.append(goals);
+    }
+    if(course.content){
+      const body=document.createElement("div");
+      body.className="rseen-resource-content";
+      body.textContent=course.content;
+      section.append(body);
+    }
+    if(course.resource_url){
+      try{
+        const url=new URL(course.resource_url);
+        if(["https:","http:"].includes(url.protocol)){
+          const link=document.createElement("a");
+          link.href=url.href;
+          link.target="_blank";
+          link.rel="noopener noreferrer";
+          link.textContent="Open course material";
+          section.append(link);
+        }
+      }catch(_){}
+    }
+    if(course.completed_at){
+      const done=document.createElement("p");
+      done.className="rseen-learning-complete-note";
+      done.textContent="Completed today. Your progress has been saved.";
+      section.append(done);
+      return;
+    }
+    const reflection=document.createElement("textarea");
+    reflection.rows=3;
+    reflection.maxLength=1500;
+    reflection.setAttribute("aria-label","Daily lesson reflection");
+    reflection.placeholder="What is one important thing you learned today? (optional)";
+    const complete=document.createElement("button");
+    complete.type="button";
+    complete.className="btn btn-primary";
+    complete.textContent="Mark Today's Course Complete";
+    const feedback=document.createElement("p");
+    feedback.setAttribute("role","status");
+    feedback.setAttribute("aria-live","polite");
+    complete.addEventListener("click",async()=>{
+      if(complete.disabled)return;
+      complete.disabled=true;
+      feedback.textContent="Saving your progress…";
+      try{
+        const saved=await supabaseClient.rpc("complete_rseen_daily_course",{
+          p_assignment_id:course.assignment_id,
+          p_reflection:reflection.value.trim()||null
+        });
+        if(saved.error)throw saved.error;
+        if(saved.data!==true)throw new Error("The server did not confirm your course completion. Please try again.");
+        reflection.disabled=true;
+        complete.textContent="Completed";
+        const done=document.createElement("p");
+        done.className="rseen-learning-complete-note";
+        done.textContent="Completed today. Your progress has been saved.";
+        section.append(done);
+        feedback.textContent="Well done! Your daily course completion is saved to your student account.";
+      }catch(error){
+        feedback.textContent="Could not save completion: "+(error?.message||"Please check your connection and try again.");
+        complete.disabled=false;
+      }
+    });
+    section.append(reflection,complete,feedback);
+  }  async function renderStudentLearningCentrePanel() {
     panelContent.innerHTML="";
-    // Render the monthly course activity first because its loader replaces panelContent.
-    // Then append the daily lesson and library so they remain visible together.
-    await renderStudentAiContentPanel("learning-centre");
-    try{await renderStudentDailyCourse();}catch(error){const note=document.createElement("p");note.textContent="Daily course error: "+error.message;panelContent.append(note);}
-    try{await appendStudentResourceCards("learning");}
-    catch(error){const note=document.createElement("p");note.textContent="Learning resources could not be loaded: "+error.message;panelContent.append(note);}
-  }
-
-  async function renderStudentLearningResourcesPanel() {
+    // Each learning section loads independently so one temporary error cannot hide the others.
+    try{
+      await renderStudentAiContentPanel("learning-centre");
+    }catch(error){
+      const note=document.createElement("section");
+      note.className="admin-record-card";
+      note.textContent="Monthly course activities could not load: "+(error?.message||"Please refresh and try again.");
+      panelContent.append(note);
+    }
+    try{
+      await renderStudentDailyCourse();
+    }catch(error){
+      const note=document.createElement("section");
+      note.className="admin-record-card";
+      note.textContent="Daily course could not load: "+(error?.message||"Please refresh and try again.");
+      panelContent.append(note);
+    }
+    try{
+      await appendStudentResourceCards("learning");
+    }catch(error){
+      const note=document.createElement("section");
+      note.className="admin-record-card";
+      note.textContent="Learning resources could not be loaded: "+(error?.message||"Please refresh and try again.");
+      panelContent.append(note);
+    }
+  }  async function renderStudentLearningResourcesPanel() {
     panelContent.innerHTML="<p>Loading your study library…</p>";
     try{panelContent.innerHTML="";await appendStudentResourceCards("general");}
     catch(error){renderMessage("Study materials could not be loaded: "+error.message);}
