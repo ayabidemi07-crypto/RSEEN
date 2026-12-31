@@ -3864,7 +3864,7 @@ function addPanelGuidance(panel) {
         const activityBox=node("div","admin-record-card");detail.append(activityBox);
         const publishOne=node("button","btn btn-primary","Publish This Student's Result");publishOne.type="button";publishOne.disabled=true;
         const publishMessage=node("small","","");publishMessage.setAttribute("role","status");
-        detail.append(node("div","admin-action-row")).lastChild.append(publishOne,publishMessage);
+        const publishActions=node("div","admin-action-row");publishActions.append(publishOne,publishMessage);detail.append(publishActions);
         try{
           const rows=await getMonthlyActivityMarkRows(studentId,sessionId);
           const preview=categoryPreview(rows);
