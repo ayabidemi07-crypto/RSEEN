@@ -4258,11 +4258,10 @@ async function renderStudentNotificationsPanel() {
         if(p.error||sp.error){renderMessage("RSEEN could not verify your student profile right now. Please refresh and try again.");return;}
         const pr=p.data||{},st=sp.data||{},missing=[];
         if(!pr.full_name)missing.push("full name");
-        if(!pr.phone)missing.push("phone number");
         if(!st.student_code)missing.push("student code");
         if(!st.class_level)missing.push("class level");
-        if(!st.school_name)missing.push("school name");
-        if(st.class_level?.startsWith("SSS")&&!st.department)missing.push("SSS department");
+        const departmentRequired=["subject-selection","my-subjects","assignments","tests","examinations","learning-centre","external-exam-preparation"].includes(panel.id);
+        if(departmentRequired&&st.class_level?.startsWith("SSS")&&!st.department)missing.push("SSS department");
         if(missing.length){
           panelContent.innerHTML="";
           const card=document.createElement("section");card.className="admin-record-card";
