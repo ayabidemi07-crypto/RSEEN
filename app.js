@@ -3754,7 +3754,7 @@ function addPanelGuidance(panel) {
     if(sessions.error){renderMessage("Unable to load monthly sessions: "+sessions.error.message);return;}
     panelContent.innerHTML="";
     const title=document.createElement("h3");title.textContent="Student Results";panelContent.append(title);
-    const intro=document.createElement("p");intro.textContent="Review each student's official performance, then send a result notification. Published results are locked and cannot be edited or remade.";panelContent.append(intro);
+    const intro=document.createElement("p");intro.textContent="Each student has an individual result box. Open a box to review the complete score breakdown, official overall percentage, academic performance level and appeal records. Published results remain locked.";panelContent.append(intro);
     if(!sessions.data?.length){panelContent.append(document.createTextNode("No monthly sessions are available."));return;}
     const select=document.createElement("select");select.className="form-control";
     sessions.data.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.title+" · "+s.status;select.append(o);});
@@ -3768,7 +3768,7 @@ function addPanelGuidance(panel) {
     function addMetric(parent,label,value,weight){
       const tile=document.createElement("div");tile.className="admin-record-card";
       const name=document.createElement("strong");name.textContent=label;
-      const score=document.createElement("p");score.textContent=(value===null||value===undefined?"—":Number(value).toFixed(2)+"%")+(weight?" · weight "+weight+"%":"");
+      const score=document.createElement("p");score.textContent=(value===null||value===undefined?"Not available":Number(value).toFixed(2)+"%")+(weight?" · official weight "+weight+"%":"");
       tile.append(name,score);parent.append(tile);
     }
     async function loadResults(){
@@ -3787,26 +3787,49 @@ function addPanelGuidance(panel) {
       const profileMap=new Map((profiles.data||[]).map(x=>[x.id,x]));
       const studentMap=new Map((students.data||[]).map(x=>[x.user_id,x]));
       list.innerHTML="";
-      const count=document.createElement("p");count.textContent=rows.length+" student result(s)";list.append(count);
+      const count=document.createElement("p");count.textContent=rows.length+" student result(s) · Select a student box to open the full academic scorecard.";list.append(count);
       rows.forEach(row=>{
         const profile=profileMap.get(row.student_id)||{};
         const student=studentMap.get(row.student_id)||{};
-        const card=document.createElement("section");card.className="admin-record-card";
-        const head=document.createElement("div");head.className="student-result-head";
-        const identity=document.createElement("div");
-        const name=document.createElement("h3");name.textContent=profile.full_name||"Student";
-        const meta=document.createElement("p");meta.textContent=(student.class_level||"Class not set")+(student.department?" · "+student.department:"")+(student.student_code?" · "+student.student_code:"");
+        const card=document.createElement("section");card.className="admin-record-card admin-result-student-card";
+        const toggle=document.createElement("button");toggle.type="button";toggle.className="admin-result-student-toggle";toggle.setAttribute("aria-expanded","false");
+        const identity=document.createElement("span");identity.className="admin-result-student-identity";
+        const name=document.createElement("strong");name.textContent=profile.full_name||"Student";
+        const meta=document.createElement("small");meta.textContent=(student.class_level||"Class not set")+(student.department?" · "+student.department:"")+(student.student_code?" · "+student.student_code:"");
         identity.append(name,meta);
-        const scoreBox=document.createElement("div");scoreBox.className="student-result-score";
+        const summary=document.createElement("span");summary.className="admin-result-student-summary";
         const score=document.createElement("strong");score.textContent=Number(row.overall_percent||0).toFixed(2)+"%";
-        const scoreLabel=document.createElement("small");scoreLabel.textContent="Overall performance";
-        scoreBox.append(score,scoreLabel);head.append(identity,scoreBox);
-        const rating=document.createElement("p");rating.textContent="Performance level: "+(row.rating_band||"Not assigned")+" · Overall position: "+(row.position?"#"+row.position:"—")+" · Class position: "+(row.level_position?"#"+row.level_position:"—");
+        const scoreLabel=document.createElement("small");scoreLabel.textContent=row.rating_band||"Performance level pending";
+        summary.append(score,scoreLabel);
+        const cue=document.createElement("span");cue.className="admin-result-open-cue";cue.textContent="View performance ▾";
+        toggle.append(identity,summary,cue);
+        const detail=document.createElement("div");detail.className="admin-result-student-detail";detail.hidden=true;
+        toggle.onclick=()=>{const opening=detail.hidden;detail.hidden=!opening;toggle.setAttribute("aria-expanded",String(opening));cue.textContent=opening?"Close performance ▴":"View performance ▾";};
+        const detailHeading=document.createElement("h4");detailHeading.textContent="Complete academic performance";
+        const rating=document.createElement("p");rating.className="admin-result-level";rating.textContent="Academic performance level: "+(row.rating_band||"Not assigned");
+        const classInfo=document.createElement("p");classInfo.textContent="Student class: "+(student.class_level||"Not set")+(student.department?" · "+student.department:"")+" · Student code: "+(student.student_code||"Not recorded");
         const metrics=document.createElement("div");metrics.className="student-result-categories";
-        addMetric(metrics,"Assignments · 15%",row.assignment_percent,15);
-        addMetric(metrics,"Tests · 20%",row.test_percent,20);
-        addMetric(metrics,"Examinations · 60%",row.examination_percent,60);
-        addMetric(metrics,"Courses · 5%",row.course_percent,5);
+        addMetric(metrics,"Assignments",row.assignment_percent,15);
+        addMetric(metrics,"Tests",row.test_percent,20);
+        addMetric(metrics,"Examinations",row.examination_percent,60);
+        addMetric(metrics,"Courses",row.course_percent,5);
+        const allScores=[row.assignment_percent,row.test_percent,row.examination_percent,row.course_percent];
+        const hasAllScores=allScores.every(v=>v!==null&&v!==undefined);
+        const calc=document.createElement("section");calc.className="admin-result-calculation";
+        const calcTitle=document.createElement("strong");calcTitle.textContent="Overall percentage calculation";
+        const formula=document.createElement("p");
+        if(hasAllScores){
+          const parts=[[row.assignment_percent,15],[row.test_percent,20],[row.examination_percent,60],[row.course_percent,5]];
+          const contributions=parts.map(([v,w])=>Number(v)*w/100);
+          formula.textContent=parts.map(([v,w])=>Number(v).toFixed(2)+"% × "+w+"% = "+(Number(v)*w/100).toFixed(2)).join("  +  ")+"  =  "+contributions.reduce((a,v)=>a+v,0).toFixed(2)+"%";
+        }else{
+          formula.textContent="One or more assessment categories have no graded score. The official overall percentage below is the finalized database calculation, which applies the approved available-category calculation where required.";
+        }
+        const overall=document.createElement("div");overall.className="admin-result-overall";
+        const overallLabel=document.createElement("span");overallLabel.textContent="Official overall percentage";
+        const overallValue=document.createElement("strong");overallValue.textContent=Number(row.overall_percent||0).toFixed(2)+"%";
+        overall.append(overallLabel,overallValue);calc.append(calcTitle,formula,overall);
+        const ranks=document.createElement("p");ranks.textContent="Overall position: "+(row.position?"#"+row.position:"—")+" · Class position: "+(row.level_position?"#"+row.level_position:"—");
         const actions=document.createElement("div");actions.className="admin-action-row";
         const send=document.createElement("button");send.type="button";send.className="btn btn-primary";send.textContent="Send Results";
         const sent=document.createElement("small");sent.setAttribute("role","status");
@@ -3821,9 +3844,11 @@ function addPanelGuidance(panel) {
           if(inserted.error){sent.textContent="Not sent: "+inserted.error.message;send.disabled=false;return;}
           sent.textContent="Result notification sent successfully.";send.textContent="Sent";
         };
-        actions.append(send,sent);
-        const locked=document.createElement("small");locked.textContent="Published and locked · "+(row.finalized_at?new Date(row.finalized_at).toLocaleString():"date unavailable");
-        card.append(head,rating,metrics,actions,locked);list.append(card);
+        const appeal=document.createElement("button");appeal.type="button";appeal.className="btn btn-secondary";appeal.textContent="Open Result Appeals & Academic Review";appeal.onclick=()=>selectPanel(PORTALS.admin.panels.find(p=>p.id==="result-appeals"));
+        actions.append(send,sent,appeal);
+        const locked=document.createElement("small");locked.className="admin-result-lock-note";locked.textContent="Published and locked · "+(row.finalized_at?new Date(row.finalized_at).toLocaleString():"date unavailable");
+        detail.append(detailHeading,rating,classInfo,metrics,calc,ranks,actions,locked);
+        card.append(toggle,detail);list.append(card);
       });
     }
     publish.onclick=async()=>{
