@@ -36,7 +36,7 @@
         { id: "learning-centre", label: "Learning Centre", title: "Learning Centre", content: "Course activities, lessons and guided learning." },
         { id: "learning-resources", label: "RSEEN Digital Library", title: "RSEEN Digital Library", content: "Textbooks, storybooks, funny stories, emotional stories, motivational reading and more." },
         { id: "external-exam-preparation", label: "External Examination Preparation", title: "External Examination Preparation", content: "WAEC, NECO, JAMB, BECE and other examination preparation." },
-        { id: "results", label: "Results & Performance", title: "Results & Performance", content: "Your official monthly results and performance analysis." },
+        { id: "results", label: "Monthly Results & Scorecards", title: "Monthly Results & Scorecards", content: "Your individual monthly performance, score calculations and downloadable records." },
         { id: "monthly-progress", label: "Monthly Progress Tracker", title: "Monthly Progress Tracker", content: "Track your monthly activities and deadline." },
         { id: "leaderboard", label: "Results & Rankings / Leaderboard", title: "Results & Rankings / Leaderboard", content: "See published rankings for your class level." },
         { id: "rewards", label: "Rewards & Prizes", title: "Rewards & Prizes", content: "Your approved awards, prizes and payout details." },
@@ -66,6 +66,7 @@
 
         { id: "courses", label: "Courses & Learning Resources", title: "Courses & Learning Resources", content: "Manage course content, study materials and learning resources." },
         { id: "results", label: "Results & Rankings", title: "Results & Rankings", content: "Review category marks, approve overall monthly scores, calculate rankings and recognise champions." },
+        { id: "monthly-performance", label: "All Students — Monthly Performance", title: "All Students — Monthly Performance", content: "View every student’s monthly scorecards and download detailed reports." },
         { id: "gift-awards", label: "Gift Awards", title: "Gift Awards", content: "Select monthly winners, assign gifts and record when each award is delivered." },
         { id: "assessment-rules", label: "Assessment Rules & Marking", title: "Assessment Rules & Marking", content: "Review the fixed monthly assessment weights, eight-subject activity requirement, calculation formula and monthly deadline." },
         { id: "academic-calendar", label: "Academic Calendar & Session Management", title: "Academic Calendar & Session Management", content: "Create and manage monthly academic sessions, dates, deadlines and extensions." },
@@ -4233,7 +4234,9 @@ async function renderStudentNotificationsPanel() {
     document.getElementById('welcome-register-btn')?.addEventListener('click', () => openStudentLogin(true));
     document.querySelectorAll('[data-open-student]').forEach(button => button.addEventListener('click', () => openStudentLogin(false)));
     const welcomeYear = document.getElementById('welcome-year');
-    if (welcomeYear) welcomeYear.textContent = new Date().getFullYear();
+    if (welcomeYear) welcomeYear.textContent = "2027";
+    const heroStudentImage=document.querySelector(".graduation-hero-image");
+    if(heroStudentImage){fetch("/assets/rseen-welcome-students.b64?v=2027").then(r=>{if(!r.ok)throw new Error("image unavailable");return r.text();}).then(encoded=>{if(heroStudentImage.isConnected&&encoded.trim())heroStudentImage.src="data:image/webp;base64,"+encoded.trim();}).catch(()=>{});}
     // The administrator shortcut stays discreetly hidden in the top-right of the welcome header.
     document.getElementById('admin-portal-btn')?.addEventListener('click', () => openPortal('admin'));
     const leadershipHome = document.querySelector('#home-screen .welcome-wrap');
