@@ -4582,7 +4582,7 @@ async function renderStudentNotificationsPanel() {
       }
     } else if (portalKey === "student" && session?.user) {
       if (panel.id === "logout") {
-        await recordSecurityEvent("logout");const signedOut=await supabaseClient.auth.signOut();
+        await recordSecurityEvent("logout");const signedOut=await supabaseClient.auth.signOut({scope:"local"});
         if(signedOut.error)renderMessage("Could not sign out safely: "+signedOut.error.message);
         else {currentPortal=null;userData=null;showScreen(homeScreen);if(sidebarNav)sidebarNav.innerHTML="";if(panelTitle)panelTitle.textContent="";}
       } else if (panel.id === "overview") {
@@ -5209,29 +5209,36 @@ async function renderStudentNotificationsPanel() {
     backBtns.forEach(btn => btn.onclick = () => {
       showScreen(homeScreen);
     });
-    const logoutButton = document.getElementById('logout-btn');
-    if (logoutButton) logoutButton.onclick = async () => {
-      logoutButton.disabled = true;
-      logoutButton.textContent = 'Signing out…';
+    const logoutButtons = [document.getElementById('logout-btn'), document.getElementById('sidebar-logout-btn')].filter(Boolean);
+    const performLogout = async () => {
+      logoutButtons.forEach(button => { button.disabled = true; button.textContent = 'Signing out…'; });
       try {
         await recordSecurityEvent("logout");
-        const { error } = await supabaseClient.auth.signOut();
+        // End only this device's session; other signed-in devices remain independent.
+        const { error } = await supabaseClient.auth.signOut({ scope: 'local' });
         if (error) throw error;
         currentPortal = null;
         userData = null;
+        activeStudentPanel = null;
+        activeAssessmentInProgress = false;
         const sidebar = document.getElementById('sidebar');
         const backdrop = document.getElementById('sidebar-backdrop');
         if (sidebar) sidebar.classList.remove('is-open');
         if (backdrop) backdrop.hidden = true;
+        if (sidebarNav) sidebarNav.innerHTML = '';
+        if (panelContent) panelContent.innerHTML = '';
+        if (panelTitle) panelTitle.textContent = '';
+        if (userEmail) userEmail.textContent = '';
         showScreen(homeScreen);
         window.history.replaceState({}, document.title, window.location.pathname);
+        homeScreen?.focus?.({ preventScroll: true });
       } catch (error) {
         renderMessage(error.message || 'Unable to sign out. Please try again.');
       } finally {
-        logoutButton.disabled = false;
-        logoutButton.textContent = '↪ Logout';
+        logoutButtons.forEach(button => { button.disabled = false; button.textContent = '↪ Logout'; });
       }
     };
+    logoutButtons.forEach(button => button.addEventListener('click', performLogout));
 
     const panelsBtn = document.getElementById('panels-btn');
     if (panelsBtn) {
