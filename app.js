@@ -1571,9 +1571,10 @@ function addPanelGuidance(panel) {
     const summary=document.createElement("p");summary.setAttribute("role","status");
     const actions=document.createElement("div");actions.className="admin-action-row";
     const approveAll=document.createElement("button");approveAll.type="button";approveAll.className="btn btn-primary";approveAll.textContent="Approve all pending in this selection";approveAll.disabled=true;
-    const publishApproved=document.createElement("button");publishApproved.type="button";publishApproved.className="btn btn-primary";publishApproved.textContent="Publish approved assessment to students";publishApproved.disabled=true;
+    const publishApproved=document.createElement("button");publishApproved.type="button";publishApproved.className="btn btn-primary";publishApproved.textContent="Publish this assessment";publishApproved.disabled=true;
+    const publishAll=document.createElement("button");publishAll.type="button";publishAll.className="btn btn-primary";publishAll.textContent="Publish all ready assessments";
     const refresh=document.createElement("button");refresh.type="button";refresh.className="btn btn-secondary";refresh.textContent="Refresh questions";
-    actions.append(approveAll,publishApproved,refresh);
+    actions.append(approveAll,publishApproved,publishAll,refresh);
     const cards=document.createElement("div");cards.className="admin-results-queue";
     let pendingCountCache=0;
     let currentRows=[];
@@ -1633,43 +1634,50 @@ function addPanelGuidance(panel) {
       summary.textContent=(update.data?.length||0)+" question(s) approved successfully.";
       await loadRows();
     };
-    publishApproved.onclick=async()=>{
-      const kind=typeSelect.value;
-      if(kind==="all"){summary.textContent="Choose Test, Assignment or Examination before publishing.";return;}
-      const expected={assignment:2,test:20,examination:40}[kind];
-      const approvedRows=currentRows.filter(x=>x.activity_type===kind&&x.is_active&&x.is_approved);
-      const grouped=new Map();
-      approvedRows.forEach(q=>{if(!grouped.has(q.subject_offering_id))grouped.set(q.subject_offering_id,[]);grouped.get(q.subject_offering_id).push(q);});
-      if(!grouped.size){summary.textContent="There are no approved active questions in this selection.";return;}
-      const incomplete=Array.from(grouped.entries()).filter(([,items])=>items.length!==expected);
-      if(incomplete.length){
-        summary.textContent="Publication paused: each subject needs exactly "+expected+" approved question(s). "+incomplete.map(([id,items])=>(offerings.data||[]).find(x=>x.id===id)?.class_level+" "+(offerings.data||[]).find(x=>x.id===id)?.subjects?.name+": "+items.length).join(" · ");
-        return;
-      }
+    async function publishQuestionGroups(onlyKind=null){
+      const kindNames={assignment:"Assignment",test:"Test",examination:"Examination"};
+      const expectedCounts={assignment:2,test:20,examination:40};
+      const durationMinutes={assignment:null,test:9,examination:27};
       const session=(sessions.data||[]).find(x=>x.id===sessionSelect.value);
-      if(!session){summary.textContent="Select a valid monthly session.";return;}
-      const names={assignment:"Assignment",test:"Test",examination:"Examination"};
-      const duration={assignment:null,test:9,examination:27}[kind];
-      const subjectLabel=id=>{const x=(offerings.data||[]).find(o=>o.id===id);return x?(x.class_level+(x.department?" "+x.department:"")+" "+(x.subjects?.name||"Subject")):"RSEEN subject";};
-      const totalQuestions=Array.from(grouped.values()).reduce((n,x)=>n+x.length,0);
-      if(!window.confirm("Publish "+grouped.size+" "+names[kind].toLowerCase()+" activity/activities containing "+totalQuestions+" approved questions to eligible students in "+session.title+"? Students will only see the activity matching their class and selected subjects."))return;
-      publishApproved.disabled=true;summary.textContent="Publishing assessments…";
+      if(!session){summary.textContent="Select a valid monthly session first.";return;}
+      publishApproved.disabled=true;publishAll.disabled=true;
+      summary.textContent="Checking approved questions across the selected monthly session…";
+      const allQuestions=[];
+      for(let from=0;from<10000;from+=1000){
+        let query=supabaseClient.from("question_bank_items").select("id,session_id,subject_offering_id,activity_type,marks").eq("session_id",sessionSelect.value).eq("is_active",true).eq("is_approved",true).in("activity_type",onlyKind?[onlyKind]:["assignment","test","examination"]).order("created_at",{ascending:true}).range(from,from+999);
+        const page=await query;
+        if(page.error){summary.textContent="Could not verify the approved question bank: "+page.error.message;publishApproved.disabled=false;publishAll.disabled=false;return;}
+        allQuestions.push(...(page.data||[]));
+        if((page.data||[]).length<1000)break;
+      }
+      const grouped=new Map();
+      allQuestions.forEach(q=>{const key=q.activity_type+"|"+q.subject_offering_id;if(!grouped.has(key))grouped.set(key,{kind:q.activity_type,offeringId:q.subject_offering_id,items:[]});grouped.get(key).items.push(q);});
+      const ready=Array.from(grouped.values()).filter(group=>group.items.length===expectedCounts[group.kind]);
+      const incomplete=Array.from(grouped.values()).filter(group=>group.items.length!==expectedCounts[group.kind]);
+      if(!ready.length){summary.textContent="Nothing is ready to publish. Each subject needs exactly 2 approved Assignment questions, 20 Test questions or 40 Examination questions. Incomplete groups found: "+incomplete.length+".";publishApproved.disabled=typeSelect.value==="all"||!currentRows.some(x=>x.is_active&&x.is_approved);publishAll.disabled=false;return;}
+      const mode=onlyKind?kindNames[onlyKind]:"all assessment types";
+      if(!window.confirm("Publish "+ready.length+" complete subject assessment(s) for "+mode+" in "+session.title+"? Only the matching class and selected-subject students will see them. "+incomplete.length+" incomplete subject group(s) will remain unpublished.")){publishApproved.disabled=typeSelect.value==="all"||!currentRows.some(x=>x.is_active&&x.is_approved);publishAll.disabled=false;return;}
       const auth=await supabaseClient.auth.getSession();const userId=auth.data.session?.user?.id;
-      if(!userId){summary.textContent="Your administrator session expired. Sign in again.";publishApproved.disabled=false;return;}
-      const sessionEnd=session.ends_on?new Date(session.ends_on+"T23:59:59").toISOString():null;
-      let created=0,updated=0,skipped=0,failed=[];
-      for(const [offeringId,items] of grouped.entries()){
+      if(!userId){summary.textContent="Your administrator session expired. Sign in again.";publishApproved.disabled=false;publishAll.disabled=false;return;}
+      const offeringMap=new Map((offerings.data||[]).map(x=>[x.id,x]));
+      const subjectLabel=id=>{const x=offeringMap.get(id);return x?(x.class_level+(x.department?" "+x.department:"")+" "+(x.subjects?.name||"Subject")):"RSEEN subject";};
+      let created=0,updated=0,skipped=0;const failed=[];
+      for(const group of ready){
+        const kind=group.kind,offeringId=group.offeringId,items=group.items;
         const existing=await supabaseClient.from("academic_activities").select("id,is_published").eq("session_id",sessionSelect.value).eq("subject_offering_id",offeringId).eq("activity_type",kind).order("created_at",{ascending:false}).limit(1).maybeSingle();
-        if(existing.error){failed.push(subjectLabel(offeringId)+": "+existing.error.message);continue;}
+        if(existing.error){failed.push(subjectLabel(offeringId)+" "+kind+": "+existing.error.message);continue;}
         if(existing.data?.is_published){skipped++;continue;}
-        const payload={session_id:sessionSelect.value,subject_offering_id:offeringId,activity_type:kind,title:"Monthly "+names[kind]+" — "+subjectLabel(offeringId),instructions:kind==="assignment"?"Answer both questions clearly and submit your work before the monthly deadline.":"Answer all questions within the allocated time. Your work will be saved and submitted according to RSEEN assessment rules.",duration_minutes:duration,available_from:new Date().toISOString(),due_at:sessionEnd,max_score:items.reduce((sum,q)=>sum+Number(q.marks||0),0),is_published:true,created_by:userId};
-        const result=existing.data?await supabaseClient.from("academic_activities").update(payload).eq("id",existing.data.id):await supabaseClient.from("academic_activities").insert(payload);
-        if(result.error){failed.push(subjectLabel(offeringId)+": "+result.error.message);continue;}
+        const payload={session_id:sessionSelect.value,subject_offering_id:offeringId,activity_type:kind,title:"Monthly "+kindNames[kind]+" — "+subjectLabel(offeringId),instructions:kind==="assignment"?"Answer both questions clearly and submit your work before the monthly deadline.":"Answer all questions within the allocated time. Your work will be saved and submitted according to RSEEN assessment rules.",duration_minutes:durationMinutes[kind],available_from:new Date().toISOString(),due_at:session.ends_on?new Date(session.ends_on+"T23:59:59").toISOString():null,max_score:items.reduce((sum,q)=>sum+Number(q.marks||0),0),is_published:true,created_by:userId};
+        const saved=existing.data?await supabaseClient.from("academic_activities").update(payload).eq("id",existing.data.id):await supabaseClient.from("academic_activities").insert(payload);
+        if(saved.error){failed.push(subjectLabel(offeringId)+" "+kind+": "+saved.error.message);continue;}
         if(existing.data)updated++;else created++;
       }
-      summary.textContent="Publication complete: "+created+" created, "+updated+" drafts updated, "+skipped+" already published."+(failed.length?" Failed: "+failed.join(" | "):" Students can now see published activities in their dashboards.");
-      await loadRows();
-    };
+      summary.textContent="Publishing finished: "+created+" new, "+updated+" draft(s) published, "+skipped+" already published, "+incomplete.length+" incomplete group(s) held back."+(failed.length?" Errors: "+failed.join(" | "):"");
+      if(!failed.length&&created+updated+skipped>0)summary.textContent+=" Students can now see the published activities in their matching dashboards.";
+      await loadRows();publishAll.disabled=false;
+    }
+    publishApproved.onclick=async()=>{if(typeSelect.value==="all"){summary.textContent="Choose Test, Assignment or Examination to publish one assessment category, or use Publish all ready assessments.";return;}await publishQuestionGroups(typeSelect.value);};
+    publishAll.onclick=async()=>{await publishQuestionGroups(null);};
     refresh.onclick=loadRows;await loadRows();
   }
 
