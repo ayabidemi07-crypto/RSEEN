@@ -31,6 +31,9 @@
         { id: "subscription", label: "Subscription & Payment", title: "Subscription & Payment", content: "Your monthly fee, payment receipts and status." },
         { id: "help", label: "Complaints & Support", title: "Complaints & Support", content: "Send complaints, track tickets and receive administrator replies." },
         { id: "faq", label: "FAQ & Help Centre", title: "FAQ & Help Centre", content: "Read answers to common RSEEN questions." },
+        { id: "assessment-rules", label: "Assessment Rules & Marking", title: "Assessment Rules & Marking", content: "Understand assessment requirements, timers, marking and result calculations." },
+        { id: "academic-calendar", label: "Academic Calendar", title: "Academic Calendar", content: "View published monthly sessions, assessment dates and deadlines." },
+        { id: "result-appeals", label: "Result Appeals & Academic Review", title: "Result Appeals & Academic Review", content: "Request a formal review of a finalized result and track the decision." },
         { id: "settings", label: "Account Settings & Security", title: "Account Settings & Security", content: "Protect and manage your account." },
         { id: "logout", label: "Logout", title: "Logout", content: "Securely sign out of your RSEEN student account." }
       ]
@@ -49,6 +52,9 @@
         { id: "results", label: "Results & Rankings", title: "Results & Rankings", content: "Review category marks, approve overall monthly scores, calculate rankings and recognise champions." },
         { id: "gift-awards", label: "Gift Awards", title: "Gift Awards", content: "Select monthly winners, assign gifts and record when each award is delivered." },
         { id: "assessment-rules", label: "Assessment Rules & Marking", title: "Assessment Rules & Marking", content: "Review the fixed monthly assessment weights, eight-subject activity requirement, calculation formula and monthly deadline." },
+        { id: "academic-calendar", label: "Academic Calendar & Session Management", title: "Academic Calendar & Session Management", content: "Create and manage monthly academic sessions, dates, deadlines and extensions." },
+        { id: "result-appeals", label: "Result Appeals & Academic Review", title: "Result Appeals & Academic Review", content: "Review student appeals, document decisions and notify students." },
+        { id: "audit-centre", label: "System Activity & Audit Centre", title: "System Activity & Audit Centre", content: "Review traceable system, assessment, payment and administrator activity." },
         { id: "certificates", label: "Certificates", title: "Certificates", content: "Review eligibility, issue certificates and manage verification." },
         { id: "subscription", label: "Payments & Subscriptions", title: "Payments & Subscriptions", content: "Review monthly fees, payment evidence and payment decisions." },
         { id: "sessions", label: "Monthly Sessions", title: "Monthly Sessions", content: "Create and manage the monthly academic cycle and deadlines." },
@@ -2119,21 +2125,21 @@ function addPanelGuidance(panel) {
     if(mode==="add")buildForm();else await loadList();
   }
 
+
   function renderMonthlyMarkingGuide(portal) {
     const section=document.createElement("section");
     section.className="admin-record-card monthly-marking-guide";
     const heading=document.createElement("h3");
-    heading.textContent=portal==="admin"?"Official Monthly Marking Framework":"How Your Monthly Marks Are Calculated";
+    heading.textContent=portal==="admin"?"Official Assessment Rules & Marking Framework":"RSEEN Assessment Rules";
     const intro=document.createElement("p");
-    intro.textContent="Every student selects exactly 8 eligible subjects. The monthly set contains 5 assignments across randomly selected subjects (2 theory questions each), 8 tests, 8 examinations and 8 course activities: 29 activities in total.";
+    intro.textContent="Every student selects exactly 8 approved subjects. The monthly programme contains 5 assignments, 8 tests, 8 examinations and 8 course assessments. The published rules apply consistently to every student in the same session.";
     const weights=document.createElement("div");weights.className="monthly-marking-grid";
-    const rows=[
-      ["Assignments","5 random activities · 2 theory questions each","15%"],
-      ["Tests","8 activities · 20 questions each","20%"],
-      ["Examinations","8 activities · 40 questions each","60%"],
-      ["Courses","8 activities","5%"]
-    ];
-    rows.forEach(([name,count,weight])=>{
+    [
+      ["Assignments","5 activities · 2 theory questions each","15%"],
+      ["Tests","8 activities · 20 questions each · 9 minutes each","20%"],
+      ["Examinations","8 activities · 40 questions each · 27 minutes each","60%"],
+      ["Courses","8 measurable course assessments","5%"]
+    ].forEach(([name,count,weight])=>{
       const card=document.createElement("article");card.className="overview-stat-card";
       const title=document.createElement("strong");title.textContent=name;
       const detail=document.createElement("p");detail.textContent=count;
@@ -2141,22 +2147,271 @@ function addPanelGuidance(panel) {
       card.append(title,detail,value);weights.append(card);
     });
     const formula=document.createElement("p");
-    formula.innerHTML="<strong>Calculation:</strong> (Assignment average × 0.15) + (Test average × 0.20) + (Examination average × 0.60) + (Course average × 0.05) = overall monthly score out of 100%.";
+    formula.innerHTML="<strong>Official calculation:</strong> (Assignment average × 0.15) + (Test average × 0.20) + (Examination average × 0.60) + (Course average × 0.05).";
     const example=document.createElement("p");
-    example.innerHTML="<strong>Example:</strong> 80% assignment, 75% test, 90% examination and 80% course results produce 12 + 15 + 54 + 4 = <strong>85% overall</strong>.";
-    const calendar=document.createElement("div");calendar.className="panel-guidance-tip";
-    const calendarTitle=document.createElement("strong");calendarTitle.textContent="MONTHLY CALENDAR";
-    const calendarText=document.createElement("span");calendarText.textContent="The session opens on the 1st and closes on the 20th of each month. Students should complete and submit all required activities before the deadline.";
-    calendar.append(calendarTitle,calendarText);
-    const ranking=document.createElement("p");
-    ranking.textContent="After results are checked and approved, the platform uses the overall monthly percentage to determine students’ overall ranking and each level’s Champion. The top three are considered for rewards; first and second positions are planned for scholarships. Awards remain subject to the published session rules and verification.";
-    const rating=document.createElement("p");
-    rating.textContent="Your result will show each category score, your weighted overall percentage, the approved rating band and your overall and level rankings.";
-    const adminNote=document.createElement("p");
-    adminNote.textContent="Administrator controls: publish the correct eight-subject activity set, verify marks and missing submissions, approve results, then release rankings and award decisions. Do not change the approved 15% / 20% / 60% / 5% weights without an authorised policy update.";
-    section.append(heading,intro,weights,formula,example,calendar,ranking,rating);
-    if(portal==="admin")section.append(adminNote);
+    example.innerHTML="<strong>Example:</strong> 80% assignment, 75% test, 90% examination and 100% course produce 12 + 15 + 54 + 5 = <strong>86% overall</strong>.";
+    const rules=document.createElement("ul");
+    [
+      "Monthly session opens on the 1st and closes on the 20th, unless an authorised extension is published.",
+      "Objective questions are automatically marked against protected answer keys.",
+      "Theory and other manually assessed responses require an examiner, a marking scheme, marks awarded and feedback.",
+      "Partial marks may be awarded when the approved marking scheme permits them.",
+      "Timers, submission deadlines, subject eligibility and attempt limits are enforced by the server.",
+      "Results remain provisional until all required marking and review checks are complete.",
+      "Finalized results are locked. Corrections require an authorised, documented review."
+    ].forEach(t=>{const li=document.createElement("li");li.textContent=t;rules.append(li);});
+    const note=document.createElement("p");note.className="panel-guidance-tip";
+    note.textContent="Policy protection: the 15% / 20% / 60% / 5% weights and assessment counts are the current approved RSEEN rules. Do not change them by editing browser values. A future policy change must be approved, versioned and applied consistently by the database calculation process.";
+    section.append(heading,intro,weights,formula,example,rules,note);
     panelContent.append(section);
+  }
+
+  async function renderAssessmentControlCentre() {
+    panelContent.innerHTML="";
+    renderMonthlyMarkingGuide("admin");
+    const section=document.createElement("section");section.className="admin-record-card";
+    const h=document.createElement("h3");h.textContent="Manual marking queue";
+    const p=document.createElement("p");p.textContent="Review submitted theory and written responses. Check the approved question and marking scheme before awarding marks. Objective answers that have already been automatically graded should not be re-marked here.";
+    const status=document.createElement("p");status.setAttribute("role","status");
+    const list=document.createElement("div");list.className="admin-results-queue";
+    section.append(h,p,status,list);panelContent.append(section);
+    status.textContent="Loading submissions awaiting marking…";
+    const [subRes,activityRes,studentRes]=await Promise.all([
+      supabaseClient.from("activity_submissions").select("id,activity_id,student_id,response_text,answers,score,status,submitted_at,examiner_feedback").in("status",["submitted","pending_review"]).order("submitted_at",{ascending:true}).limit(250),
+      supabase.from("academic_activities").select("id,title,activity_type,max_score,subject_offering_id").limit(1000),
+      supabaseClient.rpc("admin_list_rseen_students")
+    ]);
+    if(subRes.error||activityRes.error||studentRes.error){status.textContent="Marking queue could not load: "+(subRes.error||activityRes.error||studentRes.error).message;return;}
+    const activities=new Map((activityRes.data||[]).map(x=>[x.id,x]));
+    const students=new Map((studentRes.data||[]).map(x=>[x.user_id,x]));
+    const pending=(subRes.data||[]).filter(x=>{
+      const a=activities.get(x.activity_id);
+      return a && (x.score===null || (x.response_text&&String(x.response_text).trim()));
+    });
+    status.textContent=pending.length+" submission(s) need examiner attention.";
+    if(!pending.length){list.textContent="There are no submissions awaiting manual marking.";return;}
+    pending.forEach(sub=>{
+      const activity=activities.get(sub.activity_id)||{},student=students.get(sub.student_id)||{};
+      const card=document.createElement("article");card.className="admin-record-card";
+      const title=document.createElement("h4");title.textContent=(student.full_name||student.email||"Student")+" · "+(activity.title||"Assessment");
+      const meta=document.createElement("p");meta.textContent=[student.class_level,activity.activity_type,new Date(sub.submitted_at).toLocaleString()].filter(Boolean).join(" · ");
+      const answer=document.createElement("pre");answer.className="rseen-answer-preview";answer.textContent=sub.response_text||JSON.stringify(sub.answers||{},null,2);
+      const max=Number(activity.max_score||100);
+      const markLabel=document.createElement("label");markLabel.className="form-field";markLabel.textContent="Marks awarded (maximum "+max+")";
+      const mark=document.createElement("input");mark.type="number";mark.min="0";mark.max=String(max);mark.step="0.5";mark.required=true;mark.value=sub.score==null?"":String(sub.score);markLabel.append(mark);
+      const feedbackLabel=document.createElement("label");feedbackLabel.className="form-field";feedbackLabel.textContent="Examiner feedback";
+      const feedback=document.createElement("textarea");feedback.rows=3;feedback.maxLength=4000;feedback.value=sub.examiner_feedback||"";feedbackLabel.append(feedback);
+      const save=document.createElement("button");save.type="button";save.className="btn btn-primary";save.textContent="Save marking";
+      const result=document.createElement("p");result.setAttribute("role","status");
+      save.onclick=async()=>{
+        const score=Number(mark.value);
+        if(!Number.isFinite(score)||score<0||score>max){result.textContent="Enter a valid mark from 0 to "+max+".";return;}
+        save.disabled=true;result.textContent="Saving examiner marks…";
+        const user=(await supabaseClient.auth.getSession()).data.session?.user;
+        if(!user){result.textContent="Your admin session has expired. Sign in again.";save.disabled=false;return;}
+        const upd=await supabaseClient.from("activity_submissions").update({
+          score,examiner_feedback:feedback.value.trim()||null,status:"graded",
+          graded_at:new Date().toISOString(),graded_by:user.id
+        }).eq("id",sub.id);
+        if(upd.error){result.textContent="Marking was not saved: "+upd.error.message;save.disabled=false;return;}
+        result.textContent="Mark saved. The submission is now marked.";
+        card.dataset.marked="true";save.disabled=true;
+      };
+      card.append(title,meta,answer,markLabel,feedbackLabel,save,result);list.append(card);
+    });
+  }
+
+  async function renderAcademicCalendar(portal) {
+    panelContent.innerHTML="";
+    const isAdmin=portal==="admin";
+    const section=document.createElement("section");section.className="admin-record-card";
+    const h=document.createElement("h3");h.textContent=isAdmin?"Academic Calendar & Session Management":"RSEEN Academic Calendar";
+    const p=document.createElement("p");p.textContent=isAdmin?"Create and maintain monthly sessions. Keep the 1st–20th cycle clear, publish any approved extension, and avoid overlapping active sessions.":"View the published academic sessions and their official opening and closing dates.";
+    section.append(h,p);panelContent.append(section);
+    if(isAdmin){
+      const form=document.createElement("form");form.className="auth-form";
+      const field=(label,type,required=true)=>{const wrap=document.createElement("label");wrap.className="form-field";wrap.textContent=label;const input=document.createElement("input");input.type=type;input.required=required;wrap.append(input);form.append(wrap);return input;};
+      const code=field("Session code","text"),title=field("Session title","text"),start=field("Opening date","date"),end=field("Closing date","date"),fee=field("Monthly fee (₦)","number");
+      fee.min="0";fee.value="500";
+      const statusWrap=document.createElement("label");statusWrap.className="form-field";statusWrap.textContent="Publication status";
+      const state=document.createElement("select");["draft","published","active","closed","archived"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;state.append(o);});statusWrap.append(state);form.append(statusWrap);
+      const save=document.createElement("button");save.type="submit";save.className="btn btn-primary";save.textContent="Create monthly session";
+      const message=document.createElement("p");message.setAttribute("role","status");form.append(save,message);section.append(form);
+      form.onsubmit=async e=>{
+        e.preventDefault();
+        if(end.value<start.value){message.textContent="Closing date cannot be before the opening date.";return;}
+        save.disabled=true;message.textContent="Saving session…";
+        const result=await supabaseClient.rpc("admin_set_rseen_monthly_session",{p_session_id:null,p_session_code:code.value.trim(),p_title:title.value.trim(),p_starts_on:start.value,p_ends_on:end.value,p_monthly_fee_ngn:Number(fee.value),p_status:state.value});
+        if(result.error){message.textContent="Session was not saved: "+result.error.message;save.disabled=false;return;}
+        message.textContent="Monthly session created successfully.";form.reset();fee.value="500";await loadRows();save.disabled=false;
+      };
+    }
+    const list=document.createElement("div");list.className="admin-results-queue";section.append(list);
+    async function loadRows(){
+      list.textContent="Loading sessions…";
+      let query=supabaseClient.from("monthly_sessions").select("id,session_code,title,starts_on,ends_on,monthly_fee_ngn,status,created_at").order("starts_on",{ascending:false}).limit(60);
+      if(!isAdmin)query=query.in("status",["published","active"]);
+      const res=await query;
+      if(res.error){list.textContent="Calendar could not load: "+res.error.message;return;}
+      list.innerHTML="";
+      if(!(res.data||[]).length){list.textContent="No published academic sessions are available yet.";return;}
+      res.data.forEach(row=>{
+        const card=document.createElement("article");card.className="admin-record-card";
+        const title=document.createElement("h4");title.textContent=row.title||row.session_code;
+        const dates=document.createElement("p");dates.textContent="Opens "+row.starts_on+" · Closes "+row.ends_on;
+        const meta=document.createElement("p");meta.textContent="₦"+Number(row.monthly_fee_ngn||500).toLocaleString("en-NG")+" monthly · "+String(row.status).toUpperCase();
+        card.append(title,dates,meta);
+        if(isAdmin){
+          const edit=document.createElement("button");edit.type="button";edit.className="btn btn-secondary";edit.textContent="Edit session";
+          edit.onclick=()=>{
+            const form=section.querySelector("form");if(!form)return;
+            const controls=form.querySelectorAll("input,select");
+            controls[0].value=row.session_code||"";controls[1].value=row.title||"";controls[2].value=row.starts_on;controls[3].value=row.ends_on;controls[4].value=String(row.monthly_fee_ngn||500);controls[5].value=row.status;
+            form.dataset.editId=row.id;form.querySelector('button[type="submit"]').textContent="Save session changes";form.scrollIntoView({behavior:"smooth",block:"start"});
+          };
+          card.append(edit);
+        }
+        list.append(card);
+      });
+    }
+    if(isAdmin){
+      const form=section.querySelector("form");
+      form.addEventListener("submit",()=>{});
+      const original=form.onsubmit;
+      form.onsubmit=async e=>{
+        e.preventDefault();
+        if(end.value<start.value){form.querySelector('[role="status"]').textContent="Closing date cannot be before the opening date.";return;}
+        const button=form.querySelector('button[type="submit"]'),message=form.querySelector('[role="status"]');
+        button.disabled=true;message.textContent="Saving session…";
+        const result=await supabaseClient.rpc("admin_set_rseen_monthly_session",{p_session_id:form.dataset.editId||null,p_session_code:code.value.trim(),p_title:title.value.trim(),p_starts_on:start.value,p_ends_on:end.value,p_monthly_fee_ngn:Number(fee.value),p_status:state.value});
+        if(result.error){message.textContent="Session was not saved: "+result.error.message;button.disabled=false;return;}
+        delete form.dataset.editId;button.textContent="Create monthly session";message.textContent="Session saved.";form.reset();fee.value="500";await loadRows();button.disabled=false;
+      };
+    }
+    await loadRows();
+  }
+
+  async function renderResultAppeals(portal) {
+    panelContent.innerHTML="";
+    const isAdmin=portal==="admin";
+    const heading=document.createElement("h3");heading.textContent=isAdmin?"Result Appeals & Academic Review":"Request a Result Review";
+    const intro=document.createElement("p");intro.textContent=isAdmin?"Review each appeal fairly, check the original assessment and marking records, record the decision and explain it to the student. Do not change marks without checking the approved marking scheme.":"You can request a review of a finalized monthly result if you believe there is a marking or calculation error. Explain the issue clearly. Submitting an appeal does not automatically change your score.";
+    panelContent.append(heading,intro);
+    if(!isAdmin){
+      const auth=await supabaseClient.auth.getSession(),user=auth.data.session?.user;
+      if(!user){renderMessage("Sign in to request a result review.");return;}
+      const results=await supabaseClient.from("student_results").select("id,session_id,overall_percent,finalized").eq("student_id",user.id).eq("finalized",true).order("finalized_at",{ascending:false});
+      if(results.error){renderMessage("Your finalized results could not load: "+results.error.message);return;}
+      const form=document.createElement("form");form.className="auth-form admin-record-card";
+      const resultLabel=document.createElement("label");resultLabel.className="form-field";resultLabel.textContent="Finalized result";
+      const resultSelect=document.createElement("select");resultSelect.required=true;
+      const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose a result";resultSelect.append(placeholder);
+      const sessionIds=[...new Set((results.data||[]).map(r=>r.session_id))];
+      const sessionsRes=sessionIds.length?await supabaseClient.from("monthly_sessions").select("id,title").in("id",sessionIds):{data:[],error:null};
+      if(sessionsRes.error){renderMessage("Session labels could not load: "+sessionsRes.error.message);return;}
+      const sessionMap=new Map((sessionsRes.data||[]).map(x=>[x.id,x.title]));
+      (results.data||[]).forEach(r=>{const o=document.createElement("option");o.value=r.id;o.dataset.session=r.session_id;o.textContent=(sessionMap.get(r.session_id)||"Monthly session")+" · "+Number(r.overall_percent||0).toFixed(2)+"%";resultSelect.append(o);});
+      resultLabel.append(resultSelect);
+      const categoryLabel=document.createElement("label");categoryLabel.className="form-field";categoryLabel.textContent="Appeal category";
+      const category=document.createElement("select");category.required=true;
+      [["score_error","Incorrect score"],["missing_mark","Missing mark"],["marking_rubric","Marking scheme concern"],["wrong_result","Incorrect result"],["technical_issue","Technical issue"],["other","Other"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;category.append(o);});categoryLabel.append(category);
+      const subjectLabel=document.createElement("label");subjectLabel.className="form-field";subjectLabel.textContent="Subject or assessment (if applicable)";
+      const subject=document.createElement("input");subject.maxLength=160;subject.value="Overall monthly result";subjectLabel.append(subject);
+      const reasonLabel=document.createElement("label");reasonLabel.className="form-field";reasonLabel.textContent="Explain why you are requesting a review (minimum 20 characters)";
+      const reason=document.createElement("textarea");reason.required=true;reason.minLength=20;reason.maxLength=5000;reason.rows=5;reasonLabel.append(reason);
+      const submit=document.createElement("button");submit.type="submit";submit.className="btn btn-primary";submit.textContent="Submit appeal";
+      const message=document.createElement("p");message.setAttribute("role","status");
+      form.append(resultLabel,categoryLabel,subjectLabel,reasonLabel,submit,message);panelContent.append(form);
+      form.onsubmit=async e=>{
+        e.preventDefault();const selected=resultSelect.selectedOptions[0];
+        if(!selected?.value){message.textContent="Choose the finalized result you want reviewed.";return;}
+        submit.disabled=true;message.textContent="Submitting appeal…";
+        const saved=await supabaseClient.from("student_result_appeals").insert({student_id:user.id,result_id:selected.value,session_id:selected.dataset.session,category:category.value,subject:subject.value.trim()||"General result review",reason:reason.value.trim()});
+        if(saved.error){message.textContent="Appeal was not submitted: "+saved.error.message;submit.disabled=false;return;}
+        message.textContent="Your appeal has been submitted. You can track its status below.";form.reset();subject.value="Overall monthly result";await loadAppeals();submit.disabled=false;
+      };
+    }
+    const list=document.createElement("div");list.className="admin-results-queue";panelContent.append(list);
+    async function loadAppeals(){
+      list.textContent="Loading appeal records…";
+      let query=supabaseClient.from("student_result_appeals").select("id,student_id,result_id,session_id,category,subject,reason,status,admin_response,reviewed_by,reviewed_at,created_at").order("created_at",{ascending:false}).limit(200);
+      if(!isAdmin){const user=(await supabaseClient.auth.getSession()).data.session?.user;if(!user)return;query=query.eq("student_id",user.id);}
+      const res=await query;if(res.error){list.textContent="Appeals could not load: "+res.error.message;return;}
+      list.innerHTML="";
+      if(!(res.data||[]).length){list.textContent=isAdmin?"No student appeals have been submitted yet.":"You have not submitted any result appeals.";return;}
+      const studentRes=isAdmin?await supabaseClient.rpc("admin_list_rseen_students"):{data:[],error:null};
+      if(studentRes.error){list.textContent="Student details could not load: "+studentRes.error.message;return;}
+      const studentMap=new Map((studentRes.data||[]).map(x=>[x.user_id,x]));
+      res.data.forEach(row=>{
+        const card=document.createElement("article");card.className="admin-record-card";
+        const student=studentMap.get(row.student_id)||{};
+        const title=document.createElement("h4");title.textContent=isAdmin?(student.full_name||student.email||"Student"):"Appeal · "+row.subject;
+        const meta=document.createElement("p");meta.textContent=[row.category.replaceAll("_"," "),row.status.replaceAll("_"," "),new Date(row.created_at).toLocaleString()].join(" · ");
+        const reason=document.createElement("p");reason.textContent=row.reason;
+        card.append(title,meta,reason);
+        if(isAdmin){
+          const responseLabel=document.createElement("label");responseLabel.className="form-field";responseLabel.textContent="Decision / response";
+          const response=document.createElement("textarea");response.rows=3;response.maxLength=4000;response.value=row.admin_response||"";responseLabel.append(response);
+          const stateLabel=document.createElement("label");stateLabel.className="form-field";stateLabel.textContent="Review status";
+          const state=document.createElement("select");["submitted","under_review","approved","rejected","closed"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v.replaceAll("_"," ");state.append(o);});state.value=row.status;stateLabel.append(state);
+          const save=document.createElement("button");save.type="button";save.className="btn btn-primary";save.textContent="Save review decision";
+          const note=document.createElement("p");note.setAttribute("role","status");
+          save.onclick=async()=>{
+            if((state.value==="approved"||state.value==="rejected"||state.value==="closed")&&!response.value.trim()){note.textContent="Add a clear written explanation before completing this appeal.";return;}
+            save.disabled=true;note.textContent="Saving review…";
+            const user=(await supabaseClient.auth.getSession()).data.session?.user;
+            const upd=await supabaseClient.from("student_result_appeals").update({status:state.value,admin_response:response.value.trim()||null,reviewed_by:user?.id||null,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",row.id);
+            if(upd.error){note.textContent="Review was not saved: "+upd.error.message;save.disabled=false;return;}
+            const notice=await supabaseClient.from("notifications").insert({recipient_id:row.student_id,title:"Your RSEEN result appeal was updated",message:"Your appeal for "+row.subject+" is now "+state.value.replaceAll("_"," ")+". Open Result Appeals & Academic Review to read the decision.",category:"results"});
+            note.textContent=notice.error?"Review saved, but the student notification could not be sent: "+notice.error.message:"Review saved and the student has been notified.";
+            save.disabled=false;
+          };
+          card.append(responseLabel,stateLabel,save,note);
+        }else{
+          const decision=document.createElement("p");decision.textContent=row.admin_response?"Administrator response: "+row.admin_response:"No decision has been recorded yet.";card.append(decision);
+        }
+        list.append(card);
+      });
+    }
+    await loadAppeals();
+  }
+
+  async function renderAuditCentre() {
+    panelContent.innerHTML="";
+    const heading=document.createElement("h3");heading.textContent="System Activity & Audit Centre";
+    const intro=document.createElement("p");intro.textContent="A read-only register of important database changes and security events. Sensitive answers, account numbers and private complaint content are not copied into audit details.";
+    const tools=document.createElement("div");tools.className="admin-table-tools";
+    const search=document.createElement("input");search.type="search";search.placeholder="Search actions, records or event types…";search.style.width="100%";
+    const kind=document.createElement("select");["all","audit","security"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v==="all"?"All events":v==="audit"?"Audit activity":"Security events";kind.append(o);});
+    tools.append(search,kind);
+    const status=document.createElement("p");status.setAttribute("role","status");
+    const list=document.createElement("div");list.className="admin-results-queue";
+    panelContent.append(heading,intro,tools,status,list);
+    status.textContent="Loading audit records…";
+    const [auditRes,securityRes]=await Promise.all([
+      supabaseClient.from("audit_logs").select("id,actor_id,action,entity_type,entity_id,details,created_at").order("created_at",{ascending:false}).limit(300),
+      supabaseClient.from("security_events").select("id,user_id,event_type,severity,details,created_at").order("created_at",{ascending:false}).limit(300)
+    ]);
+    if(auditRes.error||securityRes.error){status.textContent="Audit records could not load: "+(auditRes.error||securityRes.error).message;return;}
+    const records=[
+      ...(auditRes.data||[]).map(x=>({...x,event_kind:"audit",actor:x.actor_id,description:x.action+" · "+x.entity_type+" · "+(x.entity_id||"record"),severity:"info"})),
+      ...(securityRes.data||[]).map(x=>({...x,event_kind:"security",actor:x.user_id,description:x.event_type,severity:x.severity}))
+    ].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+    function render(){
+      list.innerHTML="";
+      const term=search.value.trim().toLowerCase(),type=kind.value;
+      const rows=records.filter(x=>(type==="all"||x.event_kind===type)&&[x.description,x.actor,x.severity,JSON.stringify(x.details||{})].join(" ").toLowerCase().includes(term));
+      status.textContent=rows.length+" event(s) shown · "+records.length+" loaded.";
+      if(!rows.length){list.textContent="No matching events.";return;}
+      rows.slice(0,250).forEach(x=>{
+        const card=document.createElement("article");card.className="admin-record-card";
+        const title=document.createElement("h4");title.textContent=x.event_kind.toUpperCase()+" · "+x.description;
+        const meta=document.createElement("p");meta.textContent=new Date(x.created_at).toLocaleString()+" · "+x.severity+" · Actor: "+(x.actor||"system");
+        const details=document.createElement("pre");details.className="rseen-answer-preview";details.textContent=JSON.stringify(x.details||{},null,2);
+        card.append(title,meta,details);list.append(card);
+      });
+    }
+    search.addEventListener("input",render);kind.addEventListener("change",render);render();
   }
 
   async function renderAdminActivitiesPanel(kind) {
@@ -2690,6 +2945,12 @@ async function renderStudentNotificationsPanel() {
     courses:"Organise learning resources, lessons and course materials for students.",
     results:"Review marks, weighted performance, final results and monthly rankings.",
     "assessment-rules":"Check the assessment structure, marking weights, activity counts and deadlines.",
+    "academic-calendar":"View and manage monthly academic sessions, published dates and deadlines.",
+    "result-appeals":"Submit or review a formal appeal against a finalized result.",
+    "audit-centre":"Inspect protected system activity and security records.",
+    "academic-calendar":"Publish monthly sessions, verify opening and closing dates and record approved extensions.",
+    "result-appeals":"Review result challenges fairly and record the evidence, decision and student notification.",
+    "audit-centre":"Investigate important platform activity using protected, read-only audit records.",
     rewards:"Manage reward eligibility, awards and payout progress.",
     scholarships:"Review scholarship opportunities and make traceable application decisions.",
     certificates:"Review certificate records and manage certificate status.",
@@ -2768,7 +3029,13 @@ async function renderStudentNotificationsPanel() {
       } else if (panel.id === "results") {
         await renderAdminResultsPanel();
       } else if (panel.id === "assessment-rules") {
-        renderMonthlyMarkingGuide("admin");
+        await renderAssessmentControlCentre();
+      } else if (panel.id === "academic-calendar") {
+        await renderAcademicCalendar("admin");
+      } else if (panel.id === "result-appeals") {
+        await renderResultAppeals("admin");
+      } else if (panel.id === "audit-centre") {
+        await renderAuditCentre();
       } else if (panel.id === "add-leader") {
         await renderLeadershipAdmin("add");
       } else if (panel.id === "edit-leader") {
@@ -2821,7 +3088,10 @@ async function renderStudentNotificationsPanel() {
           };
           renderDashboardOverview("student", data);
         }
-      } else if (panel.id === "results") await renderStudentResultsPanel();
+      } else if (panel.id === "assessment-rules") renderMonthlyMarkingGuide("student");
+      else if (panel.id === "academic-calendar") await renderAcademicCalendar("student");
+      else if (panel.id === "result-appeals") await renderResultAppeals("student");
+      else if (panel.id === "results") await renderStudentResultsPanel();
       else if (panel.id === "profile") await renderProfilePanel(false);
       else if (panel.id === "subject-selection") await renderSubjectSelectionPanel();
       else if (panel.id === "my-subjects") await renderMySubjectsPanel();
