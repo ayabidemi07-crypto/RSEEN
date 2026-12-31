@@ -3152,10 +3152,11 @@ function addPanelGuidance(panel) {
       const actions=document.createElement("div");actions.className="admin-action-row";
       const detailBtn=document.createElement("button");detailBtn.type="button";detailBtn.className="btn btn-secondary";detailBtn.textContent="View marked activities";
       const downloadBtn=document.createElement("button");downloadBtn.type="button";downloadBtn.className="btn btn-primary";downloadBtn.textContent="Download detailed score sheet";
+      const certificateBtn=document.createElement("button");certificateBtn.type="button";certificateBtn.className="btn btn-secondary";certificateBtn.textContent="View monthly certificates";certificateBtn.onclick=()=>selectPanel(PORTALS.student.panels.find(p=>p.id==="certificates"));
       const detailsBox=document.createElement("section");detailsBox.className="admin-record-card";detailsBox.hidden=true;
       detailBtn.onclick=async()=>{if(!detailsBox.hidden){detailsBox.hidden=true;return;}detailBtn.disabled=true;detailsBox.hidden=false;detailsBox.textContent="Loading marked activities…";try{const rows=await getMonthlyActivityMarkRows(user.id,row.session_id);detailsBox.innerHTML="";rows.forEach(x=>{const p=document.createElement("p");p.textContent=x.activity.title+" · "+x.activity.activity_type+" · "+(x.submission?String(x.submission.score??"Not marked")+" / "+String(x.activity.max_score??"—")+" · "+x.submission.status:"Not submitted");detailsBox.append(p);if(x.submission?.examiner_feedback){const fb=document.createElement("small");fb.textContent="Marker feedback: "+x.submission.examiner_feedback;detailsBox.append(fb);}});}catch(e){detailsBox.textContent="Unable to load marks: "+e.message;}finally{detailBtn.disabled=false;}};
       downloadBtn.onclick=async()=>{downloadBtn.disabled=true;try{const rows=await getMonthlyActivityMarkRows(user.id,row.session_id);exportMonthlyScoreCSV(row,user.email||user.id,rows);}catch(e){window.alert("Download failed: "+e.message);}finally{downloadBtn.disabled=false;}};
-      actions.append(detailBtn,downloadBtn);
+      actions.append(detailBtn,downloadBtn,certificateBtn);
       card.append(head,award,ranks,categories,footer,actions,detailsBox);panelContent.append(card);
     });
   }
@@ -4304,6 +4305,10 @@ async function renderStudentNotificationsPanel() {
     document.querySelectorAll('[data-open-student]').forEach(button => button.addEventListener('click', () => openStudentLogin(false)));
     const welcomeYear = document.getElementById('welcome-year');
     if (welcomeYear) welcomeYear.textContent = "2027";
+    const welcomeStudentImage=document.querySelector(".graduation-hero-image");
+    if(welcomeStudentImage){
+      fetch("/assets/rseen-welcome-students.b64?v=2027").then(response=>{if(!response.ok)throw new Error("Welcome image unavailable");return response.text();}).then(encoded=>{if(welcomeStudentImage.isConnected&&encoded.trim())welcomeStudentImage.src="data:image/webp;base64,"+encoded.trim();}).catch(()=>{welcomeStudentImage.alt="RSEEN students learning together";});
+    }
 
     // The administrator shortcut stays discreetly hidden in the top-right of the welcome header.
     document.getElementById('admin-portal-btn')?.addEventListener('click', () => openPortal('admin'));
