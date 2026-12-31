@@ -2488,7 +2488,18 @@ function addPanelGuidance(panel) {
         for(const pos of positions.data||[]){
           const ph=document.createElement("h4");ph.textContent=pos.position_title;card.append(ph);
           const candidates=await supabaseClient.from("rseen_election_candidates").select("*").eq("position_id",pos.id).order("full_name");
-          (candidates.data||[]).forEach(c=>{const p=document.createElement("p");p.textContent=c.full_name+" — "+(c.manifesto||"No manifesto yet");card.append(p);});
+          (candidates.data||[]).forEach(c=>{
+            const candidateAdmin=document.createElement("div");candidateAdmin.className="leadership-admin-card";
+            const p=document.createElement("strong");p.textContent=c.full_name;candidateAdmin.append(p);
+            const detail=document.createElement("p");detail.textContent=[c.class_level,c.qualifications,c.campaign_slogan].filter(Boolean).join(" · ");candidateAdmin.append(detail);
+            if(c.photo_url){const img=document.createElement("img");img.src=c.photo_url;img.alt=c.full_name+" portrait";img.loading="lazy";img.style.width="76px";img.style.height="76px";img.style.objectFit="cover";img.style.borderRadius="12px";candidateAdmin.append(img);}
+            const bio=document.createElement("p");bio.textContent=c.biography||"";candidateAdmin.append(bio);
+            const manifesto=document.createElement("p");manifesto.textContent="Manifesto: "+(c.manifesto||"Not supplied");candidateAdmin.append(manifesto);
+            if(c.campaign_poster_url){const poster=document.createElement("a");poster.href=c.campaign_poster_url;poster.target="_blank";poster.rel="noopener";poster.textContent="View campaign poster";candidateAdmin.append(poster);}
+            if(c.campaign_video_url){const video=document.createElement("a");video.href=c.campaign_video_url;video.target="_blank";video.rel="noopener";video.textContent="View campaign video";candidateAdmin.append(video);}
+            if(election.status!=="closed"&&election.status!=="cancelled"){const remove=document.createElement("button");remove.type="button";remove.className="btn btn-secondary";remove.textContent="Remove candidate";remove.onclick=async()=>{if(!window.confirm("Remove "+c.full_name+" from this election?"))return;const del=await supabaseClient.from("rseen_election_candidates").delete().eq("id",c.id);status.textContent=del.error?"Could not remove candidate: "+del.error.message:"Candidate removed.";if(!del.error)await load();};candidateAdmin.append(remove);}
+            card.append(candidateAdmin);
+          });
           if(election.status!=="closed"&&election.status!=="cancelled"){
             const add=document.createElement("button");add.type="button";add.className="btn btn-secondary";add.textContent="Add candidate to "+pos.position_title;
             add.onclick=()=>{
