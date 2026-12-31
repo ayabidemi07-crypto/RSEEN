@@ -674,7 +674,7 @@
         const shortcutsTitle=document.createElement("h3");shortcutsTitle.textContent="Your monthly activities";
         const shortcutsText=document.createElement("p");shortcutsText.textContent="Your eight subjects are already saved. Open your 8 assignments, 8 tests, 8 examinations and 8 course activities below.";
         shortcuts.append(shortcutsTitle,shortcutsText);
-        [["Assignments","assignments"],["Tests","tests"],["Examinations","examinations"],["Courses & Lessons","learning-centre"]].forEach(([label,panelId])=>{const action=document.createElement("button");action.type="button";action.textContent="Open "+label;action.addEventListener("click",()=>panelId==="learning-centre"?renderStudentLearningCentrePanel():renderStudentAiContentPanel(panelId));shortcuts.append(action);});
+        [["Assignments","assignments"],["Tests","tests"],["Examinations","examinations"]].forEach(([label,panelId])=>{const action=document.createElement("button");action.type="button";action.textContent="Open "+label;action.addEventListener("click",()=>panelId==="learning-centre"?renderStudentLearningCentrePanel():renderStudentAiContentPanel(panelId));shortcuts.append(action);});
         panelContent.append(shortcuts);
       }
       if (student.class_level.startsWith("SSS") && !student.department) { status.textContent = "Your profile is missing your SSS department. Update your profile to Science, Arts or Commercial before selecting subjects."; button.disabled = true; }
@@ -1963,7 +1963,7 @@ function addPanelGuidance(panel) {
       planNote.textContent = "The monthly assessment period runs from the 1st to the 20th. Your dashboard only shows tasks actually published for your account; unpublished activities are not counted as available work.";
       const planActions = document.createElement("div");
       planActions.className = "overview-plan-actions";
-      [["assignments","Open assignments"],["tests","Open tests"],["examinations","Open examinations"],["learning-centre","Open courses"]].forEach(([id,label]) => {
+      [["assignments","Open assignments"],["tests","Open tests"],["examinations","Open examinations"]].forEach(([id,label]) => {
         const button = document.createElement("button"); button.type = "button"; button.textContent = label;
         button.addEventListener("click", () => { const target = currentPortal?.panels.find(item => item.id === id); if (target) selectPanel(target); });
         planActions.append(button);
@@ -3879,6 +3879,7 @@ function addPanelGuidance(panel) {
     const result=await supabaseClient.from("student_results").select("student_id,session_id,assignment_percent,test_percent,examination_percent,course_percent,overall_percent,rating_band,finalized,monthly_sessions(title)").eq("student_id",user.id).eq("finalized",true).order("finalized_at",{ascending:false}).limit(100);
     if(result.error){renderMessage("Your results could not be loaded: "+result.error.message);return;}
     panelContent.innerHTML="";
+    const readOnlyNotice=document.createElement("p");readOnlyNotice.className="student-result-footnote";readOnlyNotice.textContent="Official results are read-only and cannot be edited by students. If you believe a result is incorrect, submit a request through Result Appeals & Academic Review.";panelContent.append(readOnlyNotice);
     if(!result.data?.length){const empty=document.createElement("p");empty.textContent="Your approved monthly results will appear here after the administrator publishes them.";panelContent.append(empty);return;}
     result.data.forEach(row=>{
       const card=document.createElement("section");card.className="student-result-card";
@@ -4785,7 +4786,6 @@ async function renderStudentNotificationsPanel() {
         await renderManualQuestionBankPanel();
       } else if (panel.id === "courses") {
         await renderAdminCoursesPanel();
-      } else if (panel.id === "external-exam-preparation") {
         await renderAdminExternalExamPanel();
       } else if (panel.id === "complaints") {
         await renderAdminComplaintsPanel();
@@ -4846,11 +4846,7 @@ async function renderStudentNotificationsPanel() {
       else if (panel.id === "rewards") await renderStudentRewardsPanel();
       else if (panel.id === "achievements") await renderStudentAchievementsPanel();
       else if (panel.id === "monthly-progress") await renderStudentMonthlyProgressPanel();
-      else if (panel.id === "leaderboard") await renderStudentLeaderboardPanel();
       else if (panel.id === "student-leadership") await renderStudentLeadershipPanel();
-      else if (panel.id === "learning-resources") await renderStudentLearningResourcesPanel();
-      else if (panel.id === "external-exam-preparation") await renderStudentExternalExamPanel();
-      else if (panel.id === "learning-centre") await renderStudentLearningCentrePanel();
       else if (["assignments","tests","examinations"].includes(panel.id)) await renderStudentAiContentPanel(panel.id);
       else await renderDataPanel(panel);
     } else {
