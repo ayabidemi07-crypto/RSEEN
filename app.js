@@ -40,7 +40,6 @@
         { id: "monthly-progress", label: "Monthly Progress Tracker", title: "Monthly Progress Tracker", content: "Track your monthly activities and deadline." },
         { id: "leaderboard", label: "Results & Rankings / Leaderboard", title: "Results & Rankings / Leaderboard", content: "See published rankings for your class level." },
         { id: "student-leadership", label: "Student Leadership & Elections", title: "Student Leadership & Elections", content: "Apply to serve, explore campaigns, vote, view the election calendar and Student Council, and share leadership feedback." },
-        { id: "learning-community", label: "RSEEN Learning Community", title: "RSEEN Learning Community", content: "Chat with students, teachers, RSEEN leaders and administrators. Share questions, images, documents and voice notes." },
         { id: "rewards", label: "Rewards & Prizes", title: "Rewards & Prizes", content: "Your approved awards, prizes and payout details." },
         { id: "certificates", label: "My Certificates", title: "My Certificates", content: "Your published and verifiable certificates." },
         { id: "achievements", label: "My Achievements", title: "My Achievements", content: "Your academic milestones and badges." },
@@ -66,8 +65,6 @@
         { id: "add-leader", label: "Add Leader", title: "Add a RSEEN Leader", content: "Create and publish an official leadership profile." },
         { id: "edit-leader", label: "Edit Leader", title: "Edit RSEEN Leaders", content: "Update, publish, archive or remove leadership profiles and media." },
         { id: "elections-admin", label: "Elections Management", title: "Annual Elections Management", content: "Create annual elections, manage positions and candidates, and publish verified results." },
-        { id: "learning-community-admin", label: "Learning Community Chat", title: "Learning Community Chat", content: "Join student discussions, answer questions and moderate the RSEEN Learning Community." },
-
         { id: "courses", label: "Courses & Learning Resources", title: "Courses & Learning Resources", content: "Manage course content, study materials and learning resources." },
         { id: "results", label: "Results & Rankings", title: "Results & Rankings", content: "Review category marks, approve overall monthly scores, calculate rankings and recognise champions." },
         { id: "monthly-performance", label: "All Students — Monthly Performance", title: "All Students — Monthly Performance", content: "View every student’s monthly scorecards and download detailed reports." },
@@ -4246,8 +4243,8 @@ async function renderStudentNotificationsPanel() {
       const staffCheck=await supabaseClient.from("rseen_chat_staff").select("staff_role").eq("user_id",uid).maybeSingle();
       if(staffCheck.error){renderMessage("RSEEN could not verify your account access. Please refresh and try again.");return;}
       const isVerifiedStaff=!!staffCheck.data;
-      if(isVerifiedStaff && panel.id!=="learning-community"){
-        renderMessage("This verified staff account is authorised for the RSEEN Learning Community. Student dashboard features require a registered student account.");
+      if(isVerifiedStaff){
+        renderMessage("Verified staff accounts do not have access to the student dashboard. Please contact the RSEEN administrator for staff access.");
         return;
       }
       if(!isVerifiedStaff){
@@ -4278,8 +4275,6 @@ async function renderStudentNotificationsPanel() {
       adminAccessVerified = !result.error;
       if (result.error) {
         renderMessage("Administrator access is not enabled for this signed-in account. The approved administrator account is required.");
-      } else if (panel.id === "learning-community-admin") {
-        await renderRseenLearningChat(true);
       } else if (panel.id === "faq") {
         await renderRseenFAQPanel();
       } else if (panel.id === "complaints") {
@@ -4374,7 +4369,6 @@ async function renderStudentNotificationsPanel() {
       else if (panel.id === "help") await renderStudentSupportPanel();
       else if (panel.id === "faq") await renderRseenFAQPanel();
       else if (panel.id === "settings") await renderStudentSettingsPanel();
-      else if (panel.id === "learning-community") await renderRseenLearningChat(false);
       else if (panel.id === "announcements") await renderCommunityPublisher("student", "announcement");
       else if (panel.id === "celebrations-promotions") await renderCommunityPublisher("student", null);
       else if (panel.id === "rewards") await renderStudentRewardsPanel();
