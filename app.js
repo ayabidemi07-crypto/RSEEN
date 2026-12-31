@@ -1544,11 +1544,16 @@ function addPanelGuidance(panel) {
     status.className = "overview-live-status";
     status.textContent = isAdmin ? "SECURE ADMINISTRATOR SESSION" : "● Secure account connected";
     copy.append(eyebrow, heading, description, status);
-    const mark = document.createElement("div");
-    mark.className = "overview-hero-mark";
-    mark.setAttribute("aria-hidden", "true");
-    mark.textContent = isAdmin ? "R" : "✧";
-    hero.append(copy, mark);
+    // Reuse the exact student graduation photograph shown on the public welcome page.
+    // Keep it decorative so it never obscures dashboard text or controls.
+    const studentImage = document.createElement("img");
+    studentImage.className = "overview-hero-student-image";
+    studentImage.src = "/assets/file_000000005c4891f4be5e1d3ed83db0ab.png";
+    studentImage.alt = "RSEEN students celebrating academic success";
+    studentImage.loading = "eager";
+    studentImage.decoding = "async";
+    studentImage.setAttribute("fetchpriority", "high");
+    hero.append(copy, studentImage);
     root.appendChild(hero);
 
     const stats = isAdmin ? [
