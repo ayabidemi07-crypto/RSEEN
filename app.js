@@ -76,18 +76,33 @@
   let studentPanelSyncBusy = false;
   let lastStudentPanelSync = 0;
 
+  function studentPanelHasUnsavedEdits() {
+    if (!panelContent) return false;
+    if (panelContent.querySelector(".assessment-countdown")) return true;
+    const active = document.activeElement;
+    if (active && panelContent.contains(active) &&
+        /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(active.tagName)) return true;
+    // Preserve drafts and form edits; ordinary search/filter inputs no longer block sync
+    // unless the student is actively using them or has changed a value.
+    return Array.from(panelContent.querySelectorAll("input,textarea,select")).some(control => {
+      if (control.type === "file") return !!control.files?.length;
+      if (control.type === "checkbox" || control.type === "radio") return control.checked !== control.defaultChecked;
+      if (control.tagName === "SELECT") return Array.from(control.options).some(option => option.selected !== option.defaultSelected);
+      return control.value !== control.defaultValue;
+    });
+  }
+
   async function syncOpenStudentPanel(force = false) {
     if (currentPortal !== PORTALS.student || !activeStudentPanel || studentPanelSyncBusy || document.visibilityState !== "visible") return;
     const now = Date.now();
-    if (!force && now - lastStudentPanelSync < 18000) return;
-    // Never replace a panel while a student is typing, selecting, or completing an assessment.
-    if (panelContent && (panelContent.querySelector("form,input,textarea,select,.assessment-countdown") ||
-        (document.activeElement && panelContent.contains(document.activeElement)))) return;
+    if (!force && now - lastStudentPanelSync < 14000) return;
+    // Never replace a panel while a student is typing, editing a form, or completing an assessment.
+    if (studentPanelHasUnsavedEdits()) return;
     studentPanelSyncBusy = true;
+    const panelToRefresh = activeStudentPanel;
     try {
       const authState = await supabaseClient.auth.getSession();
-      if (!authState.data?.session?.user || currentPortal !== PORTALS.student || !activeStudentPanel) return;
-      const panelToRefresh = activeStudentPanel;
+      if (!authState.data?.session?.user || currentPortal !== PORTALS.student || activeStudentPanel !== panelToRefresh) return;
       await selectPanel(panelToRefresh);
       lastStudentPanelSync = Date.now();
     } catch (error) {
@@ -97,10 +112,10 @@
     }
   }
 
-  // Keep open student dashboards in step with administrator changes across phones.
-  // The shared Supabase database remains the source of truth; polling is the fallback
-  // that also catches changes to admin-only tables whose rows are not exposed to students.
-  setInterval(() => { syncOpenStudentPanel(false); }, 20000);
+  // Admin changes are saved to the shared Supabase database. Student screens
+  // automatically re-read their current panel on a short interval, across devices.
+  // Returning to the app or browser tab triggers an immediate refresh.
+  setInterval(() => { syncOpenStudentPanel(false); }, 15000);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") syncOpenStudentPanel(true);
   });
