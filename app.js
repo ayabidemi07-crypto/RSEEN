@@ -1321,10 +1321,16 @@
       const name=String(data.full_name||"RSEEN Student");let nameSize=78;ctx.font="italic 700 "+nameSize+"px Georgia, serif";while(ctx.measureText(name).width>W-360&&nameSize>38){nameSize-=2;ctx.font="italic 700 "+nameSize+"px Georgia, serif";}
       text(name,W/2,690,nameSize,"#075b39","italic 700","center");
       ctx.strokeStyle=accent2;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(260,720);ctx.lineTo(W-260,720);ctx.stroke();
-      text("has achieved a score of "+score.toFixed(2)+"% in the RSEEN Monthly Assessment.",W/2,785,27,"#171717","700","center","Arial, sans-serif");
-      text("Performance Rating: "+(data.rating_band||category),W/2,830,28,dark,"800","center","Arial, sans-serif");
+      // Prominent score panel: the exact approved monthly score is the visual focus.
+      const scoreCardX=W/2-310,scoreCardY=755,scoreCardW=620,scoreCardH=178;
+      const scoreFill=ctx.createLinearGradient(scoreCardX,scoreCardY,scoreCardX+scoreCardW,scoreCardY+scoreCardH);
+      scoreFill.addColorStop(0,"#ffffff");scoreFill.addColorStop(1,"#f4f8f1");
+      rounded(scoreCardX,scoreCardY,scoreCardW,scoreCardH,26,scoreFill,accent2);
+      text("OFFICIAL MONTHLY ASSESSMENT SCORE",W/2,795,19,dark,"800","center","Arial, sans-serif");
+      text(score.toFixed(2)+"%",W/2,882,82,"#075b39","900","center","Arial, sans-serif");
+      text("Performance Rating: "+(data.rating_band||category),W/2,974,27,dark,"800","center","Arial, sans-serif");
       const wishes={Bronze:"Keep striving for greater heights!",Silver:"Keep pushing for excellence!",Gold:"You are a shining star!","Pro Gold":"An Academic Champion!"};
-      text(wishes[category],W/2,890,34,"#075b39","italic 700","center");
+      text(wishes[category],W/2,1020,30,"#075b39","italic 700","center");
       // Gold/metallic medallion and award tails.
       ctx.fillStyle=ribbon;ctx.beginPath();ctx.moveTo(W/2-70,1090);ctx.lineTo(W/2-35,1215);ctx.lineTo(W/2,1180);ctx.lineTo(W/2+35,1215);ctx.lineTo(W/2+70,1090);ctx.closePath();ctx.fill();
       ctx.fillStyle=medal;ctx.beginPath();ctx.arc(W/2,1055,91,0,Math.PI*2);ctx.fill();ctx.strokeStyle=accent2;ctx.lineWidth=8;ctx.stroke();
