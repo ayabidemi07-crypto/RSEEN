@@ -514,7 +514,8 @@
               full_name: fullName,
               class_level: classLevel,
               department: classLevel.startsWith("SSS") ? department : null,
-              nationality
+              nationality,
+              country_of_study: nationality
             }
           }
         });
@@ -5002,7 +5003,7 @@ async function renderStudentNotificationsPanel() {
     try {
       const [profileResult, studentResult, bankResult] = await Promise.all([
         supabaseClient.from("profiles").select("full_name,phone,avatar_url").eq("id", user.id).maybeSingle(),
-        isAdmin ? Promise.resolve({ data: null, error: null }) : supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name,admission_year,nationality").eq("user_id", user.id).maybeSingle(),
+        isAdmin ? Promise.resolve({ data: null, error: null }) : supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name,admission_year,nationality,country_of_study").eq("user_id", user.id).maybeSingle(),
         isAdmin ? Promise.resolve({ data: null, error: null }) : supabaseClient.from("student_bank_details").select("bank_name,account_name,account_number").eq("student_id", user.id).maybeSingle()
       ]);
       if (profileResult.error) throw profileResult.error;
@@ -5036,7 +5037,7 @@ async function renderStudentNotificationsPanel() {
         <form id="profile-form" class="auth-form">
           <div class="form-field"><label for="p-fullname">Full Name</label><input id="p-fullname" name="full_name" value="${safe(profile.full_name || user.user_metadata?.full_name || "")}" required maxlength="120"></div>
           <div class="form-field"><label for="p-phone">Phone Number</label><input id="p-phone" name="phone" type="tel" value="${safe(profile.phone || "")}" maxlength="30" required></div>
-          ${isAdmin ? "" : '<div class="form-field"><label for="p-nationality">Nationality (African country)</label><select id="p-nationality" name="nationality" required><option value="">Select your nationality</option>'+africanNationalityOptions+'</select></div><div class="form-field"><label>Class Level (protected)</label><input value="' + safe(student.class_level || "Not assigned") + '" readonly></div><div class="form-field"><label>Department (protected)</label><input value="' + safe(student.department || "Not applicable") + '" readonly></div><div class="form-field"><label for="p-school">School Name</label><input id="p-school" name="school_name" value="' + safe(student.school_name || "") + '" maxlength="160" required></div>'}
+          ${isAdmin ? "" : '<div class="form-field"><label for="p-nationality">Nationality</label><select id="p-nationality" name="nationality" required><option value="">Select your African nationality</option>'+africanNationalityOptions+'</select></div><div class="form-field"><label for="p-country-study">Country where you study</label><select id="p-country-study" name="country_of_study" required><option value="">Select your country of study</option>'+africanNationalityOptions+'</select></div><div class="form-field"><label>Class Level (protected)</label><input value="' + safe(student.class_level || "Not assigned") + '" readonly></div><div class="form-field"><label>Department (protected)</label><input value="' + safe(student.department || "Not applicable") + '" readonly></div><div class="form-field"><label for="p-school">School Name</label><input id="p-school" name="school_name" value="' + safe(student.school_name || "") + '" maxlength="160" required></div>'}
           <button type="submit" class="btn btn-primary">Save Profile Details</button>
           <p id="profile-status" role="status" aria-live="polite" hidden></p>
         </form>`;
@@ -5044,6 +5045,8 @@ async function renderStudentNotificationsPanel() {
       if (!isAdmin) {
         const nationalityField=document.getElementById("p-nationality");
         if(nationalityField) nationalityField.value=student.nationality||"";
+        const countryStudyField=document.getElementById("p-country-study");
+        if(countryStudyField) countryStudyField.value=student.country_of_study||student.nationality||"";
         const bankSection=document.createElement("section");bankSection.className="admin-record-card";
         const bankHeading=document.createElement("h3");bankHeading.textContent="Bank / payout account details";
         const bankNote=document.createElement("p");bankNote.textContent="Enter the account where RSEEN should send approved rewards or prizes. Your details are visible to authorised RSEEN administrators only.";
@@ -5208,7 +5211,8 @@ async function renderStudentNotificationsPanel() {
           if (!isAdmin) {
             const { error: studentError } = await supabaseClient.from("student_profiles").update({
               school_name: values.school_name.trim() || null,
-              nationality: values.nationality.trim()
+              nationality: values.nationality.trim(),
+              country_of_study: values.country_of_study.trim()
             }).eq("user_id", user.id);
             if (studentError) throw studentError;
           }
