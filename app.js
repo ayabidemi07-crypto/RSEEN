@@ -1833,7 +1833,7 @@ function addPanelGuidance(panel) {
         ]
       : [
           ["Monthly payment", data.payment_status || "Not paid", data.payment_status !== "confirmed"],
-          ["Subject selection", String(data.selected_subject_count ?? 0) + " of 9 selected", Number(data.selected_subject_count || 0) !== 8],
+          ["Subject selection", String(data.selected_subject_count ?? 0) + " of 8 selected", Number(data.selected_subject_count || 0) !== 8],
           ["Academic level", data.class_level || "Not assigned", !data.class_level]
         ];
     items.forEach(([label, value, needsAttention]) => {
