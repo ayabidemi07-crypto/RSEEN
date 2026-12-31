@@ -3301,107 +3301,33 @@ function addPanelGuidance(panel) {
   }
 
   async function renderAssessmentControlCentre() {
+    // Keep the Assessment Management Centre focused on the existing question-bank tools.
     panelContent.innerHTML="";
     renderMonthlyMarkingGuide("admin");
     const control=document.createElement("section");control.className="admin-record-card";
-    const controlTitle=document.createElement("h3");controlTitle.textContent="Live Tests & Examinations";
-    const controlHelp=document.createElement("p");controlHelp.textContent="End a published test or examination immediately. Students currently taking it will be asked to submit their saved answers, and no new attempts can start.";
-    const controlStatus=document.createElement("p");controlStatus.setAttribute("role","status");controlStatus.textContent="Loading published assessments…";
-    const controlList=document.createElement("div");controlList.className="admin-results-queue";
-    control.append(controlTitle,controlHelp,controlStatus,controlList);panelContent.append(control);
-    const live=await supabaseClient.from("academic_activities").select("id,title,activity_type,admin_ended_at,duration_minutes,due_at,session_id").eq("is_published",true).in("activity_type",["test","examination"]).order("created_at",{ascending:false}).limit(250);
-    if(live.error){controlStatus.textContent="Could not load assessments: "+live.error.message;}
-    else if(!live.data?.length){controlStatus.textContent="No published tests or examinations found.";}
-    else{
-      controlStatus.textContent=live.data.length+" published assessment(s).";
-      live.data.forEach(activity=>{
-        const row=document.createElement("article");row.className="admin-record-card";
-        const name=document.createElement("strong");name.textContent=activity.title||"Untitled assessment";
-        const meta=document.createElement("p");meta.textContent=activity.activity_type==="examination"?"Examination":"Test";
-        const state=document.createElement("p");state.textContent=activity.admin_ended_at?"Ended by administrator":"Available / scheduled";
-        const end=document.createElement("button");end.type="button";end.className="btn btn-secondary";end.textContent="End "+(activity.activity_type==="examination"?"Examination":"Test")+" Now";end.disabled=!!activity.admin_ended_at;
-        end.onclick=async()=>{
-          if(!window.confirm("End "+(activity.title||"this assessment")+" now for all students? Students taking it will be prompted to submit their saved answers. This cannot be undone."))return;
-          end.disabled=true;state.textContent="Ending assessment…";
-          const result=await supabaseClient.rpc("admin_end_rseen_assessment",{p_activity_id:activity.id});
-          if(result.error){state.textContent="Could not end assessment: "+result.error.message;end.disabled=false;return;}
-          state.textContent="Ended by administrator · "+new Date(result.data.ended_at||Date.now()).toLocaleString();
-          end.textContent="Ended";end.disabled=true;
-        };
-        row.append(name,meta,state,end);controlList.append(row);
-      });
-    }
-    const section=document.createElement("section");section.className="admin-record-card";
-    const h=document.createElement("h3");h.textContent="Manual marking queue";
-    const p=document.createElement("p");p.textContent="Review submitted theory and written responses. Check the approved question and marking scheme before awarding marks. Objective answers that have already been automatically graded should not be re-marked here.";
-    const status=document.createElement("p");status.setAttribute("role","status");
-    const list=document.createElement("div");list.className="admin-results-queue";
-    section.append(h,p,status,list);panelContent.append(section);
-    status.textContent="Loading submissions awaiting marking…";
-    const [subRes,activityRes,studentRes,questionRes]=await Promise.all([
-      supabaseClient.from("activity_submissions").select("id,activity_id,student_id,response_text,answers,score,status,submitted_at,examiner_feedback").in("status",["submitted","pending_review"]).order("submitted_at",{ascending:true}).limit(250),
-      supabaseClient.from("academic_activities").select("id,title,activity_type,max_score,subject_offering_id").limit(1000),
-      supabaseClient.rpc("admin_list_rseen_students"),
-      supabaseClient.from("question_bank_items").select("id,subject_offering_id,activity_type,question_text,answer_key,marks,explanation").eq("is_approved",true).eq("is_active",true).limit(2000)
-    ]);
-    if(subRes.error||activityRes.error||studentRes.error||questionRes.error){status.textContent="Marking queue could not load: "+(subRes.error||activityRes.error||studentRes.error||questionRes.error).message;return;}
-    const activities=new Map((activityRes.data||[]).map(x=>[x.id,x]));
-    const students=new Map((studentRes.data||[]).map(x=>[x.user_id,x]));
-    const markingGuides=new Map();
-    (questionRes.data||[]).forEach(q=>{
-      const key=q.subject_offering_id+"|"+q.activity_type;
-      if(!markingGuides.has(key))markingGuides.set(key,[]);
-      markingGuides.get(key).push(q);
-    });
-    const pending=(subRes.data||[]).filter(x=>{
-      const a=activities.get(x.activity_id);
-      return a && (x.score===null || (x.response_text&&String(x.response_text).trim()));
-    });
-    status.textContent=pending.length+" submission(s) need examiner attention.";
-    if(!pending.length){list.textContent="There are no submissions awaiting manual marking.";return;}
-    pending.forEach(sub=>{
-      const activity=activities.get(sub.activity_id)||{},student=students.get(sub.student_id)||{};
-      const card=document.createElement("article");card.className="admin-record-card";
-      const title=document.createElement("h4");title.textContent=(student.full_name||student.email||"Student")+" · "+(activity.title||"Assessment");
-      const meta=document.createElement("p");meta.textContent=[student.class_level,activity.activity_type,new Date(sub.submitted_at).toLocaleString()].filter(Boolean).join(" · ");
-      const answer=document.createElement("pre");answer.className="rseen-answer-preview";answer.textContent=sub.response_text||JSON.stringify(sub.answers||{},null,2);
-      const guideRows=markingGuides.get(activity.subject_offering_id+"|"+activity.activity_type)||[];
-      const guide=document.createElement("details");guide.className="admin-marking-scheme";
-      const summary=document.createElement("summary");summary.textContent="Approved question bank & marking guidance ("+guideRows.length+" question(s))";guide.append(summary);
-      if(guideRows.length){
-        guideRows.forEach(q=>{
-          const item=document.createElement("div");item.className="admin-marking-guide-item";
-          const question=document.createElement("p");question.textContent=q.question_text;
-          const scheme=document.createElement("pre");scheme.className="rseen-answer-preview";
-          scheme.textContent="Marks: "+(q.marks??"—")+"\nApproved answer / rubric: "+(typeof q.answer_key==="object"?JSON.stringify(q.answer_key):String(q.answer_key??"Not supplied"))+"\nExplanation: "+(q.explanation||"Not supplied");
-          item.append(question,scheme);guide.append(item);
-        });
-      }else{
-        const missing=document.createElement("p");missing.textContent="No approved marking guide was found for this subject and assessment type. Check the question bank before completing marking.";guide.append(missing);
-      }
-      const max=Number(activity.max_score||100);
-      const markLabel=document.createElement("label");markLabel.className="form-field";markLabel.textContent="Marks awarded (maximum "+max+")";
-      const mark=document.createElement("input");mark.type="number";mark.min="0";mark.max=String(max);mark.step="0.5";mark.required=true;mark.value=sub.score==null?"":String(sub.score);markLabel.append(mark);
-      const feedbackLabel=document.createElement("label");feedbackLabel.className="form-field";feedbackLabel.textContent="Examiner feedback";
-      const feedback=document.createElement("textarea");feedback.rows=3;feedback.maxLength=4000;feedback.value=sub.examiner_feedback||"";feedbackLabel.append(feedback);
-      const save=document.createElement("button");save.type="button";save.className="btn btn-primary";save.textContent="Save marking";
-      const result=document.createElement("p");result.setAttribute("role","status");
-      save.onclick=async()=>{
-        const score=Number(mark.value);
-        if(!Number.isFinite(score)||score<0||score>max){result.textContent="Enter a valid mark from 0 to "+max+".";return;}
-        save.disabled=true;result.textContent="Saving examiner marks…";
-        const user=(await supabaseClient.auth.getSession()).data.session?.user;
-        if(!user){result.textContent="Your admin session has expired. Sign in again.";save.disabled=false;return;}
-        const upd=await supabaseClient.from("activity_submissions").update({
-          score,examiner_feedback:feedback.value.trim()||null,status:"graded",
-          graded_at:new Date().toISOString(),graded_by:user.id
-        }).eq("id",sub.id);
-        if(upd.error){result.textContent="Marking was not saved: "+upd.error.message;save.disabled=false;return;}
-        result.textContent="Mark saved. The submission is now marked.";
-        card.dataset.marked="true";save.disabled=true;
-      };
-      card.append(title,meta,answer,guide,markLabel,feedbackLabel,save,result);list.append(card);
-    });
+    const title=document.createElement("h3");title.textContent="Assessment Session Control";
+    const help=document.createElement("p");help.textContent="Use this single control to end all published tests and examinations that have not already ended. Students currently taking an assessment will be prompted to submit their saved answers, and new attempts will be blocked.";
+    const status=document.createElement("p");status.setAttribute("role","status");status.textContent="Checking active assessments…";
+    const endAll=document.createElement("button");endAll.type="button";endAll.className="btn btn-secondary";endAll.textContent="End All Active Assessments";endAll.disabled=true;
+    control.append(title,help,endAll,status);panelContent.append(control);
+    const live=await supabaseClient.from("academic_activities").select("id,title,activity_type,admin_ended_at").eq("is_published",true).in("activity_type",["test","examination"]).is("admin_ended_at",null).limit(500);
+    if(live.error){status.textContent="Could not check assessments: "+live.error.message;return;}
+    const active=live.data||[];
+    const tests=active.filter(a=>a.activity_type==="test").length;
+    const exams=active.filter(a=>a.activity_type==="examination").length;
+    status.textContent=active.length+" active published assessment(s): "+tests+" test(s), "+exams+" examination(s).";
+    if(!active.length){endAll.textContent="No Active Assessments";return;}
+    endAll.disabled=false;
+    endAll.onclick=async()=>{
+      if(!window.confirm("End ALL "+active.length+" active published assessments now? This includes "+tests+" test(s) and "+exams+" examination(s), for every student. Students currently taking them will be prompted to submit their saved answers. This cannot be undone."))return;
+      endAll.disabled=true;endAll.textContent="Ending all assessments…";status.textContent="Ending all active tests and examinations…";
+      const results=await Promise.all(active.map(activity=>supabaseClient.rpc("admin_end_rseen_assessment",{p_activity_id:activity.id})));
+      const failed=results.filter(result=>result.error);
+      const ended=results.length-failed.length;
+      status.textContent=ended+" of "+results.length+" assessment(s) ended."+(failed.length?" "+failed.length+" could not be ended: "+failed.map(x=>x.error.message).join("; "):" All active tests and examinations have been ended.");
+      endAll.textContent=failed.length?"Some assessments need retry":"All Assessments Ended";
+      if(failed.length){endAll.disabled=false;endAll.onclick=()=>renderAssessmentControlCentre();}
+    };
   }
 
   async function renderAcademicCalendar(portal) {
