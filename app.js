@@ -2258,14 +2258,20 @@ function addPanelGuidance(panel) {
         };
         let autosaveHandle=null,saveInProgress=false,lastSaved="",assessmentTimerHandle=null,stopFocusTracking=()=>{};
         const saveDraft=async()=>{
-          if(saveInProgress)return;
+          if(saveInProgress)return false;
           const response=buildResponse();
-          if(response===lastSaved)return;
+          if(response===lastSaved)return true;
           saveInProgress=true;
-          const saved=await supabaseClient.rpc("save_rseen_activity_draft",{p_activity_id:activity.id,p_response_text:response});
-          if(!saved.error){lastSaved=response;status.textContent="Answers saved automatically.";}
-          else if(!/Time has expired|already been submitted/.test(saved.error.message||""))status.textContent="Autosave will retry when connected.";
-          saveInProgress=false;
+          try{
+            const saved=await supabaseClient.rpc("save_rseen_activity_draft",{p_activity_id:activity.id,p_response_text:response});
+            if(saved.error)throw saved.error;
+            lastSaved=response;
+            if(activeAssessmentInProgress)status.textContent="Answers saved automatically.";
+            return true;
+          }catch(error){
+            if(!/Time has expired|already been submitted/i.test(error?.message||""))status.textContent="Connection interrupted. Your answers will be saved again automatically when the connection returns.";
+            return false;
+          }finally{saveInProgress=false;}
         };
         form.addEventListener("input",()=>{if(!form.hidden)saveDraft();});
         async function startAttempt(){
@@ -2319,8 +2325,11 @@ function addPanelGuidance(panel) {
           if(assessmentTimerHandle){clearInterval(assessmentTimerHandle);assessmentTimerHandle=null;}
           stopFocusTracking();
           if(reason==="time-expired")await saveDraft();
-          const response=reason==="time-expired"?"":buildResponse();
+          const response=buildResponse();
           try{
+            // Persist the latest screen state first; the submission RPC also receives the
+            // live answers so it does not depend on a previous autosave finishing.
+            await saveDraft();
             const saved=await supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:response});
             if(saved.error)throw saved.error;
             closeFocusMode();
@@ -2351,8 +2360,9 @@ function addPanelGuidance(panel) {
               const logExit=()=>{if(activeAssessmentInProgress&&!assessmentSubmissionInProgress)submitAssessment("page-exit",true);};
               const logPop=()=>{if(activeAssessmentInProgress){submitAssessment("browser-back",true);}};
               const logFullscreenExit=()=>{if(activeAssessmentInProgress&&!document.fullscreenElement)submitAssessment("fullscreen-exit",true);};
-              document.addEventListener("visibilitychange",logHidden);window.addEventListener("blur",logBlur);window.addEventListener("pagehide",logExit);window.addEventListener("popstate",logPop);document.addEventListener("fullscreenchange",logFullscreenExit);
-              stopFocusTracking=()=>{document.removeEventListener("visibilitychange",logHidden);window.removeEventListener("blur",logBlur);window.removeEventListener("pagehide",logExit);window.removeEventListener("popstate",logPop);document.removeEventListener("fullscreenchange",logFullscreenExit);};
+              const retryWhenOnline=()=>{if(activeAssessmentInProgress&&!assessmentSubmissionInProgress)submitAssessment("connection-restored",true);};
+              document.addEventListener("visibilitychange",logHidden);window.addEventListener("blur",logBlur);window.addEventListener("pagehide",logExit);window.addEventListener("popstate",logPop);document.addEventListener("fullscreenchange",logFullscreenExit);window.addEventListener("online",retryWhenOnline);
+              stopFocusTracking=()=>{document.removeEventListener("visibilitychange",logHidden);window.removeEventListener("blur",logBlur);window.removeEventListener("pagehide",logExit);window.removeEventListener("popstate",logPop);document.removeEventListener("fullscreenchange",logFullscreenExit);window.removeEventListener("online",retryWhenOnline);};
               autosaveHandle=setInterval(saveDraft,2000);
               const tick=()=>{
                 const remaining=Math.max(0,Math.ceil((expiresAt-Date.now())/1000));
