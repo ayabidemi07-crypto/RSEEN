@@ -1089,16 +1089,19 @@
     const [studentResult, sessionResult, giftResult] = await Promise.all([
       supabaseClient.rpc("admin_list_rseen_students"),
       supabaseClient.from("monthly_sessions").select("id,title,starts_on,ends_on").order("starts_on",{ascending:false}).limit(36),
-      supabaseClient.from("rewards").select("id,student_id,session_id,reward_type,position,amount_ngn,description,payout_status,created_at,award_published,winner_name,winner_student_code,winner_class_level,score_percent,gift_receipt_status,gift_confirmed_at,gift_issue_note,gift_issue_reported_at").eq("reward_type","gift").order("created_at",{ascending:false}).limit(300)
+      supabaseClient.from("rewards").select("id,student_id,session_id,reward_type,position,amount_ngn,description,payout_status,created_at,award_published,winner_name,winner_student_code,winner_class_level,score_percent,gift_receipt_status,gift_confirmed_at,gift_issue_reported_at").eq("reward_type","gift").order("created_at",{ascending:false}).limit(300)
     ]);
     if(studentResult.error || sessionResult.error || giftResult.error) {
       panelContent.innerHTML = "";
       renderMessage("Gift Awards could not load: "+(studentResult.error||sessionResult.error||giftResult.error).message);
       return;
     }
+    const issueResult=await supabaseClient.from("reward_delivery_issues").select("reward_id,issue_note,reported_at");
+    if(issueResult.error){renderMessage("Gift award records loaded, but private winner reports could not be loaded: "+issueResult.error.message);return;}
     const students=studentResult.data||[], sessions=sessionResult.data||[], gifts=giftResult.data||[];
     const studentMap=new Map(students.map(s=>[s.user_id,s]));
     const sessionMap=new Map(sessions.map(s=>[s.id,s]));
+    const issueMap=new Map((issueResult.data||[]).map(x=>[x.reward_id,x]));
     panelContent.innerHTML="";
     const intro=document.createElement("p");
     intro.textContent="Recognise verified monthly winners in one place. Choose the student and session, record the gift, then track approval and delivery. Confirm the approved Results & Rankings panel before issuing an award.";
@@ -1152,9 +1155,12 @@
     const search=document.createElement("input");search.type="search";search.className="admin-table-search";search.placeholder="Search student, gift, session or status…";search.style.width="100%";panelContent.append(search);
     const list=document.createElement("div");list.className="admin-student-list";panelContent.append(list);
     async function loadGiftRows(){
-      const refreshed=await supabaseClient.from("rewards").select("id,student_id,session_id,reward_type,position,amount_ngn,description,payout_status,created_at,award_published,winner_name,winner_student_code,winner_class_level,score_percent,gift_receipt_status,gift_confirmed_at,gift_issue_note,gift_issue_reported_at").eq("reward_type","gift").order("created_at",{ascending:false}).limit(300);
+      const refreshed=await supabaseClient.from("rewards").select("id,student_id,session_id,reward_type,position,amount_ngn,description,payout_status,created_at,award_published,winner_name,winner_student_code,winner_class_level,score_percent,gift_receipt_status,gift_confirmed_at,gift_issue_reported_at").eq("reward_type","gift").order("created_at",{ascending:false}).limit(300);
       if(refreshed.error){list.textContent="Could not refresh gift records: "+refreshed.error.message;return;}
-      gifts.splice(0,gifts.length,...(refreshed.data||[]));renderGiftRows();
+      gifts.splice(0,gifts.length,...(refreshed.data||[]));
+      const privateIssues=await supabaseClient.from("reward_delivery_issues").select("reward_id,issue_note,reported_at");
+      if(privateIssues.error){list.textContent="Gift awards refreshed, but private winner reports could not be loaded: "+privateIssues.error.message;return;}
+      issueMap.clear();(privateIssues.data||[]).forEach(x=>issueMap.set(x.reward_id,x));renderGiftRows();
     }
     function renderGiftRows(){
       list.innerHTML="";
@@ -1173,7 +1179,7 @@
         const state=document.createElement("p");state.textContent="Award status: "+String(g.payout_status).toUpperCase()+" · "+(g.award_published?"Visible to all students":"Not published to students");card.append(state);
         const receiptStatus=g.gift_receipt_status||"awaiting_confirmation";
         const receipt=document.createElement("p");receipt.textContent="Winner confirmation: "+(receiptStatus==="confirmed"?"GIFT RECEIVED & CONFIRMED":receiptStatus==="issue_reported"?"WINNER REPORTED A PROBLEM":"AWAITING WINNER CONFIRMATION")+(g.gift_confirmed_at?" · Confirmed "+new Date(g.gift_confirmed_at).toLocaleString("en-NG"):"")+(g.gift_issue_reported_at?" · Reported "+new Date(g.gift_issue_reported_at).toLocaleString("en-NG"):"");card.append(receipt);
-        if(g.gift_issue_note){const issue=document.createElement("p");issue.textContent="Winner's report: "+g.gift_issue_note;card.append(issue);}
+        const privateIssue=issueMap.get(g.id);if(privateIssue){const issue=document.createElement("p");issue.textContent="Private winner report: "+privateIssue.issue_note+" · "+new Date(privateIssue.reported_at).toLocaleString("en-NG");card.append(issue);}
         if(g.payout_status==="pending"||g.payout_status==="approved"){
           const actions=document.createElement("div");actions.className="admin-action-row";
           const next=document.createElement("button");next.type="button";next.className="btn btn-primary";next.textContent=g.payout_status==="pending"?"Approve gift":"Mark gift delivered";
@@ -4381,7 +4387,7 @@ function addPanelGuidance(panel) {
   async function renderStudentRewardsPanel() {
     const identity=await getStudentIdentity();panelContent.innerHTML="<p>Loading RSEEN gifts and prizes…</p>";
     const [rewardRes,sessionRes]=await Promise.all([
-      supabaseClient.from("rewards").select("id,student_id,session_id,reward_type,position,amount_ngn,description,payout_status,created_at,award_published,winner_name,winner_student_code,winner_class_level,score_percent,gift_receipt_status,gift_confirmed_at,gift_issue_note,gift_issue_reported_at").eq("reward_type","gift").order("created_at",{ascending:false}).limit(300),
+      supabaseClient.from("rewards").select("id,student_id,session_id,reward_type,position,amount_ngn,description,payout_status,created_at,award_published,winner_name,winner_student_code,winner_class_level,score_percent,gift_receipt_status,gift_confirmed_at,gift_issue_reported_at").eq("reward_type","gift").order("created_at",{ascending:false}).limit(300),
       supabaseClient.from("monthly_sessions").select("id,title,session_code").order("starts_on",{ascending:false}).limit(36)
     ]);
     if(rewardRes.error||sessionRes.error){renderMessage("Gift and Prize information could not be loaded: "+(rewardRes.error||sessionRes.error).message);return;}
@@ -4401,7 +4407,7 @@ function addPanelGuidance(panel) {
       const payout=document.createElement("p");payout.textContent="Award status: "+String(reward.payout_status||"pending").toUpperCase();card.append(payout);
       const rs=reward.gift_receipt_status||"awaiting_confirmation";const receipt=document.createElement("p");
       receipt.textContent="Gift delivery: "+(rs==="confirmed"?"GIFT RECEIVED AND CONFIRMED":rs==="issue_reported"?"WINNER REPORTED A PROBLEM":"AWAITING WINNER CONFIRMATION")+(reward.gift_confirmed_at?" · "+new Date(reward.gift_confirmed_at).toLocaleString("en-NG"):"");card.append(receipt);
-      if(reward.gift_issue_note){const issue=document.createElement("p");issue.textContent="Winner's report: "+reward.gift_issue_note;card.append(issue);}
+
       if(reward.student_id===identity.user.id){
         const own=document.createElement("p");own.textContent="This award is assigned to your account.";card.append(own);
         if(rs==="awaiting_confirmation"){
