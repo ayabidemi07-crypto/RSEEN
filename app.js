@@ -3832,10 +3832,10 @@ function addPanelGuidance(panel) {
         const profile=profileMap.get(studentId)||{};
         const student=studentMap.get(studentId)||{};
         const finalRow=publishedMap.get(studentId);
-        let queuePreview=null,queuePendingCount=0,queueReviewError=null;
+        let queueRows=null,queuePreview=null,queuePendingCount=0,queueReviewError=null;
         if(!finalRow){
           try{
-            const queueRows=await getMonthlyActivityMarkRows(studentId,sessionId);
+            queueRows=await getMonthlyActivityMarkRows(studentId,sessionId);
             queuePreview=categoryPreview(queueRows);
             queuePendingCount=queueRows.filter(x=>{
               const t=x.activity.activity_type,sub=x.submission;
@@ -3879,7 +3879,7 @@ function addPanelGuidance(panel) {
         const publishMessage=node("small","","");publishMessage.setAttribute("role","status");
         const publishActions=node("div","admin-action-row");publishActions.append(publishOne,publishMessage);detail.append(publishActions);
         try{
-          const rows=queuePreview?await getMonthlyActivityMarkRows(studentId,sessionId):await getMonthlyActivityMarkRows(studentId,sessionId);
+          const rows=queueRows||await getMonthlyActivityMarkRows(studentId,sessionId);
           const preview=categoryPreview(rows);
           const pending=rows.filter(x=>{
             const t=x.activity.activity_type,s=x.submission;
