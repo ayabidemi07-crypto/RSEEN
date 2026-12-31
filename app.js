@@ -1172,7 +1172,10 @@
       if(current.error||!current.data){status.textContent="The approved result changed or is no longer eligible. Please check again.";await checkEligibility();return;}
       const saved=await supabaseClient.rpc("admin_generate_rseen_certificate",{p_student_id:studentSelect.value,p_session_id:sessionSelect.value});
       if(saved.error){status.textContent="Certificate could not be issued: "+saved.error.message;await checkEligibility();return;}
-      status.textContent="Certificate issued using the official finalised score. Certificate number: "+saved.data.certificate_number;
+      status.textContent="Certificate issued using the official finalised score. Preparing the certificate download…";
+      const student=students.data.find(x=>x.user_id===studentSelect.value)||{};
+      const certificateData={...saved.data,student_code:student.student_code,department:student.department,school_name:student.school_name};
+      await downloadRseenDocument("certificate",certificateData,publish,status);
       await renderAdminCertificatesPanel();
     };
     const listTitle=document.createElement("h3");listTitle.textContent="Issued certificates";panelContent.append(listTitle);
