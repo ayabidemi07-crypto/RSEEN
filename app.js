@@ -2463,7 +2463,7 @@ function addPanelGuidance(panel) {
         const buildResponse=()=>{
           const answers={};answerFields.forEach(field=>{answers[field.id]=field.read();});
           const readable=answerFields.map((field,index)=>({index,value:field.read()})).filter(item=>item.value).map(item=>"Q"+(item.index+1)+": "+item.value).join("\n\n");
-          return "RSEEN-ANSWERS-V1:"+JSON.stringify({answers,text:readable});
+          return "RSEEN-ANSWERS-V1:"+JSON.stringify({answers,text:readable,flagged:Array.from(flaggedQuestions)});
         };
         let autosaveHandle=null,saveInProgress=false,lastSaved="",assessmentTimerHandle=null,attemptExpiresAt=null,stopFocusTracking=()=>{};
         const saveDraft=async()=>{
@@ -2493,7 +2493,7 @@ function addPanelGuidance(panel) {
           if(!draft.error&&draft.data?.response_draft){
             const stored=draft.data.response_draft;
             if(stored.startsWith("RSEEN-ANSWERS-V1:")){
-              try{const payload=JSON.parse(stored.slice("RSEEN-ANSWERS-V1:".length));answerFields.forEach(field=>field.write(payload.answers?.[field.id]||""));}
+              try{const payload=JSON.parse(stored.slice("RSEEN-ANSWERS-V1:".length));answerFields.forEach(field=>field.write(payload.answers?.[field.id]||""));flaggedQuestions.clear();(payload.flagged||[]).forEach(index=>{if(Number.isInteger(index)&&index>=0&&index<answerFields.length)flaggedQuestions.add(index);});questionCards.forEach((group,index)=>{const flag=group.querySelector(".rseen-question-flag");if(flag){const active=flaggedQuestions.has(index);flag.classList.toggle("is-flagged",active);flag.setAttribute("aria-pressed",String(active));flag.textContent=active?"⚑ Flagged for review":"⚑ Flag for review";}});}
               catch(error){status.textContent="Saved answers could not be restored. Please contact support.";}
             }else{
               const lines=stored.split(/\\n\\n/);
