@@ -166,7 +166,6 @@
 
 
   async function openPortal(portalKey) {
-    if(portalKey==="student"){try{await applyStudentEngineControls();}catch(error){showScreen(dashboardShell);renderMessage(error.message);return;}}
     currentPortal = PORTALS[portalKey];
     if (!currentPortal) return;
     if (sidebarPortal) sidebarPortal.textContent = currentPortal.label;
@@ -177,6 +176,9 @@
 
     if (session?.user) {
       try {
+        // Apply student restrictions only after authentication; login and registration
+        // must remain available even during maintenance or when the portal is paused.
+        if (portalKey === "student") await applyStudentEngineControls();
         if (portalKey === "admin") {
           const access = await supabaseClient.rpc("get_rseen_admin_overview");
           if (access.error) {
@@ -204,9 +206,9 @@
         return;
       } catch (accessError) {
         const message = String(accessError?.message || "");
-        if (portalKey !== "admin" || /not authorised|not authorized|administrator access required|permission denied/i.test(message)) {
-          await supabaseClient.auth.signOut();
-        }
+        const isDefinitiveAccessDenial = /not authorised|not authorized|administrator access required|permission denied|does not have a RSEEN student profile|account is suspended/i.test(message);
+        // Preserve valid sessions when a temporary database or network check fails.
+        if (isDefinitiveAccessDenial) await supabaseClient.auth.signOut();
         renderAuthPanel(portalKey);
         const status = panelContent.querySelector('[role="status"]');
         if (status) {
