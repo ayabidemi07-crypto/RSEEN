@@ -101,7 +101,7 @@
         { id: "assignments", label: "Assignments", title: "Assignments", content: "Your monthly assignments and submissions." },
         { id: "tests", label: "Tests", title: "Tests", content: "Your monthly timed tests." },
         { id: "examinations", label: "Examinations", title: "Examinations", content: "Your monthly timed examinations." },
-        { id: "results", label: "Monthly Results & Scorecards", title: "Monthly Results & Scorecards", content: "Your individual monthly performance, score calculations and downloadable records." },
+        { id: "results", label: "Results", title: "My Published Results", content: "View your official published monthly results, category scores, weighted calculations, overall percentage, achievement level and detailed score sheet." },
         { id: "monthly-progress", label: "Monthly Progress Tracker", title: "Monthly Progress Tracker", content: "Track your monthly activities and deadline." },
         { id: "student-leadership", label: "Student Leadership & Elections", title: "Student Leadership & Elections", content: "Apply to serve, explore campaigns, vote, view the election calendar and Student Council, and share leadership feedback." },
         { id: "rewards", label: "Rewards & Prizes", title: "Rewards & Prizes", content: "Your approved awards, prizes and payout details." },
