@@ -1418,102 +1418,22 @@
       if (backdrop) backdrop.hidden = true;
       document.getElementById("panels-btn")?.setAttribute("aria-expanded","false");
     };
-    const activate = panel => {
-      sidebarNav.querySelectorAll(".nav-item").forEach(item => item.setAttribute("aria-current", item.dataset.panelId === panel.id ? "page" : "false"));
-      selectPanel(panel);
-      closeMenu();
-    };
-    const navigationGroups = currentPortal === PORTALS.admin ? [
-      { title: "RSEEN ADMINISTRATION", ids: ["overview","profile","faq"] },
-      { title: "STUDENTS & ACADEMICS", ids: ["students","assignments","tests","examinations","question-bank","courses","external-exam-preparation"] },
-      { title: "RESULTS & RECOGNITION", ids: ["results","gift-awards","certificates"] },
-      { title: "OPERATIONS & SUPPORT", ids: ["subscription","sessions","announcements","celebrations-promotions","complaints"] },
-      { title: "APPLICATION SETTINGS", ids: ["settings"] },
-      { title: "LEADERSHIP", ids: ["add-leader","edit-leader","elections-admin"] }
-    ] : [
-      { title: "HOME", ids: ["overview"] },
-      { title: "MY LEARNING", ids: ["profile","subject-selection","my-subjects","assignments","tests","examinations","learning-centre","learning-resources","external-exam-preparation"] },
-      { title: "PERFORMANCE", ids: ["results","monthly-progress","leaderboard"] },
-      { title: "LEADERSHIP & VOICE", ids: ["elections"] },
-      { title: "REWARDS & RECOGNITION", ids: ["rewards","certificates","achievements"] },
-      { title: "ACCOUNT & SUPPORT", ids: ["announcements","celebrations-promotions","subscription","help","faq","settings","logout"] }
-    ];
-    const groupedIds = new Set();
-    navigationGroups.forEach(group => {
-      const members = group.ids.map(id => currentPortal.panels.find(panel => panel.id === id)).filter(Boolean);
-      if (!members.length) return;
-      const heading = document.createElement("button");
-      heading.className = "nav-group-heading";
-      heading.type = "button";
-      heading.setAttribute("aria-expanded","true");
-      heading.setAttribute("aria-label","Collapse "+group.title);
-      const headingLabel = document.createElement("span");
-      headingLabel.textContent = group.title;
-      const headingChevron = document.createElement("span");
-      headingChevron.className = "nav-group-chevron";
-      headingChevron.setAttribute("aria-hidden","true");
-      headingChevron.textContent = "⌄";
-      heading.append(headingLabel,headingChevron);
-      heading.addEventListener("click",()=>{
-        const expanded = heading.getAttribute("aria-expanded") === "true";
-        heading.setAttribute("aria-expanded",String(!expanded));
-        heading.setAttribute("aria-label",(expanded?"Expand ":"Collapse ")+group.title);
-        let sibling = heading.nextElementSibling;
-        while(sibling && !sibling.classList.contains("nav-group-heading")){
-          if(sibling.classList.contains("nav-item")) sibling.hidden = expanded;
-          sibling = sibling.nextElementSibling;
-        }
-      });
-      sidebarNav.appendChild(heading);
-      members.forEach(panel => {
-        groupedIds.add(panel.id);
-        const btn = document.createElement("button");
-        btn.className = "nav-item";
-        btn.type = "button";
-        btn.textContent = panel.label;
-        btn.dataset.panelId = panel.id;
-        btn.setAttribute("aria-current","false");
-        btn.addEventListener("click",()=>activate(panel));
-        sidebarNav.appendChild(btn);
-      });
-    });
-    currentPortal.panels.filter(panel => !groupedIds.has(panel.id)).forEach(panel => {
+    currentPortal.panels.forEach(panel => {
       const btn = document.createElement("button");
       btn.className = "nav-item";
       btn.type = "button";
       btn.textContent = panel.label;
       btn.dataset.panelId = panel.id;
       btn.setAttribute("aria-current","false");
-      btn.addEventListener("click",()=>activate(panel));
+      btn.addEventListener("click", () => {
+        sidebarNav.querySelectorAll(".nav-item").forEach(item =>
+          item.setAttribute("aria-current", item.dataset.panelId === panel.id ? "page" : "false")
+        );
+        selectPanel(panel);
+        closeMenu();
+      });
       sidebarNav.appendChild(btn);
     });
-
-    // Search the existing navigation without changing panel IDs or permissions.
-    const panelSearch = document.getElementById("dashboard-panel-search");
-    if (panelSearch) {
-      panelSearch.value = "";
-      panelSearch.oninput = () => {
-        const query = panelSearch.value.trim().toLowerCase();
-        sidebarNav.querySelectorAll(".nav-group-heading").forEach(heading => {
-          let sibling = heading.nextElementSibling;
-          let hasVisibleItem = false;
-          const collapsed = heading.getAttribute("aria-expanded") === "false";
-          while (sibling && !sibling.classList.contains("nav-group-heading")) {
-            if (sibling.classList.contains("nav-item")) {
-              const matches = !query || sibling.textContent.toLowerCase().includes(query);
-              sibling.hidden = query ? !matches : collapsed;
-              if (matches) hasVisibleItem = true;
-            }
-            sibling = sibling.nextElementSibling;
-          }
-          heading.hidden = !!query && !hasVisibleItem;
-        });
-        // Keep any ungrouped pages searchable too.
-        sidebarNav.querySelectorAll(":scope > .nav-item").forEach(item => {
-          item.hidden = !!query && !item.textContent.toLowerCase().includes(query);
-        });
-      };
-    }
   }
 
   const PANEL_GUIDANCE = {
