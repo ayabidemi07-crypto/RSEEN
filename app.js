@@ -1283,57 +1283,65 @@
       ctx.fillStyle="#103c2b";ctx.fillRect(25,H-80,W-50,35);
       text("LEARN  •  PREPARE  •  EXCEL",W/2,H-55,18,"#f1d27c","800","center","Arial, sans-serif");
     }else{
-      const paper=ctx.createLinearGradient(0,0,W,H);paper.addColorStop(0,"#fffdf2");paper.addColorStop(.52,"#f7f0d9");paper.addColorStop(1,"#fff9e8");
+      // Four official RSEEN certificate families. The original crest is loaded from the
+      // same asset used by the live site's favicon and header; never redraw or substitute it.
+      const band=String(data.rating_band||"").toLowerCase();
+      const score=Number(data.score_percent??0);
+      let category="Bronze", accent="#9b5428", accent2="#e0a15a", dark="#65351e", medal="#b96a35", ribbon="#8b3d22";
+      if(band.includes("pro gold")||band.includes("super gold")||score>=90){category="Pro Gold";accent="#b88916";accent2="#f7df79";dark="#594000";medal="#d8ad24";ribbon="#075b39";}
+      else if(band.includes("gold")||band.includes("mini gold")||score>=80){category="Gold";accent="#bd8a12";accent2="#f5d66d";dark="#694900";medal="#e0b51d";ribbon="#9b6a08";}
+      else if(band.includes("silver")||score>=50){category="Silver";accent="#7c8791";accent2="#dce2e7";dark="#34414c";medal="#aeb8c0";ribbon="#56616b";}
+      const paper=ctx.createLinearGradient(0,0,W,H);paper.addColorStop(0,"#fffef6");paper.addColorStop(.5,"#f8f1dc");paper.addColorStop(1,"#fff9e9");
       ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);
-      let seed=0;for(let y=0;y<H;y+=7){seed=(seed*9301+49297)%233280;ctx.fillStyle="rgba(126,91,48,"+(0.008+(seed/233280)*0.012)+")";ctx.fillRect(0,y,W,1);}
-      const gold="#9b6b35",lightGold="#c6a16a",deep="#78502b";
-      rounded(28,28,W-56,H-56,18,null,gold);ctx.lineWidth=3;rounded(43,43,W-86,H-86,12,null,lightGold);
-      rounded(62,62,W-124,H-124,8,null,"#d9bd8b");
-      ctx.strokeStyle=gold;ctx.lineWidth=5;
-      const flourish=(x,y,flipX,flipY)=>{
-        ctx.save();ctx.translate(x,y);ctx.scale(flipX,flipY);
-        for(let k=0;k<4;k++){ctx.beginPath();ctx.moveTo(0,30+k*10);ctx.bezierCurveTo(70,-35-k*5,135,95+k*4,220,18+k*8);ctx.bezierCurveTo(280,-25+k*4,330,5+k*8,365,45+k*6);ctx.stroke();}
-        ctx.beginPath();ctx.ellipse(95,18,58,24,-.28,0,Math.PI*2);ctx.stroke();
-        ctx.beginPath();ctx.ellipse(95,18,37,14,-.28,0,Math.PI*2);ctx.stroke();
-        ctx.beginPath();ctx.moveTo(18,15);ctx.bezierCurveTo(-18,-35,28,-65,62,-22);ctx.bezierCurveTo(85,12,30,40,18,15);ctx.stroke();
-        ctx.restore();
-      };
-      flourish(70,70,1,1);flourish(W-70,70,-1,1);flourish(70,H-70,1,-1);flourish(W-70,H-70,-1,-1);
-      ctx.strokeStyle=lightGold;ctx.lineWidth=3;
-      for(let y=250;y<H-240;y+=18){ctx.beginPath();ctx.moveTo(68,y);ctx.bezierCurveTo(108,y-24,108,y+24,68,y+42);ctx.stroke();ctx.beginPath();ctx.moveTo(W-68,y);ctx.bezierCurveTo(W-108,y-24,W-108,y+24,W-68,y+42);ctx.stroke();}
-      // RSEEN academic crest, drawn as clean vector artwork.
-      ctx.save();ctx.translate(W/2,205);ctx.strokeStyle="#2878a5";ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(0,-68);ctx.lineTo(65,-34);ctx.lineTo(65,40);ctx.lineTo(0,78);ctx.lineTo(-65,40);ctx.lineTo(-65,-34);ctx.closePath();ctx.stroke();
-      ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,-48);ctx.lineTo(45,-24);ctx.lineTo(45,30);ctx.lineTo(0,55);ctx.lineTo(-45,30);ctx.lineTo(-45,-24);ctx.closePath();ctx.stroke();
-      ctx.beginPath();ctx.arc(0,4,27,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(0,4,15,0,Math.PI*2);ctx.stroke();
-      ctx.beginPath();ctx.moveTo(-20,4);ctx.lineTo(20,4);ctx.moveTo(0,-16);ctx.lineTo(0,24);ctx.stroke();ctx.restore();
-      text("RSEEN",W/2,315,35,"#294f78","900","center","Arial, sans-serif");
-      text("RULCONDER STUDENT EDUCATIONAL EXAMINATION NATION",W/2,348,15,"#5e6680","700","center","Arial, sans-serif");
-      text("CERTIFICATE OF MONTHLY PERFORMANCE",W/2,455,57,deep,"700","center","Georgia, serif");
-      text("Awarded to",W/2,535,31,gold,"500","center");
-      let name=String(data.full_name||"RSEEN Student");let nameSize=76;ctx.font="italic 700 "+nameSize+"px Georgia, serif";while(ctx.measureText(name).width>W-430&&nameSize>38){nameSize-=2;ctx.font="italic 700 "+nameSize+"px Georgia, serif";}
-      text(name,W/2,650,nameSize,"#a56d2c","italic 700","center");
-      ctx.strokeStyle=lightGold;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(220,690);ctx.lineTo(W-220,690);ctx.stroke();
-      text("Issued by: RSEEN",230,670,22,gold,"500");
-      text("Date: "+new Date(data.issued_at||Date.now()).toLocaleDateString("en-NG",{year:"numeric",month:"long",day:"numeric"}),230,730,22,gold,"500");
-      const sealX=W-360,sealY=635;ctx.strokeStyle="#a8793e";ctx.lineWidth=7;ctx.beginPath();ctx.arc(sealX,sealY,115,0,Math.PI*2);ctx.stroke();ctx.lineWidth=3;ctx.beginPath();ctx.arc(sealX,sealY,99,0,Math.PI*2);ctx.stroke();
-      text("RSEEN VERIFIED",sealX,sealY-22,19,gold,"700","center","Georgia, serif");
-      text(Number(data.score_percent??0).toFixed(2)+"%",sealX,sealY+30,35,deep,"700","center","Georgia, serif");
-      text("OFFICIAL RESULT",sealX,sealY+61,13,gold,"700","center","Arial, sans-serif");
-      const performance="Monthly Performance: "+Number(data.score_percent??0).toFixed(2)+"% ("+(data.rating_band||"Result Recorded")+")";
-      let pSize=39;ctx.font="italic 700 "+pSize+"px Georgia, serif";while(ctx.measureText(performance).width>W-300&&pSize>25){pSize-=1;ctx.font="italic 700 "+pSize+"px Georgia, serif";}
-      text(performance,W/2,825,pSize,deep,"italic 700","center");
-      text("A monthly academic record recognising participation,",W/2,895,25,gold,"500","center");
-      text("progress, consistency and the commitment to keep improving.",W/2,930,25,gold,"500","center");
-      text("Class: "+(data.class_level||"—")+"   •   "+(data.department||"General"),W/2,985,22,deep,"600","center");
-      if(data.session_title)text("Monthly Session: "+data.session_title,W/2,1025,20,gold,"500","center");
-      // Recognition seal and QR verification details.
-      ctx.strokeStyle="#a8793e";ctx.lineWidth=5;ctx.beginPath();ctx.arc(405,1080,70,0,Math.PI*2);ctx.stroke();ctx.lineWidth=2;ctx.beginPath();ctx.arc(405,1080,59,0,Math.PI*2);ctx.stroke();
-      text("RSEEN",405,1075,18,gold,"700","center");text("RECOGNITION",405,1099,11,gold,"700","center","Arial, sans-serif");
-      text("Certificate ID: "+(data.certificate_number||data.verification_code||"RSEEN"),W-260,1080,18,deep,"600","right");
-      text("Authorised RSEEN Certificate",W-260,1110,16,gold,"500","right");
-      if(qr){ctx.fillStyle="#fffdf2";ctx.fillRect(W-190,H-190,125,125);ctx.drawImage(qr,W-185,H-185,115,115);}
-      text("SCAN TO VERIFY",W-128,H-48,11,gold,"700","center","Arial, sans-serif");
-      text("LEARN  •  PREPARE  •  EXCEL",W/2,H-70,18,gold,"700","center","Arial, sans-serif");
+      const frame=(inset,width,color)=>{ctx.strokeStyle=color;ctx.lineWidth=width;ctx.strokeRect(inset,inset,W-inset*2,H-inset*2);};
+      frame(18,13,accent);frame(35,4,accent2);frame(49,2,"#d8c49b");
+      // Corner ornaments and side laurels.
+      ctx.strokeStyle=accent2;ctx.lineWidth=4;
+      for(const [x,y,sx,sy] of [[65,65,1,1],[W-65,65,-1,1],[65,H-65,1,-1],[W-65,H-65,-1,-1]]){
+        ctx.save();ctx.translate(x,y);ctx.scale(sx,sy);
+        ctx.beginPath();ctx.moveTo(0,85);ctx.bezierCurveTo(5,8,65,0,112,12);ctx.bezierCurveTo(72,42,55,65,0,85);ctx.stroke();
+        ctx.beginPath();ctx.ellipse(48,34,28,12,-.55,0,Math.PI*2);ctx.stroke();
+        ctx.beginPath();ctx.ellipse(75,12,25,10,-.25,0,Math.PI*2);ctx.stroke();ctx.restore();
+      }
+      const drawLaurel=(x,flip)=>{ctx.save();ctx.translate(x,0);ctx.scale(flip,1);ctx.strokeStyle=accent2;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,420);ctx.bezierCurveTo(95,530,95,760,0,875);ctx.stroke();for(let k=0;k<8;k++){const y=470+k*48;ctx.beginPath();ctx.ellipse(28,y,35,13,-.65,0,Math.PI*2);ctx.stroke();}ctx.restore();};
+      drawLaurel(75,1);drawLaurel(W-75,-1);
+      // Official RSEEN logo from the exact live-site asset path.
+      const logo=await imageFromUrl("/assets/file_000000009e009210a5c4a2741a91a7b1.png");
+      if(logo){const lw=190,lh=190;ctx.drawImage(logo,(W-lw)/2,55,lw,lh);}
+      text("RULCONDER STUDENT",W/2,275,25,"#075b39","900","center","Arial, sans-serif");
+      text("EDUCATIONAL EXAMINATION NATION",W/2,310,25,"#075b39","900","center","Arial, sans-serif");
+      text("(RSEEN)",W/2,342,20,"#075b39","800","center","Arial, sans-serif");
+      text("Excellence, Knowledge and a Greater Tomorrow",W/2,377,20,"#174b32","italic 600","center");
+      // Category ribbon.
+      ctx.fillStyle=dark;ctx.beginPath();ctx.moveTo(210,415);ctx.lineTo(W-210,415);ctx.lineTo(W-245,510);ctx.lineTo(245,510);ctx.closePath();ctx.fill();
+      ctx.strokeStyle=accent2;ctx.lineWidth=8;ctx.stroke();
+      text("★",255,482,34,accent2,"700","center");text("★",W-255,482,34,accent2,"700","center");
+      text(category.toUpperCase()+" CERTIFICATE",W/2,480,52,"#fffdf5","900","center");
+      text("This is to certify that",W/2,575,30,"#1d2b20","700","center");
+      const name=String(data.full_name||"RSEEN Student");let nameSize=78;ctx.font="italic 700 "+nameSize+"px Georgia, serif";while(ctx.measureText(name).width>W-360&&nameSize>38){nameSize-=2;ctx.font="italic 700 "+nameSize+"px Georgia, serif";}
+      text(name,W/2,690,nameSize,"#075b39","italic 700","center");
+      ctx.strokeStyle=accent2;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(260,720);ctx.lineTo(W-260,720);ctx.stroke();
+      text("has achieved a score of "+score.toFixed(2)+"% in the RSEEN Monthly Assessment.",W/2,785,27,"#171717","700","center","Arial, sans-serif");
+      text("Performance Rating: "+(data.rating_band||category),W/2,830,28,dark,"800","center","Arial, sans-serif");
+      const wishes={Bronze:"Keep striving for greater heights!",Silver:"Keep pushing for excellence!",Gold:"You are a shining star!","Pro Gold":"An Academic Champion!"};
+      text(wishes[category],W/2,890,34,"#075b39","italic 700","center");
+      // Gold/metallic medallion and award tails.
+      ctx.fillStyle=ribbon;ctx.beginPath();ctx.moveTo(W/2-70,1090);ctx.lineTo(W/2-35,1215);ctx.lineTo(W/2,1180);ctx.lineTo(W/2+35,1215);ctx.lineTo(W/2+70,1090);ctx.closePath();ctx.fill();
+      ctx.fillStyle=medal;ctx.beginPath();ctx.arc(W/2,1055,91,0,Math.PI*2);ctx.fill();ctx.strokeStyle=accent2;ctx.lineWidth=8;ctx.stroke();
+      ctx.beginPath();ctx.arc(W/2,1055,72,0,Math.PI*2);ctx.strokeStyle="#fff3c4";ctx.lineWidth=3;ctx.stroke();
+      text("RSEEN",W/2,1048,25,dark,"900","center","Arial, sans-serif");text("HONOUR",W/2,1080,17,dark,"800","center","Arial, sans-serif");
+      // Issue details, director sign-off and QR verification.
+      const issued=new Date(data.issued_at||Date.now()).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
+      const session=data.session_title||data.session_name||"Monthly Session";
+      text("▦  Issue Date: "+issued,90,1190,19,"#222","700","left","Arial, sans-serif");
+      text("♟  Class: "+(data.class_level||"—"),90,1225,19,"#222","700","left","Arial, sans-serif");
+      text("▣  Session: "+session,90,1260,19,"#222","700","left","Arial, sans-serif");
+      ctx.strokeStyle="#222";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W-520,1165);ctx.lineTo(W-285,1165);ctx.stroke();
+      text("RSEEN Director",W-400,1198,20,"#111","800","center","Arial, sans-serif");
+      text("Certificate ID: "+(data.certificate_number||data.verification_code||"RSEEN"),W-400,1230,16,dark,"700","center","Arial, sans-serif");
+      if(qr){ctx.fillStyle="#fff";ctx.fillRect(W-205,H-205,132,132);ctx.drawImage(qr,W-199,H-199,120,120);}
+      text("VERIFY HERE",W-139,H-55,14,dark,"800","center","Arial, sans-serif");
+      text("LEARN  •  EXCEL  •  ACHIEVE",W/2,H-32,18,"#075b39","800","center","Arial, sans-serif");
     }
     if(typeof canvas.toBlob==="function"){
       const blob=await new Promise((resolve)=>canvas.toBlob(resolve,"image/png"));
