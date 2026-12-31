@@ -587,7 +587,7 @@
       panelContent.innerHTML = "";
       const header = document.createElement("section"); header.className = "admin-record-card";
       const heading = document.createElement("h3"); heading.textContent = active.title;
-      const count = document.createElement("p"); count.textContent = records.length + " of 8 selected subjects";
+      const count = document.createElement("p"); count.textContent = records.length + " of 9 selected subjects";
       const dates = document.createElement("p"); dates.textContent = "Monthly period: " + active.starts_on + " to " + active.ends_on;
       header.append(heading,count,dates); panelContent.append(header);
       const progress = document.createElement("div"); progress.style.background = "#e8edf3";
@@ -1612,13 +1612,13 @@ function addPanelGuidance(panel) {
       const title = document.createElement("h3");
       title.textContent = "Your learning journey";
       const summary = document.createElement("p");
-      summary.textContent = selected + " of 8 subjects selected";
+      summary.textContent = selected + " of 9 subjects selected";
       progressTitle.append(kicker,title,summary);
       const ring = document.createElement("div");
       ring.className = "student-progress-ring";
       ring.style.setProperty("--progress", String(selected / 8 * 100) + "%");
       ring.setAttribute("role","img");
-      ring.setAttribute("aria-label", selected + " of 8 subjects selected");
+      ring.setAttribute("aria-label", selected + " of 9 subjects selected");
       const ringText = document.createElement("strong");
       ringText.textContent = selected + "/8";
       const ringLabel = document.createElement("small");
@@ -3274,7 +3274,7 @@ function addPanelGuidance(panel) {
       const title=document.createElement("h3");title.textContent=session.title||"Current monthly session";
       const period=document.createElement("p");period.textContent="Monthly period: "+session.starts_on+" to "+session.ends_on+" · Monthly fee: ₦"+Number(session.monthly_fee_ngn||500).toLocaleString("en-NG");
       const deadline=document.createElement("p");const end=new Date(session.ends_on+"T23:59:59");deadline.textContent="Deadline: "+end.toLocaleString("en-NG",{dateStyle:"full",timeStyle:"short"});
-      const selectedCount=document.createElement("p");selectedCount.textContent=selected.length+" of 8 subjects selected";
+      const selectedCount=document.createElement("p");selectedCount.textContent=selected.length+" of 9 subjects selected";
       head.append(title,period,deadline,selectedCount);panelContent.append(head);
       const categories=[["assignment","Assignments",5],["test","Tests",8],["examination","Examinations",8],["course","Course activities",8]];
       categories.forEach(([type,label,target])=>{
