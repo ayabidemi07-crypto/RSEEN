@@ -1461,6 +1461,76 @@ function addPanelGuidance(panel) {
       root.appendChild(progress);
     }
 
+    if (!isAdmin) {
+      const activity = data.activity_summary || {};
+      const result = data.latest_result || null;
+      const intelligence = document.createElement("section");
+      intelligence.className = "student-command-panel";
+      const heading = document.createElement("div");
+      heading.className = "student-command-heading";
+      const headingCopy = document.createElement("div");
+      const label = document.createElement("span");
+      label.className = "overview-section-kicker";
+      label.textContent = "STUDENT PERFORMANCE INTELLIGENCE";
+      const title = document.createElement("h3");
+      title.textContent = "Your activity at a glance";
+      const subtitle = document.createElement("p");
+      subtitle.textContent = "A live summary of your published work, submissions and academic standing.";
+      headingCopy.append(label,title,subtitle);
+      const refresh = document.createElement("button");
+      refresh.type = "button";
+      refresh.className = "student-command-refresh";
+      refresh.textContent = "Refresh dashboard";
+      refresh.addEventListener("click", () => selectPanel(currentPortal.panels.find(item => item.id === "overview")));
+      heading.append(headingCopy,refresh);
+      const metrics = document.createElement("div");
+      metrics.className = "student-command-metrics";
+      const metricItems = [
+        ["Published tasks", Number(activity.published || 0), "Available activities"],
+        ["Submitted", Number(activity.submitted || 0), "Work sent successfully"],
+        ["Graded", Number(activity.graded || 0), "Reviewed by RSEEN"],
+        ["Awaiting review", Number(activity.awaiting_review || 0), "Submitted, not yet graded"],
+        ["Overdue", Number(activity.overdue || 0), "Published work past deadline"],
+        ["Unread alerts", Number(data.unread_notifications || 0), "Updates waiting for you"]
+      ];
+      metricItems.forEach(([name,value,detail]) => {
+        const card = document.createElement("article");
+        card.className = "student-command-metric";
+        const strong = document.createElement("strong");
+        strong.textContent = String(value);
+        const caption = document.createElement("span");
+        caption.textContent = name;
+        const note = document.createElement("small");
+        note.textContent = detail;
+        card.append(strong,caption,note);
+        metrics.appendChild(card);
+      });
+      const resultCard = document.createElement("div");
+      resultCard.className = "student-command-result";
+      const resultCopy = document.createElement("div");
+      const resultLabel = document.createElement("span");
+      resultLabel.className = "overview-section-kicker";
+      resultLabel.textContent = "LATEST APPROVED RESULT";
+      const resultTitle = document.createElement("h4");
+      resultTitle.textContent = result ? (Number(result.overall_percent || 0).toFixed(1) + "% overall performance") : "Your first result is on its way";
+      const resultNote = document.createElement("p");
+      resultNote.textContent = result
+        ? "Position: " + (result.level_position || result.position || "Not ranked") + " • " + (result.rating_band || "Performance recorded")
+        : "Your approved monthly result will appear here after the administrator finalizes the session.";
+      resultCopy.append(resultLabel,resultTitle,resultNote);
+      const resultAction = document.createElement("button");
+      resultAction.type = "button";
+      resultAction.className = "overview-action-button";
+      resultAction.textContent = "Open results →";
+      resultAction.addEventListener("click", () => {
+        const target = currentPortal && currentPortal.panels.find(item => item.id === "results");
+        if (target) selectPanel(target);
+      });
+      resultCard.append(resultCopy,resultAction);
+      intelligence.append(heading,metrics,resultCard);
+      root.appendChild(intelligence);
+    }
+
     const lower = document.createElement("div");
     lower.className = "overview-lower-grid";
     const focus = document.createElement("section");
