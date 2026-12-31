@@ -1585,7 +1585,7 @@ function addPanelGuidance(panel) {
       return query;
     }
     async function loadRows(){
-      cards.innerHTML="<p>Loading question bank…</p>";approveAll.disabled=true;
+      cards.innerHTML="<p>Loading question bank…</p>";publishAll.disabled=true;
       if(!sessionSelect.value){cards.textContent="No monthly sessions are available.";summary.textContent="";return;}
       const [result,pendingCount]=await Promise.all([
         applyFilters(supabaseClient.from("question_bank_items").select("id,question_text,activity_type,question_type,options,answer_key,explanation,difficulty,marks,is_approved,is_active,created_at,subject_offering_id,subject_offerings(class_level,department,subjects(name))").order("created_at",{ascending:false}).limit(1000)),
@@ -1593,9 +1593,9 @@ function addPanelGuidance(panel) {
       ]);
       if(result.error||pendingCount.error){cards.textContent="Could not load questions: "+(result.error?.message||pendingCount.error?.message);summary.textContent="";return;}
       const rows=result.data||[];currentRows=rows;const pending=pendingCount.count||0;pendingCountCache=pending;const approved=rows.filter(x=>x.is_active&&x.is_approved).length;const inactive=rows.filter(x=>!x.is_active).length;
-      publishApproved.disabled=typeSelect.value==="all"||!rows.some(x=>x.is_active&&x.is_approved);
+      publishAll.disabled=!sessionSelect.value;
       summary.textContent=rows.length+" question(s) shown · "+pending+" pending in the full selection · "+approved+" approved shown · "+inactive+" inactive shown"+(rows.length===1000?" · Showing the latest 1,000; narrow the filters for a complete review.":"");
-      approveAll.disabled=pending===0||rows.length===1000;
+      
       if(rows.length===1000)summary.textContent+=" Bulk approval is paused; narrow the filters until all matching questions are visible before approving.";
       cards.innerHTML="";
       if(!rows.length){cards.textContent="No questions match this selection.";return;}
@@ -1623,13 +1623,13 @@ function addPanelGuidance(panel) {
       const durationMinutes={assignment:null,test:9,examination:27};
       const session=(sessions.data||[]).find(x=>x.id===sessionSelect.value);
       if(!session){summary.textContent="Select a valid monthly session first.";return;}
-      publishApproved.disabled=true;publishAll.disabled=true;
+      publishAll.disabled=true;
       summary.textContent="Checking approved questions across the selected monthly session…";
       const allQuestions=[];
       for(let from=0;from<10000;from+=1000){
         let query=supabaseClient.from("question_bank_items").select("id,session_id,subject_offering_id,activity_type,marks").eq("session_id",sessionSelect.value).eq("is_active",true).not("subject_offering_id","is",null).in("activity_type",["assignment","test","examination"]).order("created_at",{ascending:true}).range(from,from+999);
         const page=await query;
-        if(page.error){summary.textContent="Could not verify the approved question bank: "+page.error.message;publishApproved.disabled=false;publishAll.disabled=false;return;}
+        if(page.error){summary.textContent="Could not verify the approved question bank: "+page.error.message;publishAll.disabled=false;return;}
         allQuestions.push(...(page.data||[]));
         if((page.data||[]).length<1000)break;
       }
@@ -1637,7 +1637,7 @@ function addPanelGuidance(panel) {
       allQuestions.forEach(q=>{const key=q.activity_type+"|"+q.subject_offering_id;if(!grouped.has(key))grouped.set(key,{kind:q.activity_type,offeringId:q.subject_offering_id,items:[]});grouped.get(key).items.push(q);});
       const ready=Array.from(grouped.values()).filter(group=>group.items.length===expectedCounts[group.kind]);
       const incomplete=Array.from(grouped.values()).filter(group=>group.items.length!==expectedCounts[group.kind]);
-      if(!ready.length){summary.textContent="Nothing is ready to publish. Each subject needs exactly 2 approved Assignment questions, 20 Test questions or 40 Examination questions. Incomplete groups found: "+incomplete.length+".";publishApproved.disabled=typeSelect.value==="all"||!currentRows.some(x=>x.is_active&&x.is_approved);publishAll.disabled=false;return;}
+      if(!ready.length){summary.textContent="Nothing is ready to publish. Each subject needs exactly 2 approved Assignment questions, 20 Test questions or 40 Examination questions. Incomplete groups found: "+incomplete.length+".";publishAll.disabled=false;return;}
       if(!window.confirm("Approve and publish "+ready.length+" complete subject assessment set(s) across ALL classes and subjects in "+session.title+"? Each complete set will be published once. Incomplete sets ("+incomplete.length+") will remain unpublished. This approves the active questions in each complete set and makes them visible to matching students.")){publishAll.disabled=false;return;}
       const auth=await supabaseClient.auth.getSession();const userId=auth.data.session?.user?.id;
       if(!userId){summary.textContent="Your administrator session expired. Sign in again.";publishAll.disabled=false;return;}
