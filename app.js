@@ -4238,47 +4238,14 @@ async function renderStudentNotificationsPanel() {
     panelContent.append(wrap);
   }
 
-// RSEEN Lite: device-local low-data presentation mode. It never changes account or assessment data.
-  const RSEEN_LITE_KEY = "rseen-lite-mode";
-  function applyRseenLiteMode(enabled) {
-    document.body.classList.toggle("rseen-lite-mode", Boolean(enabled));
-    const toggle = document.getElementById("rseen-lite-toggle");
-    const heroImage = document.querySelector(".graduation-hero-image");
-    if (heroImage) {
-      if (enabled) heroImage.removeAttribute("src");
-      else if (!heroImage.getAttribute("src")) heroImage.setAttribute("src", heroImage.dataset.src || "/assets/rseen-classroom-background.webp");
-    }
-    if (toggle) {
-      toggle.setAttribute("aria-pressed", enabled ? "true" : "false");
-      toggle.textContent = enabled ? "Lite mode: On" : "Lite mode: Off";
-      toggle.title = enabled ? "Turn off low-data mode" : "Turn on low-data mode";
-    }
-  }
-  function initRseenLiteMode() {
-    let enabled = false;
-    try { enabled = localStorage.getItem(RSEEN_LITE_KEY) === "on"; } catch (_) {}
-    applyRseenLiteMode(enabled);
-    const toggle = document.getElementById("rseen-lite-toggle");
-    if (toggle && !toggle.dataset.bound) {
-      toggle.dataset.bound = "true";
-      toggle.addEventListener("click", () => {
-        const next = !document.body.classList.contains("rseen-lite-mode");
-        try { localStorage.setItem(RSEEN_LITE_KEY, next ? "on" : "off"); } catch (_) {}
-        applyRseenLiteMode(next);
-      });
-    }
-  }
-
   async function init() {
     supabaseClient.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") {
         window.setTimeout(() => renderRecoveryForm(), 0);
       }
     });
-    if (footerYear) footerYear.textContent = new Date().getFullYear();
-    initRseenLiteMode();
-
-    // Register the offline-capable install service worker.
+    if (footerYear) footerYear.textContent = new Date().getFullYear(); 
+// Register the offline-capable install service worker.
     if ("serviceWorker" in navigator && window.location.protocol === "https:") {
       window.addEventListener("load", () => navigator.serviceWorker.register("/service-worker.js").catch(err => console.warn("RSEEN offline support could not be enabled:", err)));
     }
