@@ -1161,14 +1161,72 @@
   }
 
   async function renderStudentCertificatesPanel(){
-    const auth=await supabaseClient.auth.getSession(),user=auth.data.session?.user;if(!user)return renderAuthPanel("student");
-    const result=await supabaseClient.from("certificates").select("id,session_id,certificate_number,score_percent,issued_at,revoked_at").eq("student_id",user.id).order("issued_at",{ascending:false});
-    if(result.error){renderMessage("Your certificates could not be loaded: "+result.error.message);return;}
-    panelContent.innerHTML="";const heading=document.createElement("h3");heading.textContent="My RSEEN Certificates";const intro=document.createElement("p");intro.textContent="Certificates published by the RSEEN administrator appear here. Revoked certificates are not available for download.";panelContent.append(heading,intro);
-    if(!result.data?.length){const p=document.createElement("p");p.textContent="No certificate has been published to your account yet.";panelContent.append(p);return;}
-    for(const c of result.data){const card=document.createElement("section");card.className="admin-record-card";const h=document.createElement("h4");h.textContent=c.certificate_number;const meta=document.createElement("p");meta.textContent="Overall score: "+Number(c.score_percent).toFixed(2)+"% · Issued: "+new Date(c.issued_at).toLocaleDateString();card.append(h,meta);
-      if(c.revoked_at){const revoked=document.createElement("p");revoked.textContent="This certificate has been revoked. Contact RSEEN support if you believe this is an error.";card.append(revoked);}
-      else{const view=document.createElement("button");view.type="button";view.className="btn btn-primary";view.textContent="View / Download Certificate";view.onclick=async()=>{const w=window.open("about:blank","_blank");if(!w){meta.textContent="Allow pop-ups to view your certificate.";return;}const profile=await supabaseClient.from("profiles").select("full_name").eq("id",user.id).maybeSingle();const session=await supabaseClient.from("monthly_sessions").select("title").eq("id",c.session_id).maybeSingle();const safe=x=>String(x??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));const html="<!doctype html><html><head><meta charset='utf-8'><title>RSEEN Certificate</title><style>body{font-family:Georgia,serif;background:#f2f8f3;padding:24px;color:#16452f}.certificate{max-width:900px;margin:20px auto;padding:60px 40px;border:12px double #16835f;background:white;text-align:center}.brand{font:700 18px Arial;letter-spacing:4px;color:#16835f}.title{font-size:42px;margin:38px 0 14px}.name{font-size:34px;font-weight:bold;margin:28px}.details{font:16px Arial;line-height:2}.number{margin-top:35px;font:13px Arial;color:#4d6c5a}</style></head><body><main class='certificate'><div class='brand'>RSEEN · RULCONDER STUDENT EDUCATIONAL EXAMINATION NATION</div><h1 class='title'>CERTIFICATE OF ACHIEVEMENT</h1><p>This certificate is proudly awarded to</p><div class='name'>"+safe(profile.data?.full_name||"RSEEN Student")+"</div><p>In recognition of successful academic achievement in</p><h2>"+safe(session.data?.title||"RSEEN Monthly Session")+"</h2><div class='details'>Overall score: <b>"+Number(c.score_percent).toFixed(2)+"%</b><br>Certificate number: <b>"+safe(c.certificate_number)+"</b><br>Issued: "+new Date(c.issued_at).toLocaleDateString()+"</div><div class='number'>Verify this certificate using its certificate number through RSEEN.</div></main><script>window.print()</script></body></html>";w.document.open();w.document.write(html);w.document.close();};card.append(view);}
+    const auth=await supabaseClient.auth.getSession(),user=auth.data.session?.user;
+    if(!user)return renderAuthPanel("student");
+    const [certs,profile,student,activeSession]=await Promise.all([
+      supabaseClient.from("certificates").select("id,session_id,certificate_number,verification_code,score_percent,issued_at,revoked_at").eq("student_id",user.id).order("issued_at",{ascending:false}),
+      supabaseClient.from("profiles").select("full_name,avatar_url").eq("id",user.id).maybeSingle(),
+      supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name").eq("user_id",user.id).maybeSingle(),
+      supabaseClient.from("monthly_sessions").select("id,title").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle()
+    ]);
+    if(certs.error||profile.error||student.error||activeSession.error){renderMessage("Your certificate centre could not load: "+(certs.error||profile.error||student.error||activeSession.error).message);return;}
+    panelContent.innerHTML="";
+    const heading=document.createElement("h3");heading.textContent="RSEEN Certificate Generator";
+    const intro=document.createElement("p");intro.textContent="Generate your official monthly achievement certificate after RSEEN finalises your result. A minimum final score of 60% is required. Each student can generate up to two certificates per monthly session.";
+    panelContent.append(heading,intro);
+    const resultBox=document.createElement("section");resultBox.className="admin-record-card";
+    const resultTitle=document.createElement("h4");resultTitle.textContent="Your latest approved result";
+    const resultText=document.createElement("p");resultText.textContent="Checking your result…";
+    const generate=document.createElement("button");generate.type="button";generate.className="btn btn-primary";generate.textContent="Generate & Download Certificate";
+    const status=document.createElement("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+    resultBox.append(resultTitle,resultText,generate,status);panelContent.append(resultBox);
+    let approvedResult=null;
+    if(activeSession.data){
+      const rr=await supabaseClient.from("student_results").select("overall_percent,rating_band,position,level_position,finalized,finalized_at").eq("student_id",user.id).eq("session_id",activeSession.data.id).eq("finalized",true).maybeSingle();
+      if(rr.error){resultText.textContent="Your approved result could not be checked: "+rr.error.message;generate.disabled=true;}
+      else{
+        approvedResult=rr.data;
+        if(approvedResult){
+          resultText.textContent="Final score: "+Number(approvedResult.overall_percent).toFixed(2)+"% · Grade: "+(approvedResult.rating_band||"Pending")+" · Overall position: "+(approvedResult.position||"Pending")+".";
+          if(Number(approvedResult.overall_percent)<60){status.textContent="Certificate eligibility starts at 60%. Your current final score does not meet the requirement.";generate.disabled=true;}
+        }else{resultText.textContent="Your result for "+activeSession.data.title+" has not been finalised yet. Certificate generation will unlock after official approval.";generate.disabled=true;}
+      }
+    }else{resultText.textContent="There is no active monthly session at the moment.";generate.disabled=true;}
+    generate.addEventListener("click",async()=>{
+      generate.disabled=true;status.textContent="Verifying eligibility and issuing your certificate…";
+      const issued=await supabaseClient.rpc("generate_rseen_student_document",{p_document_type:"certificate"});
+      if(issued.error){status.textContent=issued.error.message;generate.disabled=Boolean(!approvedResult||Number(approvedResult.overall_percent)<60);return;}
+      await downloadRseenDocument("certificate",issued.data,generate,status);
+      await renderStudentCertificatesPanel();
+    });
+    const listTitle=document.createElement("h3");listTitle.textContent="My issued certificates";panelContent.append(listTitle);
+    if(!(certs.data||[]).length){const empty=document.createElement("p");empty.textContent="You have no issued certificates yet.";panelContent.append(empty);}
+    for(const c of certs.data||[]){
+      const card=document.createElement("article");card.className="admin-record-card";
+      const h=document.createElement("h4");h.textContent=c.certificate_number;
+      const meta=document.createElement("p");meta.textContent="Final score: "+Number(c.score_percent).toFixed(2)+"% · Issued: "+new Date(c.issued_at).toLocaleDateString("en-NG")+" · "+(c.revoked_at?"Revoked":"Valid");
+      card.append(h,meta);
+      if(c.revoked_at){const revoked=document.createElement("p");revoked.textContent="This certificate has been revoked. It cannot be used as proof of achievement.";card.append(revoked);}
+      else{
+        const download=document.createElement("button");download.type="button";download.className="btn btn-secondary";download.textContent="Download Certificate PNG";
+        download.addEventListener("click",async()=>{
+          const [sessionResult,resultResult]=await Promise.all([
+            supabaseClient.from("monthly_sessions").select("title").eq("id",c.session_id).maybeSingle(),
+            supabaseClient.from("student_results").select("rating_band,position,level_position").eq("student_id",user.id).eq("session_id",c.session_id).eq("finalized",true).maybeSingle()
+          ]);
+          const data={
+            full_name:profile.data?.full_name||"RSEEN Student",avatar_url:profile.data?.avatar_url,
+            student_code:student.data?.student_code,class_level:student.data?.class_level,
+            department:student.data?.department,school_name:student.data?.school_name,
+            session_title:sessionResult.data?.title||"RSEEN Monthly Session",
+            score_percent:c.score_percent,rating_band:resultResult.data?.rating_band||"Achievement",
+            position:resultResult.data?.position,certificate_number:c.certificate_number,
+            verification_code:c.verification_code,issued_at:c.issued_at
+          };
+          await downloadRseenDocument("certificate",data,download,status);
+        });
+        card.append(download);
+      }
       panelContent.append(card);
     }
   }
@@ -2370,13 +2428,13 @@ function addPanelGuidance(panel) {
     const heading=document.createElement("h3");
     heading.textContent=portal==="admin"?"Official Assessment Rules & Marking Framework":"RSEEN Assessment Rules";
     const intro=document.createElement("p");
-    intro.textContent="Every student selects exactly 8 approved subjects. The monthly programme contains 5 assignments, 8 tests, 8 examinations and 8 course assessments. The published rules apply consistently to every student in the same session.";
+    intro.textContent="Every student selects exactly 8 approved subjects. The final monthly grade is calculated from examinations, tests and assignments. Courses remain learning activities and do not add marks to the final score.";
     const weights=document.createElement("div");weights.className="monthly-marking-grid";
     [
-      ["Assignments","5 activities · 2 theory questions each","15%"],
-      ["Tests","8 activities · 20 questions each · 9 minutes each","20%"],
-      ["Examinations","8 activities · 40 questions each · 27 minutes each","60%"],
-      ["Courses","8 measurable course assessments","5%"]
+      ["Assignments","5 assignments · 2 theory questions each","10%"],
+      ["Tests","8 tests · 20 questions each · 9 minutes each","30%"],
+      ["Examinations","8 examinations · 40 questions each · 27 minutes each","60%"],
+      ["Courses","8 learning activities","Not graded"]
     ].forEach(([name,count,weight])=>{
       const card=document.createElement("article");card.className="overview-stat-card";
       const title=document.createElement("strong");title.textContent=name;
@@ -2385,23 +2443,27 @@ function addPanelGuidance(panel) {
       card.append(title,detail,value);weights.append(card);
     });
     const formula=document.createElement("p");
-    formula.innerHTML="<strong>Official calculation:</strong> (Assignment average × 0.15) + (Test average × 0.20) + (Examination average × 0.60) + (Course average × 0.05).";
+    formula.innerHTML="<strong>Official calculation:</strong> (Assignment average × 0.10) + (Test average × 0.30) + (Examination average × 0.60).";
     const example=document.createElement("p");
-    example.innerHTML="<strong>Example:</strong> 80% assignment, 75% test, 90% examination and 100% course produce 12 + 15 + 54 + 5 = <strong>86% overall</strong>.";
+    example.innerHTML="<strong>Example:</strong> 80% assignment, 75% test and 90% examination produce 8 + 22.5 + 54 = <strong>84.5% overall</strong>. Course marks are excluded.";
+    const bands=document.createElement("ul");
+    [
+      "0–45%: Poor Bronze","46–55%: Super Bronze","56–65%: Mini Silver","66–79%: Super Silver",
+      "80–85%: Mini Gold","86–90%: Gold","91–94%: Super Gold","95–100%: Pro Gold"
+    ].forEach(label=>{const li=document.createElement("li");li.textContent=label;bands.append(li);});
     const rules=document.createElement("ul");
     [
       "Monthly session opens on the 1st and closes on the 20th, unless an authorised extension is published.",
       "Objective questions are automatically marked against protected answer keys.",
       "Theory and other manually assessed responses require an examiner, a marking scheme, marks awarded and feedback.",
-      "Partial marks may be awarded when the approved marking scheme permits them.",
-      "Timers, submission deadlines, subject eligibility and attempt limits are enforced by the server.",
       "Results remain provisional until all required marking and review checks are complete.",
-      "Finalized results are locked. Corrections require an authorised, documented review."
+      "Finalised results and ranking use the weighted score out of 100. Corrections require an authorised, documented review."
     ].forEach(t=>{const li=document.createElement("li");li.textContent=t;rules.append(li);});
     const note=document.createElement("p");note.className="panel-guidance-tip";
-    note.textContent="Policy protection: the 15% / 20% / 60% / 5% weights and assessment counts are the current approved RSEEN rules. Do not change them by editing browser values. A future policy change must be approved, versioned and applied consistently by the database calculation process.";
-    section.append(heading,intro,weights,formula,example,rules,note);
-    panelContent.append(section);
+    note.textContent="Current approved grading: Examination 60%, Test 30%, Assignment 10%. Courses are excluded. The grade band and final score displayed on student ID cards and certificates come from the official finalised database result.";
+    section.append(heading,intro,weights,formula,example);
+    const gradeHeading=document.createElement("h4");gradeHeading.textContent="Official RSEEN grade bands";
+    section.append(gradeHeading,bands,rules,note);panelContent.append(section);
   }
 
   async function renderAssessmentControlCentre() {
