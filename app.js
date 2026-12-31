@@ -2408,16 +2408,27 @@ function addPanelGuidance(panel) {
   async function renderStudentLeadershipPanel(){
     panelContent.innerHTML="";
     const intro=document.createElement("p");
-    intro.textContent="Explore student leadership opportunities, apply to serve, meet candidates, vote, follow election dates and share feedback — all in one place.";
+    intro.textContent="Your voice matters. Discover leadership opportunities, submit an application, meet approved candidates, cast a confidential vote and follow verified election outcomes.";
     panelContent.append(intro);
+    const homeSummary=document.createElement("section");homeSummary.className="leadership-admin-card";
+    const homeHeading=document.createElement("h3");homeHeading.textContent="Welcome to RSEEN Elections";homeSummary.append(homeHeading);
+    const homeCopy=document.createElement("p");homeCopy.textContent="Participate fairly and respectfully. Applications are reviewed by the RSEEN administrator; only approved candidates appear in campaigns. Voting is confidential and each position allows one final vote.";homeSummary.append(homeCopy);
+    const homeMetrics=document.createElement("div");homeMetrics.style.display="grid";homeMetrics.style.gridTemplateColumns="repeat(auto-fit,minmax(130px,1fr))";homeMetrics.style.gap="10px";homeSummary.append(homeMetrics);
+    const [electionCount,candidateCount]=await Promise.all([
+      supabaseClient.from("rseen_elections").select("id",{count:"exact",head:true}).neq("status","draft"),
+      supabaseClient.from("rseen_election_candidates").select("id",{count:"exact",head:true})
+    ]);
+    [["Published elections",electionCount.count],["Approved candidates",candidateCount.count]].forEach(([label,value])=>{const tile=document.createElement("div");tile.style.cssText="padding:12px;border:1px solid var(--border-color,#ddd);border-radius:12px";const strong=document.createElement("strong");strong.style.display="block";strong.style.fontSize="1.4rem";strong.textContent=value==null?"—":String(value);const small=document.createElement("span");small.textContent=label;tile.append(strong,small);homeMetrics.append(tile);});
+    const homeNotice=document.createElement("p");homeNotice.textContent="Remember: never share your login or ask another student to vote on your behalf. Report pressure, inducements or suspicious election activity to RSEEN support.";homeSummary.append(homeNotice);
     const tabs=document.createElement("div");tabs.className="leadership-tabs";tabs.style.display="flex";tabs.style.flexWrap="wrap";tabs.style.gap="8px";tabs.style.margin="12px 0";
     const body=document.createElement("div");panelContent.append(tabs,body);
     const sections=[
-      ["apply","Apply to Serve"],["campaigns","Campaign Centre"],["vote","Election Centre"],["calendar","Election Calendar"],["council","Student Council"],["feedback","Feedback & Certificates"]
+      ["home","Election Home"],["apply","Leadership Applications"],["campaigns","Campaign Centre"],["vote","Election Centre"],["calendar","Election Calendar"],["council","Student Council"],["feedback","Results, Feedback & Certificates"]
     ];
     const show=async key=>{
       body.innerHTML="";
       tabs.querySelectorAll("button").forEach(b=>{b.classList.toggle("btn-primary",b.dataset.key===key);b.classList.toggle("btn-secondary",b.dataset.key!==key);});
+      if(key==="home"){body.append(homeSummary);const quick=document.createElement("p");quick.textContent="Use the sections above to apply for a position, explore approved candidates, vote during the official voting window, or review published election information.";body.append(quick);return;}
       if(key==="vote"){await renderStudentElectionsPanel(body);return;}
       if(key==="apply"){
         const h=document.createElement("h3");h.textContent="Apply to serve RSEEN";body.append(h);
@@ -2493,7 +2504,7 @@ function addPanelGuidance(panel) {
       if(key==="council"){
         const h=document.createElement("h3");h.textContent="RSEEN Student Council";body.append(h);
         const es=await supabaseClient.from("rseen_elections").select("id,title,election_year,status").eq("status","closed").order("election_year",{ascending:false});
-        for(const e of es.data||[]){const results=await supabaseClient.rpc("get_rseen_election_results",{p_election_id:e.id});(results.data||[]).forEach(pos=>{const winner=(pos.candidates||[]).find(c=>Number(c.votes)>0);const card=document.createElement("section");card.className="leadership-admin-card";const t=document.createElement("h4");t.textContent=pos.position_title;const p=document.createElement("p");p.textContent=winner?winner.full_name+" · "+e.election_year:"No elected officer recorded";card.append(t,p);body.append(card);});}
+        for(const e of es.data||[]){const results=await supabaseClient.rpc("get_rseen_election_results",{p_election_id:e.id});(results.data||[]).forEach(pos=>{const ranked=[...(pos.candidates||[])].sort((a,b)=>Number(b.votes||0)-Number(a.votes||0));const top=ranked[0];const tied=top&&ranked.filter(c=>Number(c.votes||0)===Number(top.votes||0)).length>1;const card=document.createElement("section");card.className="leadership-admin-card";const t=document.createElement("h4");t.textContent=pos.position_title;const p=document.createElement("p");p.textContent=!top||Number(top.votes||0)===0?"No elected officer recorded":tied?"Result awaiting administrator tie resolution":top.full_name+" · "+e.election_year+" · "+top.votes+" vote(s)";card.append(t,p);body.append(card);});}
         if(!es.data?.length)body.textContent="The elected Student Council will appear here after an election is closed and results are published.";
         const cert=document.createElement("p");cert.textContent="Leadership service certificates: eligible elected officers can request or receive a certificate after their term is verified and completed by the administrator.";body.append(cert);return;
       }
@@ -2507,7 +2518,7 @@ function addPanelGuidance(panel) {
       }
     };
     sections.forEach(([key,label],index)=>{const b=document.createElement("button");b.type="button";b.className="btn "+(index===0?"btn-primary":"btn-secondary");b.dataset.key=key;b.textContent=label;b.onclick=()=>show(key);tabs.append(b);});
-    await show("apply");
+    await show("home");
   }
 
   async function renderStudentElectionsPanel(target=panelContent){
