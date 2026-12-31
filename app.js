@@ -1170,8 +1170,6 @@
       publish.disabled=true;status.textContent="Issuing verified certificate…";
       const current=await supabaseClient.from("student_results").select("overall_percent,rating_band,finalized").eq("student_id",studentSelect.value).eq("session_id",sessionSelect.value).eq("finalized",true).maybeSingle();
       if(current.error||!current.data){status.textContent="The approved result changed or is no longer eligible. Please check again.";await checkEligibility();return;}
-      const count=await supabaseClient.from("certificates").select("id",{count:"exact",head:true}).eq("student_id",studentSelect.value).eq("session_id",sessionSelect.value).is("revoked_at",null);
-      if(count.error||(count.count||0)>=2){status.textContent=count.error?.message||"The two-certificate limit has been reached.";await checkEligibility();return;}
       const saved=await supabaseClient.rpc("admin_generate_rseen_certificate",{p_student_id:studentSelect.value,p_session_id:sessionSelect.value});
       if(saved.error){status.textContent="Certificate could not be issued: "+saved.error.message;await checkEligibility();return;}
       status.textContent="Certificate issued using the official finalised score. Certificate number: "+saved.data.certificate_number;
@@ -3808,9 +3806,8 @@ async function renderStudentNotificationsPanel() {
         headingCopy.append(kicker,identityTitle,identityNote);
         identityHeading.appendChild(headingCopy);
 
-        const [activeSessionResult] = await Promise.all([
-          supabaseClient.from("monthly_sessions").select("id,title").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle()
-        ]);
+        let activeSessionResult=await supabaseClient.from("monthly_sessions").select("id,title").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle();
+        if(!activeSessionResult.data)activeSessionResult=await supabaseClient.from("monthly_sessions").select("id,title").order("starts_on",{ascending:false}).limit(1).maybeSingle();
         const idSession=activeSessionResult.data;
         let idResult=null;
         if(idSession){
