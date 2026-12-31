@@ -5101,3 +5101,131 @@ html,body,#app{width:100%;max-width:100%;height:100%;min-height:0;overflow:hidde
 @media(prefers-reduced-motion:reduce){
   #home-screen{scroll-behavior:auto!important}
 }
+
+
+/* RSEEN v68 — refined motion system */
+@keyframes rseen-rise-in {
+  from { opacity: 0; transform: translate3d(0, 22px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes rseen-soft-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes rseen-hero-zoom {
+  from { opacity: .72; transform: scale(1.045); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes rseen-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+@keyframes rseen-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(233,173,25,0); }
+  50% { box-shadow: 0 0 0 7px rgba(233,173,25,.09); }
+}
+#home-screen:not([hidden]) .welcome-nav {
+  animation: rseen-rise-in .65s cubic-bezier(.2,.75,.25,1) both;
+}
+#home-screen:not([hidden]) .graduation-hero-image {
+  animation: rseen-hero-zoom 1.15s cubic-bezier(.2,.7,.25,1) both;
+  will-change: transform;
+}
+#home-screen:not([hidden]) .graduation-hero-copy > * {
+  animation: rseen-rise-in .7s cubic-bezier(.2,.75,.25,1) both;
+}
+#home-screen:not([hidden]) .graduation-hero-copy > :nth-child(1) { animation-delay: .08s; }
+#home-screen:not([hidden]) .graduation-hero-copy > :nth-child(2) { animation-delay: .16s; }
+#home-screen:not([hidden]) .graduation-hero-copy > :nth-child(3) { animation-delay: .24s; }
+#home-screen:not([hidden]) .graduation-hero-copy > :nth-child(4) { animation-delay: .32s; }
+#home-screen:not([hidden]) .graduation-hero-copy > :nth-child(5) { animation-delay: .4s; }
+#home-screen:not([hidden]) .hero-motto,
+#home-screen:not([hidden]) .hero-watch-btn {
+  animation: rseen-soft-fade .9s ease .45s both;
+}
+#home-screen:not([hidden]) .welcome-nav .welcome-register,
+#home-screen:not([hidden]) .hero-start-btn {
+  animation: rseen-glow 3.8s ease-in-out 1.4s infinite;
+}
+#home-screen:not([hidden]) .rseen-2027-grid article,
+#home-screen:not([hidden]) .journey-step,
+#home-screen:not([hidden]) .exam-card,
+#home-screen:not([hidden]) .welcome-about-grid article,
+#home-screen:not([hidden]) .welcome-feature-grid article,
+#home-screen:not([hidden]) .welcome-faq-grid article {
+  transition: transform .28s cubic-bezier(.2,.75,.25,1), box-shadow .28s ease, border-color .28s ease;
+}
+#home-screen:not([hidden]) .rseen-2027-grid article:hover,
+#home-screen:not([hidden]) .journey-step:hover,
+#home-screen:not([hidden]) .exam-card:hover,
+#home-screen:not([hidden]) .welcome-about-grid article:hover,
+#home-screen:not([hidden]) .welcome-feature-grid article:hover,
+#home-screen:not([hidden]) .welcome-faq-grid article:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 15px 34px rgba(7,29,73,.11);
+  border-color: rgba(233,173,25,.65);
+}
+#home-screen:not([hidden]) .community-cta-mark,
+#home-screen:not([hidden]) .floating-note {
+  animation: rseen-float 5s ease-in-out infinite;
+}
+#home-screen:not([hidden]) .note-bottom { animation-delay: -2.5s; }
+#home-screen:not([hidden]) .welcome-community-cta,
+#home-screen:not([hidden]) .welcome-rewards-section,
+#home-screen:not([hidden]) .welcome-leadership-promo {
+  transition: transform .35s ease, box-shadow .35s ease;
+}
+#home-screen:not([hidden]) a,
+#home-screen:not([hidden]) button,
+#dashboard-shell:not([hidden]) button,
+#dashboard-shell:not([hidden]) .nav-item {
+  transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease, color .2s ease;
+}
+#home-screen:not([hidden]) button:active,
+#dashboard-shell:not([hidden]) button:active {
+  transform: scale(.975);
+}
+#dashboard-shell:not([hidden]) .panel-content > * {
+  animation: rseen-rise-in .38s ease both;
+}
+#dashboard-shell:not([hidden]) .panel-content > *:nth-child(2) { animation-delay: .045s; }
+#dashboard-shell:not([hidden]) .panel-content > *:nth-child(3) { animation-delay: .09s; }
+#dashboard-shell:not([hidden]) .panel-content > *:nth-child(4) { animation-delay: .135s; }
+#dashboard-shell:not([hidden]) .nav-item { transition: background-color .2s ease, color .2s ease, padding-left .2s ease; }
+#dashboard-shell:not([hidden]) .nav-item:hover { padding-left: 16px; }
+@supports (animation-timeline: view()) {
+  #home-screen:not([hidden]) .rseen-2027-updates,
+  #home-screen:not([hidden]) .leadership-public-section,
+  #home-screen:not([hidden]) .welcome-journey,
+  #home-screen:not([hidden]) .exam-section,
+  #home-screen:not([hidden]) .welcome-facts,
+  #home-screen:not([hidden]) .welcome-about,
+  #home-screen:not([hidden]) .welcome-experience,
+  #home-screen:not([hidden]) .welcome-rewards-section,
+  #home-screen:not([hidden]) .welcome-stories,
+  #home-screen:not([hidden]) .welcome-leadership-promo,
+  #home-screen:not([hidden]) .welcome-faq-preview,
+  #home-screen:not([hidden]) .welcome-benefits,
+  #home-screen:not([hidden]) .welcome-community-cta,
+  #home-screen:not([hidden]) .welcome-bottom {
+    animation: rseen-rise-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 28%;
+  }
+}
+@media (hover: none) {
+  #home-screen:not([hidden]) .rseen-2027-grid article:hover,
+  #home-screen:not([hidden]) .journey-step:hover,
+  #home-screen:not([hidden]) .exam-card:hover,
+  #home-screen:not([hidden]) .welcome-about-grid article:hover,
+  #home-screen:not([hidden]) .welcome-feature-grid article:hover,
+  #home-screen:not([hidden]) .welcome-faq-grid article:hover { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #home-screen *, #dashboard-shell * {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
