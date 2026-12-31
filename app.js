@@ -4288,9 +4288,23 @@ async function renderStudentNotificationsPanel() {
     document.querySelectorAll('[data-open-student]').forEach(button => button.addEventListener('click', () => openStudentLogin(false)));
     const welcomeYear = document.getElementById('welcome-year');
     if (welcomeYear) welcomeYear.textContent = "2027";
-    const welcomeStudentImage=document.querySelector(".graduation-hero-image");
-    if(welcomeStudentImage){
-      fetch("/assets/rseen-welcome-students.b64?v=2027").then(response=>{if(!response.ok)throw new Error("Welcome image unavailable");return response.text();}).then(encoded=>{if(welcomeStudentImage.isConnected&&encoded.trim())welcomeStudentImage.src="data:image/webp;base64,"+encoded.trim();}).catch(()=>{welcomeStudentImage.alt="RSEEN students learning together";});
+    // Keep the welcome hero on a normal, versioned static image URL.
+    // The previous base64 fetch could fail on some hosting/CDN MIME configurations.
+    const welcomeStudentImage = document.querySelector(".graduation-hero-image");
+    if (welcomeStudentImage) {
+      const primaryWelcomeImage = "/assets/file_000000005c4891f4be5e1d3ed83db0ab.png?v=rseen-welcome-hero-2027-v4";
+      const fallbackWelcomeImage = "/assets/rseen-graduation-hero.svg?v=rseen-welcome-fallback-2027-v4";
+      welcomeStudentImage.addEventListener("error", function useWelcomeFallback() {
+        welcomeStudentImage.removeEventListener("error", useWelcomeFallback);
+        welcomeStudentImage.src = fallbackWelcomeImage;
+        welcomeStudentImage.alt = "RSEEN students celebrating academic achievement";
+      }, { once: true });
+      if (!welcomeStudentImage.getAttribute("src") || welcomeStudentImage.getAttribute("src").includes("rseen-welcome-students.b64")) {
+        welcomeStudentImage.src = primaryWelcomeImage;
+      }
+      if (welcomeStudentImage.complete && welcomeStudentImage.naturalWidth === 0) {
+        welcomeStudentImage.src = fallbackWelcomeImage;
+      }
     }
 
     // The administrator shortcut stays discreetly hidden in the top-right of the welcome header.
