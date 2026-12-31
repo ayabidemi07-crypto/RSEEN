@@ -72,6 +72,39 @@
   let currentPortal = null;
   let userData = null;
   let deferredInstallPrompt = null;
+  let activeStudentPanel = null;
+  let studentPanelSyncBusy = false;
+  let lastStudentPanelSync = 0;
+
+  async function syncOpenStudentPanel(force = false) {
+    if (currentPortal !== PORTALS.student || !activeStudentPanel || studentPanelSyncBusy || document.visibilityState !== "visible") return;
+    const now = Date.now();
+    if (!force && now - lastStudentPanelSync < 18000) return;
+    // Never replace a panel while a student is typing, selecting, or completing an assessment.
+    if (panelContent && (panelContent.querySelector("form,input,textarea,select,.assessment-countdown") ||
+        (document.activeElement && panelContent.contains(document.activeElement)))) return;
+    studentPanelSyncBusy = true;
+    try {
+      const authState = await supabaseClient.auth.getSession();
+      if (!authState.data?.session?.user || currentPortal !== PORTALS.student || !activeStudentPanel) return;
+      const panelToRefresh = activeStudentPanel;
+      await selectPanel(panelToRefresh);
+      lastStudentPanelSync = Date.now();
+    } catch (error) {
+      console.warn("RSEEN student live sync will retry:", error);
+    } finally {
+      studentPanelSyncBusy = false;
+    }
+  }
+
+  // Keep open student dashboards in step with administrator changes across phones.
+  // The shared Supabase database remains the source of truth; polling is the fallback
+  // that also catches changes to admin-only tables whose rows are not exposed to students.
+  setInterval(() => { syncOpenStudentPanel(false); }, 20000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") syncOpenStudentPanel(true);
+  });
+  window.addEventListener("focus", () => syncOpenStudentPanel(true));
 
   async function callEdgeFunction(fnName, action, payload = {}) {
     const { data: { session } } = await supabaseClient.auth.getSession();
@@ -2645,6 +2678,7 @@ function addPanelGuidance(panel) {
   }
 
   async function selectPanel(panel) {
+    activeStudentPanel = currentPortal === PORTALS.student ? panel : null;
     const contentHeader = panelTitle?.closest(".content-header");
     if (contentHeader) contentHeader.hidden = currentPortal === PORTALS.admin && panel.id === "overview";
     if (panelTitle) panelTitle.textContent = currentPortal === PORTALS.admin && panel.id === "overview" ? "" : panel.title;
