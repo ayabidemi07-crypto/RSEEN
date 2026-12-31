@@ -2291,7 +2291,7 @@ function addPanelGuidance(panel) {
     let activitySubjectIds=ids;
     if(kind==="assignment"){
       const assignmentPick=await supabaseClient.rpc("get_or_create_rseen_assignment_subjects",{p_session_id:active.data.id});
-      if(assignmentPick.error||!assignmentPick.data?.success){renderMessage(assignmentPick.error?.message||"Your five random assignment subjects could not be prepared.");return;}
+      if(assignmentPick.error||!assignmentPick.data?.success){renderMessage(assignmentPick.error?.message||"Your nine selected assignment subjects could not be prepared.");return;}
       activitySubjectIds=assignmentPick.data.subject_offering_ids||[];
     }
     const activities=await supabaseClient.from("academic_activities").select("id,title,instructions,activity_type,max_score,duration_minutes,available_from,due_at,subject_offering_id,subject_offerings(subjects(name))").eq("session_id",active.data.id).eq("activity_type",kind).eq("is_published",true).in("subject_offering_id",activitySubjectIds).order("created_at");
@@ -2331,7 +2331,7 @@ function addPanelGuidance(panel) {
       }else{
         const form=document.createElement("form");form.className="auth-form";
         const timed=kind==="examination"||kind==="test";
-        const limitMinutes=kind==="examination"?27:kind==="test"?9:0;
+        const limitMinutes=kind==="examination"?30:kind==="test"?12:0;
         form.hidden=true;
         if(timed){
           form.classList.add("rseen-secure-assessment");
@@ -2484,7 +2484,7 @@ function addPanelGuidance(panel) {
         form.onsubmit=async event=>{event.preventDefault();await submitAssessment("manual",false);};
         if(timed){
           const startButton=document.createElement("button");startButton.type="button";startButton.className="btn btn-primary";
-          startButton.textContent=kind==="examination"?"Start 27-minute examination":"Start 9-minute test";
+          startButton.textContent=kind==="examination"?"Start 30-minute examination":"Start 12-minute test";
           const timer=document.createElement("p");timer.className="assessment-countdown";timer.setAttribute("role","timer");
           startButton.addEventListener("click",async()=>{
             startButton.disabled=true;startButton.textContent="Starting securely…";
