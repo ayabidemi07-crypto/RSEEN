@@ -1616,11 +1616,11 @@ function addPanelGuidance(panel) {
       progressTitle.append(kicker,title,summary);
       const ring = document.createElement("div");
       ring.className = "student-progress-ring";
-      ring.style.setProperty("--progress", String(selected / 8 * 100) + "%");
+      ring.style.setProperty("--progress", String(selected / 9 * 100) + "%");
       ring.setAttribute("role","img");
       ring.setAttribute("aria-label", selected + " of 9 subjects selected");
       const ringText = document.createElement("strong");
-      ringText.textContent = selected + "/8";
+      ringText.textContent = selected + "/9";
       const ringLabel = document.createElement("small");
       ringLabel.textContent = "subjects";
       ring.append(ringText,ringLabel);
@@ -1628,7 +1628,7 @@ function addPanelGuidance(panel) {
       const track = document.createElement("div");
       track.className = "student-progress-track";
       const fill = document.createElement("span");
-      fill.style.width = String(selected / 8 * 100) + "%";
+      fill.style.width = String(selected / 9 * 100) + "%";
       track.append(fill);
       const milestones = document.createElement("div");
       milestones.className = "student-milestone-list";
@@ -3276,7 +3276,7 @@ function addPanelGuidance(panel) {
       const deadline=document.createElement("p");const end=new Date(session.ends_on+"T23:59:59");deadline.textContent="Deadline: "+end.toLocaleString("en-NG",{dateStyle:"full",timeStyle:"short"});
       const selectedCount=document.createElement("p");selectedCount.textContent=selected.length+" of 9 subjects selected";
       head.append(title,period,deadline,selectedCount);panelContent.append(head);
-      const categories=[["assignment","Assignments",5],["test","Tests",8],["examination","Examinations",8],["course","Course activities",8]];
+      const categories=[["assignment","Assignments",9],["test","Tests",9],["examination","Examinations",9],["course","Course activities",9]];
       categories.forEach(([type,label,target])=>{
         const rows=activities.filter(x=>x.activity_type===type);
         const done=rows.filter(x=>completed.has(x.id)).length;
