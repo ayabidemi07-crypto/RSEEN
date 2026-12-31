@@ -1527,7 +1527,7 @@ tests:["Check what you have learned","Attempt tests in a quiet place with a stab
 examinations:["Your formal monthly assessment","Read the instructions and time limit before starting. Submit your own work and avoid refreshing during an exam."],
 "learning-centre":["Learn at your own pace","Complete published course activities and review lessons and guided learning resources."],
 "learning-resources":["Your study library","Open published notes, PDFs, videos and study materials approved for your class."],
-"monthly-progress":["Your monthly activity tracker","Track your 5 assignments, 8 tests, 8 examinations and 8 course activities before the 20th."],
+"monthly-progress":["Your monthly activity tracker","Track your 8 assignments, 8 tests, 8 examinations and 8 course activities before the 20th."],
 leaderboard:["Your class leaderboard","View published rankings for your class using student codes rather than private account details."],
 achievements:["Your academic milestones","Review achievements earned through finalized results and awards published by RSEEN."],
 "external-exam-preparation":["Prepare for external examinations","Choose an examination, practise by subject and topic, then target areas where your scores are weakest."],
@@ -3519,7 +3519,7 @@ function addPanelGuidance(panel) {
     const heading=document.createElement("h3");
     heading.textContent="Create and publish "+(kind==="all"?"monthly":kind)+" activities";
     const note=document.createElement("p");
-    note.textContent="Create activities only for subject offerings belonging to the selected monthly session. Tests are fixed at 9 minutes and examinations at 27 minutes.";
+    note.textContent="Create activities only for subject offerings belonging to the selected monthly session. Tests are fixed at 12 minutes and examinations at 30 minutes.";
     panelContent.append(heading,note);
     const form=document.createElement("form");form.className="auth-form";
     const field=(label,type,required=true)=>{
