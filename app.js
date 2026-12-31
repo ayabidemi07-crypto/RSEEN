@@ -101,6 +101,7 @@
   let activeStudentPanel = null;
   let studentPanelSyncBusy = false;
   let lastStudentPanelSync = 0;
+  let activeAssessmentInProgress = false;
 
   function studentPanelHasUnsavedEdits() {
     if (!panelContent) return false;
@@ -119,7 +120,7 @@
   }
 
   async function syncOpenStudentPanel(force = false) {
-    if (currentPortal !== PORTALS.student || !activeStudentPanel || studentPanelSyncBusy || document.visibilityState !== "visible") return;
+    if (activeAssessmentInProgress || currentPortal !== PORTALS.student || !activeStudentPanel || studentPanelSyncBusy || document.visibilityState !== "visible") return;
     const now = Date.now();
     if (!force && now - lastStudentPanelSync < 14000) return;
     // Never replace a panel while a student is typing, editing a form, or completing an assessment.
@@ -2287,15 +2288,50 @@ function addPanelGuidance(panel) {
           }
           return {expiresAt};
         }
-        form.onsubmit=async event=>{
-          event.preventDefault();
-          const missing=answerFields.find(field=>!String(field.read()||"").trim());
-          if(missing){status.textContent="Please answer every question before submitting.";return;}
-          button.disabled=true;status.textContent="Submitting your work…";
-          const saved=await supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:buildResponse()});
-          if(saved.error){status.textContent="Submission failed: "+saved.error.message;button.disabled=false;}
-          else{if(autosaveHandle)clearInterval(autosaveHandle);if(assessmentTimerHandle)clearInterval(assessmentTimerHandle);stopFocusTracking();status.textContent=saved.data?.auto_marked?"Submitted and automatically marked. Score: "+saved.data.score+"/"+activity.max_score:"Your answers have been submitted successfully.";await renderStudentAiContentPanel(panelId);}
+        let assessmentSubmissionInProgress=false,focusOverlay=null,focusHistoryPushed=false;
+        const closeFocusMode=()=>{
+          activeAssessmentInProgress=false;
+          if(focusOverlay){focusOverlay.remove();focusOverlay=null;}
+          document.body.classList.remove("rseen-assessment-focus-active");
+          if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
+          if(focusHistoryPushed){focusHistoryPushed=false;try{history.replaceState(null,"",location.pathname+location.search+location.hash);}catch(error){}}
         };
+        const enterFocusMode=()=>{
+          if(focusOverlay)return;
+          focusOverlay=document.createElement("main");focusOverlay.id="rseen-assessment-focus-mode";focusOverlay.className="rseen-assessment-focus-mode";
+          const top=document.createElement("header");top.className="rseen-focus-header";
+          const brand=document.createElement("strong");brand.textContent="RSEEN · SECURE "+kind.toUpperCase();
+          const warning=document.createElement("span");warning.textContent="Stay on this page. Leaving submits your saved answers.";
+          top.append(brand,warning);focusOverlay.append(top,card);
+          document.body.append(focusOverlay);document.body.classList.add("rseen-assessment-focus-active");
+          try{history.pushState({rseenAssessment:true},"","#rseen-assessment");focusHistoryPushed=true;}catch(error){}
+          const request=document.documentElement.requestFullscreen?.();if(request&&typeof request.catch==="function")request.catch(()=>{});
+        };
+        const submitAssessment=async(reason="manual",allowEmpty=false)=>{
+          if(assessmentSubmissionInProgress)return;
+          if(!allowEmpty){
+            const missing=answerFields.find(field=>!String(field.read()||"").trim());
+            if(missing){status.textContent="Please answer every question before submitting.";return;}
+          }
+          assessmentSubmissionInProgress=true;button.disabled=true;
+          status.textContent=reason==="manual"?"Submitting your work…":"Leaving the assessment. Submitting your saved answers…";
+          if(autosaveHandle){clearInterval(autosaveHandle);autosaveHandle=null;}
+          if(assessmentTimerHandle){clearInterval(assessmentTimerHandle);assessmentTimerHandle=null;}
+          stopFocusTracking();
+          const response=buildResponse();
+          try{
+            const saved=await supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:response});
+            if(saved.error)throw saved.error;
+            closeFocusMode();
+            status.textContent=saved.data?.auto_marked?"Submitted and automatically marked. Score: "+saved.data.score+"/"+activity.max_score:"Your answers have been submitted successfully.";
+            await renderStudentAiContentPanel(panelId);
+          }catch(error){
+            status.textContent="Submission is waiting for a connection. Your last autosaved answers remain protected; keep this page open and reconnect.";
+            assessmentSubmissionInProgress=false;button.disabled=false;
+            if(reason!=="manual")setTimeout(()=>submitAssessment(reason,true),2500);
+          }
+        };
+        form.onsubmit=async event=>{event.preventDefault();await submitAssessment("manual",false);};
         if(timed){
           const startButton=document.createElement("button");startButton.type="button";startButton.className="btn btn-primary";
           startButton.textContent=kind==="examination"?"Start 27-minute examination":"Start 9-minute test";
@@ -2307,12 +2343,16 @@ function addPanelGuidance(panel) {
               if(attempt.submitted){timer.textContent="This activity has already been submitted.";return;}
               if(attempt.expired){timer.textContent="Time is up. This activity is closed.";return;}
               const expiresAt=attempt.expiresAt;
+              activeAssessmentInProgress=true;enterFocusMode();
               startButton.remove();form.hidden=false;card.append(timer);
-              const logHidden=()=>{if(document.hidden)supabaseClient.rpc("record_rseen_assessment_event",{p_activity_id:activity.id,p_event_type:"assessment_tab_hidden"});};
+              const logHidden=()=>{if(document.hidden){supabaseClient.rpc("record_rseen_assessment_event",{p_activity_id:activity.id,p_event_type:"assessment_tab_hidden"});submitAssessment("left-page",true);}};
               const logBlur=()=>supabaseClient.rpc("record_rseen_assessment_event",{p_activity_id:activity.id,p_event_type:"assessment_window_blur"});
-              document.addEventListener("visibilitychange",logHidden);window.addEventListener("blur",logBlur);
-              stopFocusTracking=()=>{document.removeEventListener("visibilitychange",logHidden);window.removeEventListener("blur",logBlur);};
-              autosaveHandle=setInterval(saveDraft,5000);
+              const logExit=()=>{if(activeAssessmentInProgress&&!assessmentSubmissionInProgress)submitAssessment("page-exit",true);};
+              const logPop=()=>{if(activeAssessmentInProgress){submitAssessment("browser-back",true);}};
+              document.addEventListener("visibilitychange",logHidden);window.addEventListener("blur",logBlur);window.addEventListener("pagehide",logExit);window.addEventListener("popstate",logPop);
+              document.addEventListener("fullscreenchange",()=>{if(activeAssessmentInProgress&&!document.fullscreenElement)submitAssessment("fullscreen-exit",true);},{once:false});
+              stopFocusTracking=()=>{document.removeEventListener("visibilitychange",logHidden);window.removeEventListener("blur",logBlur);window.removeEventListener("pagehide",logExit);window.removeEventListener("popstate",logPop);};
+              autosaveHandle=setInterval(saveDraft,2000);
               const tick=()=>{
                 const remaining=Math.max(0,Math.ceil((expiresAt-Date.now())/1000));
                 const mm=Math.floor(remaining/60),ss=remaining%60;
@@ -2321,11 +2361,7 @@ function addPanelGuidance(panel) {
                   clearInterval(assessmentTimerHandle);if(autosaveHandle)clearInterval(autosaveHandle);stopFocusTracking();
                   form.querySelectorAll("input,textarea,button").forEach(el=>el.disabled=true);
                   timer.textContent="Time is up. Submitting your saved answers…";
-                  const finalDraft=buildResponse();
-                  supabaseClient.rpc("save_rseen_activity_draft",{p_activity_id:activity.id,p_response_text:finalDraft}).then(()=>supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:""})).then(async result=>{
-                    if(result.error){timer.textContent="Time is up. Your saved answers could not be submitted: "+result.error.message;}
-                    else{timer.textContent="Time is up. Your saved answers were submitted.";await renderStudentAiContentPanel(panelId);}
-                  });
+                  submitAssessment("time-expired",true);
                 }
               };
               tick();assessmentTimerHandle=setInterval(tick,1000);
