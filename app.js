@@ -1570,7 +1570,7 @@ function addPanelGuidance(panel) {
     filters.append(sessionSelect,typeSelect,offeringSelect);
     const summary=document.createElement("p");summary.setAttribute("role","status");
     const actions=document.createElement("div");actions.className="admin-action-row";
-    const publishAll=document.createElement("button");publishAll.type="button";publishAll.className="btn btn-primary";publishAll.textContent="Approve & Publish All Questions";
+    const publishAll=document.createElement("button");publishAll.type="button";publishAll.className="btn btn-primary";publishAll.textContent="Approve & Publish All Class & Subject Questions";
     const refresh=document.createElement("button");refresh.type="button";refresh.className="btn btn-secondary";refresh.textContent="Refresh question bank";
     actions.append(publishAll,refresh);
     const cards=document.createElement("div");cards.className="admin-results-queue";
@@ -1624,7 +1624,7 @@ function addPanelGuidance(panel) {
       const session=(sessions.data||[]).find(x=>x.id===sessionSelect.value);
       if(!session){summary.textContent="Select a valid monthly session first.";return;}
       publishAll.disabled=true;
-      summary.textContent="Checking approved questions across the selected monthly session…";
+      summary.textContent="Checking all active questions across every class and subject in the selected monthly session…";
       const allQuestions=[];
       for(let from=0;from<10000;from+=1000){
         let query=supabaseClient.from("question_bank_items").select("id,session_id,subject_offering_id,activity_type,marks").eq("session_id",sessionSelect.value).eq("is_active",true).not("subject_offering_id","is",null).in("activity_type",["assignment","test","examination"]).order("created_at",{ascending:true}).range(from,from+999);
@@ -1637,7 +1637,7 @@ function addPanelGuidance(panel) {
       allQuestions.forEach(q=>{const key=q.activity_type+"|"+q.subject_offering_id;if(!grouped.has(key))grouped.set(key,{kind:q.activity_type,offeringId:q.subject_offering_id,items:[]});grouped.get(key).items.push(q);});
       const ready=Array.from(grouped.values()).filter(group=>group.items.length===expectedCounts[group.kind]);
       const incomplete=Array.from(grouped.values()).filter(group=>group.items.length!==expectedCounts[group.kind]);
-      if(!ready.length){summary.textContent="Nothing is ready to publish. Each subject needs exactly 2 approved Assignment questions, 20 Test questions or 40 Examination questions. Incomplete groups found: "+incomplete.length+".";publishAll.disabled=false;return;}
+      if(!ready.length){summary.textContent="Nothing is ready to publish. Each class and subject needs exactly 2 Assignment questions, 20 Test questions or 40 Examination questions. Incomplete groups found: "+incomplete.length+".";publishAll.disabled=false;return;}
       if(!window.confirm("Approve and publish "+ready.length+" complete subject assessment set(s) across ALL classes and subjects in "+session.title+"? Each complete set will be published once. Incomplete sets ("+incomplete.length+") will remain unpublished. This approves the active questions in each complete set and makes them visible to matching students.")){publishAll.disabled=false;return;}
       const auth=await supabaseClient.auth.getSession();const userId=auth.data.session?.user?.id;
       if(!userId){summary.textContent="Your administrator session expired. Sign in again.";publishAll.disabled=false;return;}
