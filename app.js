@@ -2513,7 +2513,7 @@ function addPanelGuidance(panel) {
           }
           previous.addEventListener("click",()=>renderQuestionStep(currentQuestionIndex-1));
           next.addEventListener("click",()=>renderQuestionStep(currentQuestionIndex+1));
-          controls.append(previous,button,next);navigator.append(controls,navigatorTitle,navigatorHint,numberGrid,navLegend,progress);questionNavigator=navigator;form.append(navigator);
+          controls.append(previous,button,next);navigator.append(navigatorTitle,navigatorHint,numberGrid,navLegend,progress);questionNavigator=navigator;form.append(controls,navigator);
           const reviewPanel=document.createElement("section");reviewPanel.className="rseen-attempt-review";reviewPanel.hidden=true;
           const reviewHeading=document.createElement("h3");reviewHeading.textContent="Review your answers";
           const reviewIntro=document.createElement("p");reviewIntro.textContent="Check unanswered and flagged questions before you submit. You can return to any question.";
