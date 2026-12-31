@@ -1605,11 +1605,11 @@ function addPanelGuidance(panel) {
     eyebrow.className = "overview-eyebrow";
     eyebrow.textContent = isAdmin ? "RSEEN • ADMINISTRATOR WORKSPACE" : "YOUR LEARNING SPACE";
     const heading = document.createElement("h2");
-    heading.textContent = isAdmin ? "Welcome to your command centre." : "Welcome to your learning journey.";
+    heading.textContent = isAdmin ? "Welcome to your command centre." : "You’re building a stronger future.";
     const description = document.createElement("p");
     description.textContent = isAdmin
       ? "A clear view of your students, payments, academic sessions and daily operations — everything you need to guide RSEEN with confidence."
-      : "Your learning progress, monthly activity and academic information in one clear place. Take your next step with confidence.";
+      : "Your learning journey starts here. Continue your monthly activities, track your progress and keep moving towards your academic goals.";
     const status = document.createElement("span");
     status.className = "overview-live-status";
     status.textContent = isAdmin ? "SECURE ADMINISTRATOR SESSION" : "● Secure account connected";
@@ -1636,12 +1636,10 @@ function addPanelGuidance(panel) {
       ["Subject offerings", data.subject_offerings, "⌘", "Configured class options"],
       ["Subject selections", data.subject_selections, "✓", "Student selections"]
     ] : [
-      ["Student code", data.student_code || "Pending", "♙", "Your RSEEN identity"],
-      ["Academic level", data.class_level || "Not assigned", "▤", data.department || "Department not set"],
-      ["Monthly session", data.session_title || "No active session", "◷", "Current learning cycle"],
-      ["Payment status", data.payment_status || "Not paid", "₦", "Monthly subscription"],
-      ["Selected subjects", data.selected_subject_count ?? 0, "✓", "Your monthly subjects"],
-      ["Learning access", data.payment_status === "confirmed" ? "Active" : "Pending", "✦", "Based on payment confirmation"]
+      ["Selected subjects", (data.selected_subject_count ?? 0) + "/8", "▦", "Monthly subject selection"],
+      ["Published activities", Number(data.activity_summary?.published || 0), "✓", "Ready for you to complete"],
+      ["Graded activities", Number(data.activity_summary?.graded || 0), "↗", "Reviewed academic work"],
+      ["Monthly access", data.payment_status === "confirmed" ? "Active" : "Pending", "₦", "₦500 monthly subscription"]
     ];
     const statGrid = document.createElement("div");
     statGrid.className = "overview-stat-grid";
