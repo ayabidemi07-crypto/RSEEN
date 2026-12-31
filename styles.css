@@ -2939,3 +2939,24 @@ html,body{min-height:100%;background:#f3f8f5}
   #home-screen .welcome-actions .welcome-login,
   #home-screen .welcome-actions .welcome-register{min-height:32px;height:32px;padding:0 9px;font-size:.68rem}
 }
+
+/* RSEEN Assessment Management Centre — focused administrator workspace */
+#dashboard-shell #manual-question-queue{display:grid;gap:13px;margin-top:22px}
+#dashboard-shell #manual-question-queue>h3{margin:4px 0 0;color:#075b39;font-size:1.12rem;font-weight:850}
+#dashboard-shell #manual-question-queue>p{margin:0;color:#5d7567;line-height:1.6}
+#dashboard-shell #manual-question-queue>.admin-action-row{display:flex;flex-wrap:wrap;gap:9px;padding:13px;background:#fff;border:1px solid #dcebe2;border-radius:14px}
+#dashboard-shell #manual-question-queue>.admin-action-row .btn{flex:1 1 190px;min-height:43px}
+#dashboard-shell #manual-question-queue>div[role=status]{padding:12px 14px;border-radius:11px;background:#f0f8f2;color:#24583c;font-weight:650}
+#dashboard-shell #manual-question-queue .admin-record-card{border:1px solid #dcebe2;background:#fff}
+#dashboard-shell #manual-question-queue .admin-record-card>strong{display:block;color:#173b2b;font-size:.96rem;line-height:1.55}
+#dashboard-shell #manual-question-queue .admin-record-card ol{padding-left:22px;color:#456452}
+#dashboard-shell #manual-question-queue .admin-record-card p{line-height:1.55}
+#dashboard-shell #manual-question-queue select{min-height:42px;min-width:0;flex:1 1 180px;padding:9px 11px}
+#dashboard-shell .question-answer-card{margin:12px 0;padding:15px;border:1px solid #dcebe2;border-radius:12px;background:#fbfefc}
+#dashboard-shell .question-answer-card legend{padding:0 5px;color:#164b32;font-weight:750;line-height:1.5}
+#dashboard-shell .question-option{display:flex;align-items:flex-start;gap:9px;padding:8px 0;color:#365d47}
+@media(max-width:620px){
+ #dashboard-shell #manual-question-queue>.admin-action-row .btn{flex-basis:100%;width:100%}
+ #dashboard-shell #manual-question-queue select{flex-basis:100%;width:100%}
+ #dashboard-shell .question-answer-card{padding:12px}
+}
