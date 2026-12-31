@@ -3851,6 +3851,74 @@ function addPanelGuidance(panel) {
             const t=x.activity.activity_type,s=x.submission;
             return t==="assignment"&&s&&(s.status!=="graded"||s.score===null||s.score===undefined);
           });
+          const assignmentRows=rows.filter(x=>x.activity.activity_type==="assignment");
+          const markingSection=node("section","admin-assignment-marking");
+          markingSection.append(node("h4","","Assignment answers · Five random subjects"));
+          markingSection.append(node("p","","Review each student's submitted written answer, enter a mark out of the assignment maximum, and add feedback. Assignment marks are included in the 15% assignment category."));
+          if(!assignmentRows.length){
+            markingSection.append(node("p","","No published assignment was found for this student's five selected assignment subjects."));
+          }
+          assignmentRows.forEach((item,index)=>{
+            const activity=item.activity,submission=item.submission;
+            const answerCard=node("article","admin-record-card");
+            answerCard.append(node("strong","",(index+1)+". "+activity.title+" · Maximum "+Number(activity.max_score||0)+" marks"));
+            if(!submission){
+              answerCard.append(node("p","","No submission received yet."));
+              markingSection.append(answerCard);
+              return;
+            }
+            answerCard.append(node("p","", "Submitted: "+(submission.submitted_at?new Date(submission.submitted_at).toLocaleString():"Date unavailable")+" · Status: "+(submission.status||"pending")));
+            const response=node("div","admin-assignment-answer");
+            response.append(node("strong","","Student's written answer"));
+            const written=node("p","","");
+            written.style.whiteSpace="pre-wrap";
+            written.textContent=submission.response_text||"No written response text supplied.";
+            response.append(written);
+            if(submission.answers){
+              response.append(node("strong","","Submitted answer data"));
+              const answerData=node("pre","","");
+              answerData.style.whiteSpace="pre-wrap";
+              answerData.textContent=JSON.stringify(submission.answers,null,2);
+              response.append(answerData);
+            }
+            if(submission.attachment_url){
+              const attachment=node("a","","Open student's attachment");
+              attachment.href=submission.attachment_url;attachment.target="_blank";attachment.rel="noopener noreferrer";
+              response.append(attachment);
+            }
+            answerCard.append(response);
+            const marking=node("div","admin-assignment-mark-controls");
+            const scoreLabel=node("label","","Mark (0–"+Number(activity.max_score||0)+")");
+            const scoreInput=node("input","form-control");scoreInput.type="number";scoreInput.min="0";scoreInput.max=String(Number(activity.max_score||0));scoreInput.step="0.01";scoreInput.value=submission.score===null||submission.score===undefined?"":String(submission.score);
+            const feedbackLabel=node("label","","Examiner feedback");
+            const feedbackInput=node("textarea","form-control");feedbackInput.rows=3;feedbackInput.value=submission.examiner_feedback||"";feedbackInput.placeholder="Write feedback for the student (optional).";
+            const saveMark=node("button","btn btn-primary",submission.status==="graded"?"Update assignment mark":"Save assignment mark");saveMark.type="button";
+            const markStatus=node("small","","");markStatus.setAttribute("role","status");
+            saveMark.onclick=async()=>{
+              const score=Number(scoreInput.value),maximum=Number(activity.max_score||0);
+              if(scoreInput.value.trim()===""||!Number.isFinite(score)||score<0||maximum<=0||score>maximum){
+                markStatus.textContent="Enter a valid mark from 0 to "+maximum+".";
+                return;
+              }
+              saveMark.disabled=true;markStatus.textContent="Saving mark…";
+              const auth=await supabaseClient.auth.getSession();
+              const adminId=auth.data.session?.user?.id;
+              if(!adminId){markStatus.textContent="Admin session expired. Sign in again.";saveMark.disabled=false;return;}
+              const saved=await supabaseClient.from("activity_submissions").update({
+                score, status:"graded", graded_at:new Date().toISOString(), graded_by:adminId,
+                examiner_feedback:feedbackInput.value.trim()||null
+              }).eq("activity_id",activity.id).eq("student_id",studentId).select("id").maybeSingle();
+              if(saved.error||!saved.data){
+                markStatus.textContent="Could not save mark: "+(saved.error?.message||"Submission was not updated.");
+                saveMark.disabled=false;return;
+              }
+              markStatus.textContent="Mark saved. Refreshing the student's result preview…";
+              await loadResults();
+            };
+            marking.append(scoreLabel,scoreInput,feedbackLabel,feedbackInput,saveMark,markStatus);
+            answerCard.append(marking);markingSection.append(answerCard);
+          });
+          detail.append(markingSection);
           const missing=["assignment","test","examination"].filter(k=>preview[k]===null);
           const overall=missing.length===0?Number((preview.assignment*.15+preview.test*.20+preview.examination*.60+preview.course*.05).toFixed(2)):null;
           metrics.innerHTML="";
