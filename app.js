@@ -1075,7 +1075,7 @@
     const rounded=(x,y,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=5;ctx.stroke();}};
     const text=(value,x,y,size,color="#173b2b",weight="600",align="left")=>{ctx.fillStyle=color;ctx.font=weight+" "+size+"px Arial, sans-serif";ctx.textAlign=align;ctx.fillText(String(value??""),x,y);};
     const imageFromUrl=async(url)=>{if(!url)return null;try{const response=await fetch(url,{mode:"cors",cache:"no-store"});if(!response.ok)return null;return await createImageBitmap(await response.blob());}catch(_){return null;}};
-    const qrUrl="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data="+encodeURIComponent(location.origin+"/verify.html?type="+(isId?"id":"certificate")+"&code="+(data.verification_code||""));
+    const qrUrl="https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=4&data="+encodeURIComponent(location.origin+"/verify.html?type="+(isId?"id":"certificate")+"&code="+(data.verification_code||""));
     const qr=await imageFromUrl(qrUrl);
     const avatar=await imageFromUrl(data.avatar_url);
     if(isId){
@@ -1099,9 +1099,10 @@
       text("MONTHLY PERFORMANCE",390,645,16,"#567261","800");
       text(data.result_finalized?Number(data.score_percent).toFixed(2)+"%":"PENDING",390,681,31,"#125a39","900");
       text("GRADE  "+(data.rating_band||"Pending"),620,681,22,"#a47418","800");
-      if(data.position)text("POSITION  "+data.position,895,681,19,"#345d47","700");
-      if(qr)ctx.drawImage(qr,930,560,165,165);
-      text("VERIFY ID",1012,744,13,"#557361","700","center");
+      if(data.position)text("POSITION  "+data.position,840,681,16,"#345d47","700","right");
+      // Keep the verification QR/link compact and clear of the score area.
+      if(qr)ctx.drawImage(qr,1050,590,92,92);
+      text("VERIFY ID",1096,700,10,"#557361","700","center");
       ctx.fillStyle="#103c2b";ctx.fillRect(25,H-80,W-50,35);
       text("LEARN  •  PREPARE  •  EXCEL",W/2,H-55,18,"#f1d27c","800","center");
     }else{
