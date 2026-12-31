@@ -2169,7 +2169,7 @@ function addPanelGuidance(panel) {
         question_text:question.value.trim(),question_type:questionType.value,options:choices,
         answer_key:{
           answer:answer.value.trim(),
-          keywords:keywords.value.split(/[,;\n]/).map(value=>value.trim()).filter(Boolean)
+          ...(keywords.value.trim()?{keywords:keywords.value.split(/[,;\n]/).map(value=>value.trim()).filter(Boolean)}:{})
         },explanation:explanation.value.trim()||null,
         difficulty:difficulty.value,marks:Number(marks.value),is_approved:false,is_active:true,
         created_by:session?.user?.id||null
