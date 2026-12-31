@@ -3757,15 +3757,16 @@ function addPanelGuidance(panel) {
       tile.append(node("strong","",label),node("p","",value===null?"Not ready":Number(value).toFixed(2)+"% · weight "+weight+"%"));
       parent.append(tile);
     }
-    function categoryPreview(details){
+    function categoryPreview(details,includeMissingAsZero=false){
       const groups={assignment:[],test:[],examination:[],course:[]};
       details.forEach(item=>{
         const type=item.activity.activity_type;
         const sub=item.submission;
         const accepted=sub&&sub.score!==null&&sub.score!==undefined&&
           (sub.status==="graded"||((type==="test"||type==="examination")&&sub.status==="submitted"));
-        if(groups[type]&&accepted&&Number(item.activity.max_score)>0){
-          groups[type].push(Number(sub.score)/Number(item.activity.max_score)*100);
+        if(groups[type]&&Number(item.activity.max_score)>0){
+          if(accepted)groups[type].push(Number(sub.score)/Number(item.activity.max_score)*100);
+          else if(includeMissingAsZero)groups[type].push(0);
         }
       });
       const avg=arr=>arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:null;
@@ -3780,6 +3781,9 @@ function addPanelGuidance(panel) {
     async function loadResults(){
       list.innerHTML="<p>Loading student queue…</p>";publishedList.innerHTML="<p>Loading published results…</p>";
       const sessionId=select.value;
+      const sessionInfo=await supabaseClient.from("monthly_sessions").select("ends_on").eq("id",sessionId).maybeSingle();
+      const todayLocal=new Date();todayLocal.setHours(0,0,0,0);
+      const sessionClosed=!sessionInfo.error&&sessionInfo.data?.ends_on&&new Date(sessionInfo.data.ends_on+"T00:00:00")<=todayLocal;
       const selections=await supabaseClient.from("subject_selections").select("student_id").eq("session_id",sessionId);
       if(selections.error){list.textContent="Unable to load selected students: "+selections.error.message;return;}
       const ids=[...new Set((selections.data||[]).map(x=>x.student_id))];
@@ -3807,7 +3811,7 @@ function addPanelGuidance(panel) {
         if(!finalRow){
           try{
             queueRows=await getMonthlyActivityMarkRows(studentId,sessionId);
-            queuePreview=categoryPreview(queueRows);
+            queuePreview=categoryPreview(queueRows,sessionClosed);
             queuePendingCount=0;
           }catch(error){queueReviewError=error.message||"Review unavailable";}
         }
@@ -3849,7 +3853,7 @@ function addPanelGuidance(panel) {
         const publishActions=node("div","admin-action-row");publishActions.append(publishOne,publishMessage);detail.append(publishActions);
         try{
           const rows=queueRows||await getMonthlyActivityMarkRows(studentId,sessionId);
-          const preview=categoryPreview(rows);
+          const preview=categoryPreview(rows,sessionClosed);
           const missing=["test","examination"].filter(k=>preview[k]===null);
           const overall=missing.length===0?Number((preview.test*.25+preview.examination*.70+preview.course*.05).toFixed(2)):null;
           metrics.innerHTML="";
