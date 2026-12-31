@@ -2919,3 +2919,23 @@ html,body{min-height:100%;background:#f3f8f5}
  #dashboard-shell .header-actions{gap:5px}
 }
 @media(prefers-reduced-motion:reduce){#dashboard-shell .btn{transition:none}}
+
+
+/* Welcome page: slightly shorter, compact login and register actions */
+#home-screen .welcome-actions{gap:7px;flex-wrap:nowrap}
+#home-screen .welcome-actions .welcome-login,
+#home-screen .welcome-actions .welcome-register{
+  min-height:35px;
+  height:35px;
+  padding:0 11px;
+  min-width:0;
+  width:auto;
+  border-radius:9px;
+  font-size:.74rem;
+  line-height:1;
+}
+@media(max-width:760px){
+  #home-screen .welcome-actions{gap:5px}
+  #home-screen .welcome-actions .welcome-login,
+  #home-screen .welcome-actions .welcome-register{min-height:32px;height:32px;padding:0 9px;font-size:.68rem}
+}
