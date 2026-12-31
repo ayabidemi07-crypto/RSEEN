@@ -775,7 +775,7 @@
           const offering = record.subject_offerings || {}; const subject = offering.subjects || {};
           const line = document.createElement("p");
           line.style.margin = "7px 0";
-          line.textContent = (subject.name || "Subject") + " =";
+          line.textContent = subject.name || "Subject";
           list.append(line);
         });
         panelContent.append(list);
@@ -3874,7 +3874,7 @@ function addPanelGuidance(panel) {
         const reviewStatus=node("p","admin-result-level","Loading submitted activities…");detail.append(reviewStatus);
         const metrics=node("div","student-result-categories");detail.append(metrics);
         const calculation=node("section","admin-result-calculation");detail.append(calculation);
-        const activityBox=node("div","admin-record-card");detail.append(activityBox);
+
         const publishOne=node("button","btn btn-primary","Publish This Student's Result");publishOne.type="button";publishOne.disabled=true;
         const publishMessage=node("small","","");publishMessage.setAttribute("role","status");
         const publishActions=node("div","admin-action-row");publishActions.append(publishOne,publishMessage);detail.append(publishActions);
@@ -3895,41 +3895,7 @@ function addPanelGuidance(panel) {
           calculation.append(node("p","",overall===null?"Not ready — complete marking and scoring in all four categories.":"15% assignments + 20% tests + 60% examinations + 5% courses"));
           calculation.append(node("div","admin-result-overall",""));
           const overallLine=calculation.lastChild;overallLine.append(node("span","","Preview score"),node("strong","",overall===null?"—":overall.toFixed(2)+"% · "+ratingFor(overall)));
-          activityBox.innerHTML="";
-          activityBox.append(node("strong","","Activity-by-activity review"));
           const typeLabels={assignment:"Assignments",test:"Tests",examination:"Examinations",course:"Courses"};
-          for(const type of ["assignment","test","examination","course"]){
-            const group=rows.filter(x=>x.activity.activity_type===type);
-            const groupHead=node("h5","",typeLabels[type]+" ("+group.length+")");activityBox.append(groupHead);
-            if(!group.length){activityBox.append(node("p","","No published activities found."));continue;}
-            group.forEach(item=>{
-              const sub=item.submission,activity=item.activity;
-              const line=node("div","admin-result-calculation");
-              const earned=sub?.score!==null&&sub?.score!==undefined?Number(sub.score).toFixed(2)+" / "+Number(activity.max_score).toFixed(2):"No score";
-              const statusText=!sub?"Not submitted":sub.status==="graded"?"Marked":((type==="test"||type==="examination")&&sub.status==="submitted"&&sub.score!==null?"Auto-scored · submitted":sub.status==="submitted"?"Submitted · marking required":sub.status);
-              line.append(node("strong","",activity.title),node("p","",earned+" · "+statusText));
-              if(sub?.response_text)line.append(node("p","","Written response: "+sub.response_text.slice(0,1200)));
-              if(sub?.attachment_url){const link=node("a","","Open attachment");link.href=sub.attachment_url;link.target="_blank";link.rel="noopener noreferrer";line.append(link);}
-              if(type==="assignment"&&sub&&(sub.status!=="graded"||sub.score===null||sub.score===undefined)){
-                const markInput=node("input","form-control");markInput.type="number";markInput.min="0";markInput.max=String(activity.max_score);markInput.step="0.01";markInput.placeholder="Score out of "+activity.max_score;markInput.value=sub.score??"";
-                const feedback=node("textarea","form-control");feedback.placeholder="Feedback (optional)";feedback.value=sub.examiner_feedback||"";
-                const save=node("button","btn btn-secondary","Save Mark");save.type="button";
-                const markStatus=node("small","","");
-                save.onclick=async()=>{
-                  const scoreValue=Number(markInput.value);
-                  if(markInput.value===""||!Number.isFinite(scoreValue)||scoreValue<0||scoreValue>Number(activity.max_score)){markStatus.textContent="Enter a valid score from 0 to "+activity.max_score+".";return;}
-                  save.disabled=true;markStatus.textContent="Saving mark…";
-                  const auth=await supabaseClient.auth.getSession();const adminUser=auth.data.session?.user;
-                  if(!adminUser){markStatus.textContent="Administrator session expired. Sign in again.";save.disabled=false;return;}
-                  const update=await supabaseClient.from("activity_submissions").update({score:scoreValue,status:"graded",graded_at:new Date().toISOString(),graded_by:adminUser.id,examiner_feedback:feedback.value.trim()||null}).eq("activity_id",activity.id).eq("student_id",studentId);
-                  if(update.error){markStatus.textContent="Mark not saved: "+update.error.message;save.disabled=false;return;}
-                  markStatus.textContent="Mark saved. Refreshing review…";await loadResults();
-                };
-                line.append(markInput,feedback,save,markStatus);
-              }
-              activityBox.append(line);
-            });
-          }
           const ready=missing.length===0&&pending.length===0&&overall!==null;
           reviewStatus.textContent=ready?"Review complete. Assignments, tests and examinations are scored. The 5% course contribution is automatically applied.":"Needs review: "+(pending.length?pending.length+" assignment item(s) need manual marking. ":"")+(missing.length?"Missing scored category: "+missing.map(k=>typeLabels[k]).join(", ")+".":"");
           publishOne.disabled=!ready;
