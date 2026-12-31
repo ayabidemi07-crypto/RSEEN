@@ -5318,3 +5318,24 @@ html,body,#app{width:100%;max-width:100%;height:100%;min-height:0;overflow:hidde
       rgba(222,244,229,.28) 100%) !important;
   }
 }
+
+
+/* v74: final high-specificity override for the welcome hero photo wash */
+#home-screen:not([hidden]) .graduation-hero-shade{
+  background:linear-gradient(90deg,
+    rgba(222,244,229,.97) 0%,
+    rgba(222,244,229,.92) 24%,
+    rgba(222,244,229,.76) 43%,
+    rgba(222,244,229,.42) 65%,
+    rgba(222,244,229,.16) 100%) !important;
+}
+@media(max-width:760px){
+  #home-screen:not([hidden]) .graduation-hero-shade{
+    background:linear-gradient(90deg,
+      rgba(222,244,229,.97) 0%,
+      rgba(222,244,229,.93) 36%,
+      rgba(222,244,229,.76) 58%,
+      rgba(222,244,229,.42) 78%,
+      rgba(222,244,229,.22) 100%) !important;
+  }
+}
