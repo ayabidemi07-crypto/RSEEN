@@ -3938,6 +3938,23 @@ function addPanelGuidance(panel) {
           const card=node("section","admin-record-card admin-result-student-card");
           card.append(node("strong","",profile.full_name||"Student"));
           card.append(node("p","",(student.class_level||"Class not set")+" · "+(student.student_code||"No RSEEN code")+" · "+Number(row.overall_percent||0).toFixed(2)+"% · "+(row.rating_band||"")));
+          const actions=node("div","admin-action-row");
+          const send=node("button","btn btn-primary","Send Results Notification");send.type="button";
+          const sent=node("small","","");sent.setAttribute("role","status");
+          send.onclick=async()=>{
+            send.disabled=true;sent.textContent="Sending result notification…";
+            const noticeTitle="Your RSEEN monthly result is ready";
+            const noticeMessage="Your "+(sessions.data.find(x=>x.id===select.value)?.title||"monthly")+" result has been published. Open the Results panel in your Student Dashboard to view your full performance.";
+            const existing=await supabaseClient.from("notifications").select("id").eq("recipient_id",row.student_id).eq("title",noticeTitle).eq("message",noticeMessage).limit(1);
+            if(existing.error){sent.textContent="Could not check previous notification: "+existing.error.message;send.disabled=false;return;}
+            if(existing.data?.length){sent.textContent="Already sent.";send.textContent="Sent";return;}
+            const inserted=await supabaseClient.from("notifications").insert({recipient_id:row.student_id,title:noticeTitle,message:noticeMessage,category:"results"});
+            if(inserted.error){sent.textContent="Not sent: "+inserted.error.message;send.disabled=false;return;}
+            sent.textContent="Notification sent.";send.textContent="Sent";
+          };
+          const appeal=node("button","btn btn-secondary","Open Result Appeals & Academic Review");appeal.type="button";
+          appeal.onclick=()=>selectPanel(PORTALS.admin.panels.find(p=>p.id==="result-appeals"));
+          actions.append(send,sent,appeal);card.append(actions);
           publishedList.append(card);
         });
       }
