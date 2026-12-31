@@ -4033,3 +4033,32 @@ a { color: var(--rseen-forest); }
     gap:10px!important;
   }
 }
+
+
+/* FINAL OVERRIDE: remove native radio circles from CBT answers completely */
+#dashboard-shell form.rseen-secure-assessment label.rseen-jamb-option{
+  display:grid!important;
+  grid-template-columns:46px minmax(0,1fr) 22px!important;
+  align-items:center!important;
+  gap:14px!important;
+  position:relative!important;
+  cursor:pointer!important;
+}
+#dashboard-shell form.rseen-secure-assessment label.rseen-jamb-option input[type="radio"]{
+  display:none!important;
+  appearance:none!important;
+  -webkit-appearance:none!important;
+  width:0!important;height:0!important;min-width:0!important;min-height:0!important;
+  margin:0!important;padding:0!important;border:0!important;opacity:0!important;
+  position:absolute!important;pointer-events:none!important;
+}
+#dashboard-shell form.rseen-secure-assessment .rseen-option-letter{grid-column:1!important;grid-row:1!important;}
+#dashboard-shell form.rseen-secure-assessment .rseen-option-text{grid-column:2!important;grid-row:1!important;}
+#dashboard-shell form.rseen-secure-assessment label.rseen-jamb-option::after{grid-column:3!important;grid-row:1!important;}
+#dashboard-shell form.rseen-secure-assessment label.rseen-jamb-option.is-selected{
+  border:2px solid #1646a0!important;background:#edf4ff!important;
+  box-shadow:0 5px 16px rgba(22,70,160,.12)!important;
+}
+#dashboard-shell form.rseen-secure-assessment label.rseen-jamb-option.is-selected .rseen-option-letter{
+  background:#1646a0!important;color:#fff!important;border-color:#1646a0!important;
+}
