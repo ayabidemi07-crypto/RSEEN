@@ -1710,9 +1710,10 @@ function addPanelGuidance(panel) {
       activities.data?.length?supabaseClient.from("activity_submissions").select("activity_id,status,score,submitted_at").eq("student_id",user.id).in("activity_id",activities.data.map(x=>x.id)):Promise.resolve({data:[],error:null}),
       supabaseClient.rpc("get_student_manual_assessment_questions",{p_session_id:active.data.id,p_activity_type:kind,p_subject_offering_ids:activitySubjectIds})
     ]);
-    if(submissions.error){renderMessage("Your submission status could not be loaded.");return;}
+    if(submissions.error){renderMessage("Your submission status could not be loaded: "+submissions.error.message);return;}
+    if(questionResult.error){renderMessage("Your approved assessment questions could not be loaded. Please contact the RSEEN administrator. "+questionResult.error.message);return;}
     const submitted=new Map((submissions.data||[]).map(x=>[x.activity_id,x]));
-    const questionRows=questionResult.error?[]:(questionResult.data||[]);
+    const questionRows=questionResult.data||[];
     const questionsByOffering=new Map();
     questionRows.forEach(q=>{if(!questionsByOffering.has(q.subject_offering_id))questionsByOffering.set(q.subject_offering_id,[]);questionsByOffering.get(q.subject_offering_id).push(q);});
     panelContent.innerHTML="";
