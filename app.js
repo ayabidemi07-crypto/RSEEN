@@ -2366,6 +2366,7 @@ function addPanelGuidance(panel) {
           },true);
         }
         const answerFields=[];
+        const button=document.createElement("button");button.type="submit";button.className="btn btn-primary";button.textContent="Submit";
         let questionCards=[];
         let questionNavigator=null;
         let currentQuestionIndex=0;
@@ -2419,19 +2420,18 @@ function addPanelGuidance(panel) {
             progress.textContent="Question "+(currentQuestionIndex+1)+" of "+questionCards.length+" · "+answeredCount+" answered";
             examProgressText.textContent=answeredCount+" of "+questionCards.length+" answered";
             examProgressFill.style.width=(answeredCount/questionCards.length*100)+"%";
-            previous.disabled=currentQuestionIndex===0;next.hidden=currentQuestionIndex===questionCards.length-1;
-            button.hidden=currentQuestionIndex!==questionCards.length-1;
+            previous.disabled=currentQuestionIndex===0;next.disabled=currentQuestionIndex===questionCards.length-1;
             numberButtons.forEach((b,i)=>{b.classList.toggle("is-current",i===currentQuestionIndex);b.classList.toggle("is-answered",!!answerFields[i]?.read());});
           }
           previous.addEventListener("click",()=>renderQuestionStep(currentQuestionIndex-1));
           next.addEventListener("click",()=>renderQuestionStep(currentQuestionIndex+1));
-          controls.append(previous,next);navigator.append(navigatorTitle,navigatorHint,numberGrid,navLegend,progress,controls);questionNavigator=navigator;form.append(navigator);
+          controls.append(previous,button,next);navigator.append(controls,navigatorTitle,navigatorHint,numberGrid,navLegend,progress);questionNavigator=navigator;form.append(navigator);
           form.addEventListener("input",()=>{if(questionNavigator)renderQuestionStep(currentQuestionIndex);});
         }else{
           const answer=document.createElement("textarea");answer.required=true;answer.rows=5;answer.maxLength=20000;answer.placeholder="Type your completed course work here…";form.append(answer);answerFields.push({id:"course",read:()=>answer.value.trim(),write:value=>{answer.value=value||"";}});
         }
-        const button=document.createElement("button");button.type="submit";button.className="btn btn-primary";button.textContent="Submit activity";button.hidden=!!questions.length;
-        const status=document.createElement("p");status.setAttribute("role","status");form.append(button,status);
+        if(!questions.length){button.textContent="Submit activity";form.append(button);}
+        const status=document.createElement("p");status.setAttribute("role","status");form.append(status);
         if(questionCards.length)renderQuestionStep(0);
         const buildResponse=()=>{
           const answers={};answerFields.forEach(field=>{answers[field.id]=field.read();});
