@@ -253,6 +253,25 @@
     if (level) level.addEventListener("change", () => { deptWrap.hidden = !level.value.startsWith("SSS"); });
     const email = form.querySelector("#rseen-email");
     const password = form.querySelector("#rseen-password");
+    // Make student credentials easier to enter correctly on mobile keyboards.
+    email.setAttribute("autocapitalize", "none");
+    email.setAttribute("spellcheck", "false");
+    email.setAttribute("inputmode", "email");
+    password.setAttribute("autocapitalize", "none");
+    password.setAttribute("spellcheck", "false");
+    const visibilityToggle = document.createElement("button");
+    visibilityToggle.type = "button";
+    visibilityToggle.className = "btn btn-secondary";
+    visibilityToggle.textContent = "Show login code";
+    visibilityToggle.setAttribute("aria-controls", "rseen-password");
+    visibilityToggle.setAttribute("aria-pressed", "false");
+    visibilityToggle.addEventListener("click", () => {
+      const reveal = password.type === "password";
+      password.type = reveal ? "text" : "password";
+      visibilityToggle.textContent = reveal ? "Hide login code" : "Show login code";
+      visibilityToggle.setAttribute("aria-pressed", String(reveal));
+    });
+    password.insertAdjacentElement("afterend", visibilityToggle);
     const setBusy = busy => form.querySelectorAll("button").forEach(button => button.disabled = busy);
 
     form.onsubmit = async event => {
@@ -299,7 +318,18 @@
         await recordSecurityEvent("login_success");
         await openPortal(portalKey);
       } catch (error) {
-        status.textContent = error.message || "Sign-in failed. Please check your details.";
+        const rawMessage = String(error?.message || "");
+        if (/invalid login credentials/i.test(rawMessage)) {
+          status.textContent = "The Gmail address or login code is incorrect. Check both carefully. If you have forgotten your code, use “Forgot login code?” and follow the secure email link.";
+        } else if (/email not confirmed/i.test(rawMessage)) {
+          status.textContent = "Please confirm your Gmail address first. Check your inbox and spam folder for the RSEEN confirmation email.";
+        } else if (/too many requests|rate limit/i.test(rawMessage)) {
+          status.textContent = "Too many sign-in attempts. Please wait a few minutes before trying again.";
+        } else if (/fetch|network|failed to connect/i.test(rawMessage)) {
+          status.textContent = "RSEEN could not reach the sign-in service. Check your internet connection and try again.";
+        } else {
+          status.textContent = rawMessage || "Sign-in failed. Please try again.";
+        }
         status.style.color = "#b42318";
         setBusy(false);
       }
