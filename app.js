@@ -1378,7 +1378,7 @@
     if(!certSession){const latest=await supabaseClient.from("monthly_sessions").select("id,title").order("starts_on",{ascending:false}).limit(1).maybeSingle();if(latest.error){renderMessage("Your monthly session could not load: "+latest.error.message);return;}certSession=latest.data;}
     panelContent.innerHTML="";
     const heading=document.createElement("h3");heading.textContent="RSEEN Certificate Generator";
-    const intro=document.createElement("p");intro.textContent="Generate your official monthly achievement certificate after RSEEN finalises your result. Your finalised monthly score, official grade and ranking are shown on each certificate.";
+    const intro=document.createElement("p");intro.textContent="Generate your official monthly achievement certificate after RSEEN finalises your result. Your finalised monthly score and official grade are shown on each certificate.";
     panelContent.append(heading,intro);
     const resultBox=document.createElement("section");resultBox.className="admin-record-card";
     const resultTitle=document.createElement("h4");resultTitle.textContent="Your latest approved result";
@@ -1393,7 +1393,7 @@
       else{
         approvedResult=rr.data;
         if(approvedResult){
-          resultText.textContent="Final score: "+Number(approvedResult.overall_percent).toFixed(2)+"% · Grade: "+(approvedResult.rating_band||"Pending")+" · Overall position: "+(approvedResult.position||"Pending")+".";
+          resultText.textContent="Final score: "+Number(approvedResult.overall_percent).toFixed(2)+"% · Grade: "+(approvedResult.rating_band||"Pending")+".";
           
         }else{resultText.textContent="Your result for "+certSession.title+" has not been finalised yet. Certificate generation will unlock after official approval.";generate.disabled=true;}
       }
