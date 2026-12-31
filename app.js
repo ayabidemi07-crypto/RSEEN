@@ -6,6 +6,72 @@
   const SUPABASE_KEY = "sb_publishable_MzvT25ngpj7oU-MybUO1bw_fGskjaR-";
   const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+  // Local recovery layer for CBT answers. Supabase remains the authoritative record;
+  // IndexedDB protects answers on the device when connectivity is interrupted.
+  const RSEEN_DRAFT_DB = "rseen-cbt-recovery-v1";
+  function openRseenDraftDb() {
+    return new Promise((resolve, reject) => {
+      if (!("indexedDB" in window)) return reject(new Error("IndexedDB unavailable"));
+      const request = indexedDB.open(RSEEN_DRAFT_DB, 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains("drafts")) db.createObjectStore("drafts", { keyPath: "key" });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Could not open local recovery storage"));
+    });
+  }
+  async function rseenDraftIdentity(activityId) {
+    const { data } = await supabaseClient.auth.getSession();
+    const userId = data?.session?.user?.id || "signed-out";
+    return userId + "::" + String(activityId);
+  }
+  async function saveRseenLocalDraft(activityId, response) {
+    const key = await rseenDraftIdentity(activityId);
+    const record = { key, activityId: String(activityId), response, savedAt: Date.now() };
+    try {
+      const db = await openRseenDraftDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("drafts", "readwrite");
+        tx.objectStore("drafts").put(record);
+        tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    } catch (error) {
+      try { localStorage.setItem("rseen-cbt-draft:" + key, JSON.stringify(record)); }
+      catch (fallbackError) { console.warn("RSEEN local answer recovery is unavailable:", fallbackError); }
+    }
+  }
+  async function getRseenLocalDraft(activityId) {
+    const key = await rseenDraftIdentity(activityId);
+    try {
+      const db = await openRseenDraftDb();
+      const record = await new Promise((resolve, reject) => {
+        const tx = db.transaction("drafts", "readonly");
+        const request = tx.objectStore("drafts").get(key);
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error);
+      });
+      db.close();
+      if (record) return record;
+    } catch (error) { /* Try the small localStorage fallback below. */ }
+    try { return JSON.parse(localStorage.getItem("rseen-cbt-draft:" + key) || "null"); }
+    catch (error) { return null; }
+  }
+  async function deleteRseenLocalDraft(activityId) {
+    const key = await rseenDraftIdentity(activityId);
+    try {
+      const db = await openRseenDraftDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("drafts", "readwrite");
+        tx.objectStore("drafts").delete(key);
+        tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    } catch (error) { /* localStorage fallback below */ }
+    try { localStorage.removeItem("rseen-cbt-draft:" + key); } catch (error) {}
+  }
+
   async function recordSecurityEvent(eventType) {
     try {
       const { error } = await supabaseClient.rpc("record_rseen_security_event", { p_event_type: eventType });
@@ -18,7 +84,7 @@
 
   if(!document.getElementById("rseen-assessment-security-styles")){
     const style=document.createElement("style");style.id="rseen-assessment-security-styles";
-    style.textContent=".rseen-secure-assessment{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.rseen-secure-assessment input,.rseen-secure-assessment textarea{user-select:text;-webkit-user-select:text}.rseen-secure-assessment .rseen-assessment-watermark{position:sticky;bottom:4px;z-index:2;pointer-events:none;text-align:center;font-size:11px;letter-spacing:1px;color:rgba(50,70,90,.38);padding:8px;background:rgba(255,255,255,.72)}.rseen-question-step{margin:12px 0;padding:16px;border-radius:12px}.rseen-question-navigation{display:grid;gap:12px;margin:14px 0}.rseen-question-progress{font-weight:700}.rseen-question-number-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.rseen-question-number{min-height:38px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#243447}.rseen-question-number.is-current{background:#173f6b;color:#fff;border-color:#173f6b}.rseen-question-number.is-answered:not(.is-current){border-color:#198754;background:#eaf7ef}.rseen-question-controls{display:flex;justify-content:space-between;gap:10px}.rseen-question-controls button{min-width:110px}";
+    style.textContent=".rseen-secure-assessment{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.rseen-secure-assessment input,.rseen-secure-assessment textarea{user-select:text;-webkit-user-select:text}.rseen-secure-assessment .rseen-assessment-watermark{position:sticky;bottom:4px;z-index:2;pointer-events:none;text-align:center;font-size:11px;letter-spacing:1px;color:rgba(50,70,90,.38);padding:8px;background:rgba(255,255,255,.72)}.rseen-question-step{margin:12px 0;padding:16px;border-radius:12px}.rseen-question-navigation{display:grid;gap:12px;margin:14px 0}.rseen-question-progress{font-weight:700}.rseen-question-number-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.rseen-question-number{min-height:38px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#243447}.rseen-question-number.is-current{background:#173f6b;color:#fff;border-color:#173f6b}.rseen-question-number.is-answered:not(.is-current){border-color:#198754;background:#eaf7ef}.rseen-question-controls{display:flex;justify-content:space-between;gap:10px}.rseen-question-controls button{min-width:110px} .rseen-question-number{background:#fff!important;color:#087a49!important;border:1px solid #b8d9c5!important;font-weight:800} .rseen-question-number.is-current{background:#087a49!important;color:#fff!important;border-color:#087a49!important} .rseen-question-number.is-answered:not(.is-current){background:#eaf6ee!important;color:#087a49!important;border-color:#087a49!important} .rseen-question-number.is-flagged{box-shadow:inset 0 -3px 0 #d7aa50} .rseen-question-step{background:#fff;border:1px solid #dce9e0;border-radius:18px;box-shadow:0 8px 24px rgba(6,75,50,.06)} .rseen-question-prompt{font-size:1.08rem;line-height:1.65;font-weight:650;color:#183c2c;margin:14px 0 20px} .rseen-option-list{display:grid;gap:11px} .rseen-jamb-option{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:12px 15px;text-align:left;border:1.5px solid #d8e7dd;border-radius:13px;background:#fff;color:#244b36;transition:background .15s,border-color .15s,transform .15s} .rseen-jamb-option.is-selected{background:#eaf6ee!important;border-color:#087a49!important;color:#075b38!important;box-shadow:0 0 0 2px rgba(8,122,73,.10)} .rseen-option-letter{display:grid;place-items:center;flex:0 0 32px;height:32px;border-radius:10px;background:#f0f5f1;color:#087a49;font-weight:800} .rseen-jamb-option.is-selected .rseen-option-letter{background:#087a49;color:#fff} .rseen-exam-toolbar{padding:16px;border:1px solid #dce9e0;border-radius:16px;background:linear-gradient(135deg,#f3faf5,#fff)} .rseen-exam-progress-track{height:8px;overflow:hidden;border-radius:20px;background:#e3eee7;margin:12px 0} .rseen-exam-progress-track span{display:block;height:100%;background:#087a49;border-radius:20px;transition:width .2s} .rseen-question-navigation{padding:14px;border:1px solid #dce9e0;border-radius:16px;background:#fbfdfb} .rseen-question-number-grid{grid-template-columns:repeat(auto-fit,minmax(42px,1fr))} .rseen-question-number{min-height:42px;border-radius:11px} .rseen-attempt-review{padding:18px;border:1px solid #dce9e0;border-radius:16px;background:#fff} .rseen-review-list{display:grid;gap:8px;margin:14px 0} .rseen-review-row{display:flex;justify-content:space-between;gap:12px;padding:12px;border:1px solid #dce9e0;border-radius:11px;background:#fff;color:#214632;text-align:left} .rseen-review-row:focus-visible,.rseen-jamb-option:focus-visible,.rseen-question-number:focus-visible{outline:3px solid rgba(8,122,73,.25);outline-offset:2px} @media(max-width:600px){.rseen-question-controls{position:sticky;bottom:0;background:#fff;padding:9px 0;z-index:2}.rseen-question-controls button{min-width:0;flex:1}.rseen-question-number-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.rseen-question-step{padding:13px}.rseen-jamb-option{min-height:54px}}";
     document.head.append(style);
   }
 
@@ -2387,18 +2453,21 @@ function addPanelGuidance(panel) {
         };
         let autosaveHandle=null,saveInProgress=false,lastSaved="",assessmentTimerHandle=null,attemptExpiresAt=null,stopFocusTracking=()=>{};
         const saveDraft=async()=>{
-          if(saveInProgress)return false;
           const response=buildResponse();
-          if(response===lastSaved)return true;
+          // Persist locally first, before attempting the network request.
+          await saveRseenLocalDraft(activity.id,response);
+          if(saveInProgress)return false;
+          if(response===lastSaved){await deleteRseenLocalDraft(activity.id);return true;}
           saveInProgress=true;
           try{
             const saved=await supabaseClient.rpc("save_rseen_activity_draft",{p_activity_id:activity.id,p_response_text:response});
             if(saved.error)throw saved.error;
             lastSaved=response;
-            if(activeAssessmentInProgress)status.textContent="Answers saved automatically.";
+            await deleteRseenLocalDraft(activity.id);
+            if(activeAssessmentInProgress)status.textContent="Answers saved securely on this device and synced to RSEEN.";
             return true;
           }catch(error){
-            if(!/Time has expired|already been submitted/i.test(error?.message||""))status.textContent="Connection interrupted. Your answers will be saved again automatically when the connection returns.";
+            if(!/Time has expired|already been submitted/i.test(error?.message||""))status.textContent="Connection interrupted. Your answers are protected on this device and will sync when you reconnect.";
             return false;
           }finally{saveInProgress=false;}
         };
@@ -2410,8 +2479,11 @@ function addPanelGuidance(panel) {
           const expiresAt=new Date(begun.data.expires_at).getTime();
           if(begun.data?.status==="expired"||Date.now()>=expiresAt)return {expired:true};
           const draft=await supabaseClient.rpc("get_rseen_activity_draft",{p_activity_id:activity.id});
-          if(!draft.error&&draft.data?.response_draft){
-            const stored=draft.data.response_draft;
+          const localDraft=await getRseenLocalDraft(activity.id);
+          if((!draft.error&&draft.data?.response_draft)||localDraft?.response){
+            // A local copy exists only when a recent network save did not complete;
+            // prefer it so the latest device input is not lost.
+            const stored=localDraft?.response || draft.data.response_draft;
             if(stored.startsWith("RSEEN-ANSWERS-V1:")){
               try{const payload=JSON.parse(stored.slice("RSEEN-ANSWERS-V1:".length));answerFields.forEach(field=>field.write(payload.answers?.[field.id]||""));flaggedQuestions.clear();(payload.flagged||[]).forEach(index=>{if(Number.isInteger(index)&&index>=0&&index<answerFields.length)flaggedQuestions.add(index);});questionCards.forEach((group,index)=>{const flag=group.querySelector(".rseen-question-flag");if(flag){const active=flaggedQuestions.has(index);flag.classList.toggle("is-flagged",active);flag.setAttribute("aria-pressed",String(active));flag.textContent=active?"⚑ Flagged for review":"⚑ Flag for review";}});}
               catch(error){status.textContent="Saved answers could not be restored. Please contact support.";}
@@ -2461,11 +2533,13 @@ function addPanelGuidance(panel) {
             if(!timedOut)await saveDraft();
             const saved=await supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:timedOut?"":response});
             if(saved.error)throw saved.error;
+            await deleteRseenLocalDraft(activity.id);
             closeFocusMode();
             status.textContent=saved.data?.auto_marked?"Submitted and automatically marked. Score: "+saved.data.score+"/"+activity.max_score:"Your answers have been submitted successfully.";
             await renderStudentAiContentPanel(panelId);
           }catch(error){
-            status.textContent="Submission is waiting for a connection. Your last autosaved answers remain protected; keep this page open and reconnect.";
+            await saveRseenLocalDraft(activity.id,response);
+            status.textContent="Submission is waiting for a connection. Your latest answers are protected on this device; keep this page open and reconnect.";
             assessmentSubmissionInProgress=false;button.disabled=false;
             if(reason!=="manual")setTimeout(()=>submitAssessment(reason,true),2500);
           }
@@ -2490,7 +2564,7 @@ function addPanelGuidance(panel) {
               const logExit=()=>{if(activeAssessmentInProgress&&!assessmentSubmissionInProgress)submitAssessment("page-exit",true);};
               const logPop=()=>{if(activeAssessmentInProgress){submitAssessment("browser-back",true);}};
               const logFullscreenExit=()=>{if(activeAssessmentInProgress&&!document.fullscreenElement)submitAssessment("fullscreen-exit",true);};
-              const retryWhenOnline=()=>{if(activeAssessmentInProgress&&!assessmentSubmissionInProgress)submitAssessment("connection-restored",true);};
+              const retryWhenOnline=()=>{if(activeAssessmentInProgress&&!assessmentSubmissionInProgress)saveDraft();};
               document.addEventListener("visibilitychange",logHidden);window.addEventListener("blur",logBlur);window.addEventListener("pagehide",logExit);window.addEventListener("popstate",logPop);document.addEventListener("fullscreenchange",logFullscreenExit);window.addEventListener("online",retryWhenOnline);
               stopFocusTracking=()=>{document.removeEventListener("visibilitychange",logHidden);window.removeEventListener("blur",logBlur);window.removeEventListener("pagehide",logExit);window.removeEventListener("popstate",logPop);document.removeEventListener("fullscreenchange",logFullscreenExit);window.removeEventListener("online",retryWhenOnline);};
               autosaveHandle=setInterval(saveDraft,2000);
