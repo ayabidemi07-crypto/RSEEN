@@ -4577,3 +4577,6 @@ html body form.rseen-secure-assessment .rseen-question-number.is-current:not(.is
 #dashboard-shell .assessment-countdown{position:sticky;top:8px;z-index:3;display:inline-flex;width:max-content;max-width:100%;padding:10px 14px;border-radius:11px;background:#fff5df;border:1px solid #edca78;color:#845600;font-weight:900;font-variant-numeric:tabular-nums}
 #dashboard-shell .panel-warning{padding:12px 14px;background:#fff7e6;border:1px solid #f1d18b;border-radius:10px;color:#7c570b}
 @media(max-width:650px){#dashboard-shell .rseen-question-number-grid{grid-template-columns:repeat(5,minmax(0,1fr))}#dashboard-shell .rseen-question-step{padding:16px}#dashboard-shell .rseen-question-prompt{font-size:15px}#dashboard-shell .rseen-review-list{grid-template-columns:1fr}#dashboard-shell .rseen-question-controls{flex-wrap:wrap}#dashboard-shell .rseen-question-controls button{flex:1}}
+
+/* Answered question numbers stay white; green border/text show completion */
+#dashboard-shell .rseen-question-number.is-answered:not(.is-current){background:#fff;border-color:#8bc99f;color:#0b713b}
