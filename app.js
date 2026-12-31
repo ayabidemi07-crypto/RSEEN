@@ -3668,7 +3668,7 @@ function addPanelGuidance(panel) {
     if(sessions.error){renderMessage("Unable to load monthly sessions: "+sessions.error.message);return;}
     panelContent.innerHTML="";
     const title=document.createElement("h3");title.textContent="Monthly marking and result approval";panelContent.append(title);
-    const intro=document.createElement("p");intro.textContent="Objective-only assessments are marked automatically on submission. Theory and written answers remain in the manual marking queue. Release results whenever you are ready; RSEEN checks that each eligible student has exactly eight subjects and all 32 activities graded before publishing.";panelContent.append(intro);
+    const intro=document.createElement("p");intro.textContent="Objective-only assessments are marked automatically on submission. Review and mark written submissions in the marking queue. You can release results as soon as a student has at least one graded activity, even if only one subject is complete. RSEEN calculates from the graded work available at release time. Once published, a student result is locked and administrators cannot edit or overwrite it.";panelContent.append(intro);
     const select=document.createElement("select");select.className="form-control";
     sessions.data.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.title+" · "+s.status+" · closes "+s.ends_on;select.append(o);});
     if(!sessions.data.length){panelContent.append(document.createTextNode("No monthly sessions are available."));return;}
@@ -3700,7 +3700,7 @@ function addPanelGuidance(panel) {
       });
     }
     refresh.onclick=loadQueue;select.onchange=loadQueue;
-    finalize.onclick=async()=>{finalize.disabled=true;status.textContent="Checking all 32 activity marks, calculating scores and releasing results…";const result=await supabaseClient.rpc("admin_finalize_rseen_monthly_results",{p_session_id:select.value});if(result.error){status.textContent="Results not published: "+result.error.message;finalize.disabled=false;return;}status.textContent="Results published. "+(result.data?.results_finalised??"")+" result record(s) updated.";finalize.disabled=false;await renderAdminResultsPanel();};
+    finalize.onclick=async()=>{finalize.disabled=true;status.textContent="Checking available graded work, calculating partial scores and releasing locked results…";const result=await supabaseClient.rpc("admin_finalize_rseen_monthly_results",{p_session_id:select.value});if(result.error){status.textContent="Results not published: "+result.error.message;finalize.disabled=false;return;}status.textContent="Results published.  "+(result.data?.results_finalised??"")+" result record(s) updated.";finalize.disabled=false;await renderAdminResultsPanel();};
     await loadQueue();
   }
 
