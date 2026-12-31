@@ -3808,10 +3808,7 @@ function addPanelGuidance(panel) {
           try{
             queueRows=await getMonthlyActivityMarkRows(studentId,sessionId);
             queuePreview=categoryPreview(queueRows);
-            queuePendingCount=queueRows.filter(x=>{
-              const t=x.activity.activity_type,sub=x.submission;
-              return t==="assignment"&&sub&&(sub.status!=="graded"||sub.score===null||sub.score===undefined);
-            }).length;
+            queuePendingCount=0;
           }catch(error){queueReviewError=error.message||"Review unavailable";}
         }
         const queueMissing=queuePreview?["test","examination"].filter(k=>queuePreview[k]===null):["test","examination"];
@@ -3853,18 +3850,6 @@ function addPanelGuidance(panel) {
         try{
           const rows=queueRows||await getMonthlyActivityMarkRows(studentId,sessionId);
           const preview=categoryPreview(rows);
-          const pending=rows.filter(x=>{
-            const t=x.activity.activity_type,s=x.submission;
-            return t==="assignment"&&s&&(s.status!=="graded"||s.score===null||s.score===undefined);
-          });
-          const assignmentRows=rows.filter(x=>x.activity.activity_type==="assignment");
-          const markingSection=node("section","admin-assignment-marking");
-          markingSection.append(node("h4","","Assignment auto-marking · Five random subjects"));
-          markingSection.append(node("p","","Assignments are marked automatically when students submit. No administrator score entry is required."));
-          const autoMarked=assignmentRows.filter(item=>item.submission?.status==="graded"&&item.submission?.score!==null&&item.submission?.score!==undefined).length;
-          const awaiting=assignmentRows.filter(item=>item.submission&&item.submission.status!=="graded").length;
-          markingSection.append(node("p","",autoMarked+" of "+assignmentRows.length+" assignment submissions automatically marked · "+awaiting+" awaiting a submission or valid marking data."));
-          detail.append(markingSection);
           const missing=["test","examination"].filter(k=>preview[k]===null);
           const overall=missing.length===0?Number((preview.test*.25+preview.examination*.70+preview.course*.05).toFixed(2)):null;
           metrics.innerHTML="";
@@ -3951,7 +3936,7 @@ function addPanelGuidance(panel) {
     return filtered.map(x=>({activity:x,submission:map.get(x.id)||null}));
   }
   function exportMonthlyScoreCSV(row,studentLabel,details){
-    const data=[["Student",studentLabel],["Month",row.monthly_sessions?.title||row.session_title||""],["Final score",row.overall_percent],["Grade",row.rating_band||""],[],["Category","Average","Weight","Weighted points"],["Assignments",row.assignment_percent,15,Number(row.assignment_percent||0)*.15],["Tests",row.test_percent,20,Number(row.test_percent||0)*.20],["Examinations",row.examination_percent,60,Number(row.examination_percent||0)*.60],["Courses",row.course_percent,5,Number(row.course_percent||0)*.05],[],["Activity","Type","Score","Maximum","Status","Submitted","Feedback"],...details.map(x=>[x.activity.title,x.activity.activity_type,x.submission?.score??"",x.activity.max_score??"",x.submission?.status||"Not submitted",x.submission?.submitted_at||"",x.submission?.examiner_feedback||""])];
+    const categories=row.grading_scheme==="tests-25-examinations-70-courses-5"?[["Tests",row.test_percent,25,Number(row.test_percent||0)*.25],["Examinations",row.examination_percent,70,Number(row.examination_percent||0)*.70],["Courses",row.course_percent,5,Number(row.course_percent||0)*.05]]:[["Assignments",row.assignment_percent,15,Number(row.assignment_percent||0)*.15],["Tests",row.test_percent,20,Number(row.test_percent||0)*.20],["Examinations",row.examination_percent,60,Number(row.examination_percent||0)*.60],["Courses",row.course_percent,5,Number(row.course_percent||0)*.05]];const data=[["Student",studentLabel],["Month",row.monthly_sessions?.title||row.session_title||""],["Final score",row.overall_percent],["Grade",row.rating_band||""],[],["Category","Average","Weight","Weighted points"],...categories,[],["Activity","Type","Score","Maximum","Status","Submitted","Feedback"],...details.map(x=>[x.activity.title,x.activity.activity_type,x.submission?.score??"",x.activity.max_score??"",x.submission?.status||"Not submitted",x.submission?.submitted_at||"",x.submission?.examiner_feedback||""])];
     const csv=data.map(x=>x.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
     const url=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="RSEEN-Monthly-Score-"+String(studentLabel||"Student").replace(/[^a-z0-9_-]/gi,"-")+"-"+String(row.monthly_sessions?.title||"Month").replace(/[^a-z0-9_-]/gi,"-")+".csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
