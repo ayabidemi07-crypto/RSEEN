@@ -5366,3 +5366,26 @@ html,body,#app{width:100%;max-width:100%;height:100%;min-height:0;overflow:hidde
       rgba(160,218,178,.78) 100%) !important;
   }
 }
+
+
+/* v79: expandable administrator student scorecards */
+.admin-result-student-card{padding:0!important;overflow:hidden;border:1px solid #d8e9de!important;border-radius:16px!important;background:#fff!important}
+.admin-result-student-toggle{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:16px 18px;border:0;background:linear-gradient(110deg,#f1faf4,#fff)!important;color:#174a32!important;text-align:left;cursor:pointer}
+.admin-result-student-toggle:focus-visible{outline:3px solid rgba(8,122,73,.28);outline-offset:-3px}
+.admin-result-student-identity,.admin-result-student-summary{display:grid;gap:5px;min-width:0}
+.admin-result-student-identity strong{font-size:1rem;color:#174a32}
+.admin-result-student-identity small,.admin-result-student-summary small{font-size:.78rem;color:#60786a}
+.admin-result-student-summary{text-align:right;flex:0 0 auto}
+.admin-result-student-summary strong{font-size:1.2rem;color:#087a49;font-variant-numeric:tabular-nums}
+.admin-result-open-cue{font-size:.78rem;font-weight:750;color:#087a49;white-space:nowrap}
+.admin-result-student-detail{padding:16px 18px 18px;border-top:1px solid #e0ece4;background:#fff}
+.admin-result-student-detail[hidden]{display:none!important}
+.admin-result-student-detail h4{margin:0 0 12px;color:#174a32}
+.admin-result-level{display:inline-flex;padding:8px 12px;border-radius:10px;background:#eaf6ee;color:#075b39;font-weight:800}
+.admin-result-calculation{margin:14px 0;padding:14px;border:1px solid #dce9e0;border-radius:13px;background:#f7fbf8;color:#254c36}
+.admin-result-calculation>strong{display:block;margin-bottom:8px}
+.admin-result-calculation p{font-size:.88rem;line-height:1.6;overflow-wrap:anywhere}
+.admin-result-overall{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid #dce9e0}
+.admin-result-overall strong{font-size:1.35rem;color:#087a49;font-variant-numeric:tabular-nums}
+.admin-result-lock-note{display:block;margin-top:12px;color:#65796d}
+@media(max-width:600px){.admin-result-student-toggle{gap:8px;padding:14px 12px;flex-wrap:wrap}.admin-result-student-identity{flex:1 1 55%}.admin-result-student-summary{margin-left:auto}.admin-result-open-cue{width:100%;text-align:right}.admin-result-student-detail{padding:14px 12px}.admin-result-overall{align-items:flex-start;flex-direction:column}}
