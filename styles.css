@@ -4794,3 +4794,18 @@ body{overscroll-behavior-y:contain}
 #dashboard-shell .header-actions{gap:6px}
 #dashboard-shell .logout-btn{padding:7px 8px;font-size:11px}
 }
+
+
+/* Remove the dashboard header divider itself on every dashboard and screen size. */
+#dashboard-shell .content-header,
+#dashboard-shell .content-header::before,
+#dashboard-shell .content-header::after {
+  border: 0 !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  background-image: none !important;
+}
+#dashboard-shell .content-header {
+  padding-bottom: 0 !important;
+  min-height: 0 !important;
+}
