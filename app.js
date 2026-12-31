@@ -1007,6 +1007,14 @@
     if(bankResult.error){renderMessage("Student profiles loaded, but bank details could not be loaded: "+bankResult.error.message);return;}
     const bankByStudent=new Map((bankResult.data||[]).map(b=>[b.student_id,b]));
     students.forEach(student=>{student.bank_details=bankByStudent.get(student.user_id)||null;});
+    const today=new Date().toISOString().slice(0,10);
+    const currentSession=await supabaseClient.from("monthly_sessions").select("id,title,ends_on").lte("starts_on",today).gte("ends_on",today).order("starts_on",{ascending:false}).limit(1).maybeSingle();
+    if(currentSession.error){renderMessage("Student records loaded, but current subject selections could not be checked: "+currentSession.error.message);return;}
+    const selectionResult=currentSession.data&&students.length?await supabaseClient.from("subject_selections").select("student_id,subject_offerings!inner(subjects(name))").eq("session_id",currentSession.data.id).in("student_id",students.map(s=>s.user_id)):{data:[],error:null};
+    if(selectionResult.error){renderMessage("Student records loaded, but current subject selections could not be loaded: "+selectionResult.error.message);return;}
+    const subjectsByStudent=new Map();
+    (selectionResult.data||[]).forEach(row=>{const list=subjectsByStudent.get(row.student_id)||[];list.push(row.subject_offerings?.subjects?.name||"Subject");subjectsByStudent.set(row.student_id,list);});
+    students.forEach(student=>{student.selected_subjects=subjectsByStudent.get(student.user_id)||[];});
     panelContent.innerHTML="";
     const intro=document.createElement("p");
     intro.textContent=students.length+" student account(s). Select a student to review their full registration profile, update class/contact details, send a secure password-reset email, or open/suspend access.";
@@ -1025,7 +1033,7 @@
         else{const avatar=document.createElement("div");avatar.className="admin-student-avatar admin-student-avatar-empty";avatar.textContent=(student.full_name||"S").trim().charAt(0).toUpperCase();head.append(avatar);}
         const identity=document.createElement("div");const name=document.createElement("strong");name.textContent=student.full_name||"Unnamed student";const code=document.createElement("p");code.textContent=(student.student_code||"No student code")+" · "+(student.class_level||"Class not set")+(student.department?" · "+student.department:"");identity.append(name,code);head.append(identity);card.append(head);
         const details=document.createElement("div");details.className="admin-student-details";
-        [["Email",student.email],["Phone",student.phone],["School",student.school_name],["Bank",student.bank_details?.bank_name],["Account name",student.bank_details?.account_name],["Account number",student.bank_details?.account_number],["Admission year",student.admission_year],["Registered",student.registered_at?new Date(student.registered_at).toLocaleString():"—"],["Email verified",student.email_confirmed_at?"Yes":"Not yet"],["Last sign-in",student.last_sign_in_at?new Date(student.last_sign_in_at).toLocaleString():"No sign-in recorded"],["Account status",student.account_status||"active"]].forEach(([label,value])=>{const p=document.createElement("p");const b=document.createElement("b");b.textContent=label+": ";p.append(b,document.createTextNode(value==null||value===""?"—":String(value)));details.append(p);});
+        [["Email",student.email],["Phone",student.phone],["School",student.school_name],["Bank",student.bank_details?.bank_name],["Account name",student.bank_details?.account_name],["Account number",student.bank_details?.account_number],["Current session subjects",student.selected_subjects?.join(", ")||"Not selected"],["Admission year",student.admission_year],["Registered",student.registered_at?new Date(student.registered_at).toLocaleString():"—"],["Email verified",student.email_confirmed_at?"Yes":"Not yet"],["Last sign-in",student.last_sign_in_at?new Date(student.last_sign_in_at).toLocaleString():"No sign-in recorded"],["Account status",student.account_status||"active"]].forEach(([label,value])=>{const p=document.createElement("p");const b=document.createElement("b");b.textContent=label+": ";p.append(b,document.createTextNode(value==null||value===""?"—":String(value)));details.append(p);});
         card.append(details);
         const actions=document.createElement("div");actions.className="admin-action-row";
         const edit=document.createElement("button");edit.type="button";edit.className="btn btn-secondary";edit.textContent="Edit student details";
