@@ -4123,3 +4123,42 @@ a { color: var(--rseen-forest); }
   color:#087447!important;
   background:#fff!important;
 }
+
+
+/* FINAL CBT OPTION COLOUR OVERRIDE — white surface, green writing */
+#dashboard-shell form.rseen-secure-assessment button.rseen-jamb-option,
+#dashboard-shell form.rseen-secure-assessment button.question-option.rseen-jamb-option{
+  background:#ffffff!important;
+  background-color:#ffffff!important;
+  color:#087443!important;
+  border:2px solid #b8d9c7!important;
+  box-shadow:none!important;
+}
+#dashboard-shell form.rseen-secure-assessment button.rseen-jamb-option .rseen-option-text{
+  color:#087443!important;
+  background:transparent!important;
+}
+#dashboard-shell form.rseen-secure-assessment button.rseen-jamb-option .rseen-option-letter{
+  color:#087443!important;
+  background:#ffffff!important;
+  border:1px solid #087443!important;
+}
+#dashboard-shell form.rseen-secure-assessment button.rseen-jamb-option.is-selected{
+  background:#ffffff!important;
+  background-color:#ffffff!important;
+  color:#087443!important;
+  border:2px solid #087443!important;
+  box-shadow:0 0 0 2px rgba(8,116,67,.10)!important;
+}
+#dashboard-shell form.rseen-secure-assessment button.rseen-jamb-option.is-selected .rseen-option-text,
+#dashboard-shell form.rseen-secure-assessment button.rseen-jamb-option.is-selected .rseen-option-letter{
+  color:#087443!important;
+  background:#ffffff!important;
+  border-color:#087443!important;
+}
+#dashboard-shell form.rseen-secure-assessment .rseen-question-prompt{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  color:#173b2d!important;
+}
