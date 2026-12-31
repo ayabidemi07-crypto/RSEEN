@@ -1241,7 +1241,19 @@
     const isId=type==="student_id";
     canvas.width=isId?1200:1800;canvas.height=isId?760:1273;
     const W=canvas.width,H=canvas.height;
-    const rounded=(x,y,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=5;ctx.stroke();}};
+    const rounded=(x,y,w,h,r,fill,stroke)=>{
+      ctx.beginPath();
+      if(typeof ctx.roundRect==="function"){ctx.roundRect(x,y,w,h,r);}
+      else{
+        const rr=Math.min(r,w/2,h/2);
+        ctx.moveTo(x+rr,y);ctx.lineTo(x+w-rr,y);ctx.quadraticCurveTo(x+w,y,x+w,y+rr);
+        ctx.lineTo(x+w,y+h-rr);ctx.quadraticCurveTo(x+w,y+h,x+w-rr,y+h);
+        ctx.lineTo(x+rr,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-rr);
+        ctx.lineTo(x,y+rr);ctx.quadraticCurveTo(x,y,x+rr,y);ctx.closePath();
+      }
+      if(fill){ctx.fillStyle=fill;ctx.fill();}
+      if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=5;ctx.stroke();}
+    };
     const text=(value,x,y,size,color="#80572d",weight="600",align="left",font="Georgia, serif")=>{ctx.fillStyle=color;ctx.font=weight+" "+size+"px "+font;ctx.textAlign=align;ctx.textBaseline="alphabetic";ctx.fillText(String(value??""),x,y);};
     const imageFromUrl=async(url)=>{if(!url)return null;try{const response=await fetch(url,{mode:"cors",cache:"no-store"});if(!response.ok)return null;return await createImageBitmap(await response.blob());}catch(_){return null;}};
     const qrUrl="https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=4&data="+encodeURIComponent(location.origin+"/verify.html?type="+(isId?"id":"certificate")+"&code="+(data.verification_code||""));
@@ -1323,7 +1335,20 @@
       text("SCAN TO VERIFY",W-128,H-48,11,gold,"700","center","Arial, sans-serif");
       text("LEARN  •  PREPARE  •  EXCEL",W/2,H-70,18,gold,"700","center","Arial, sans-serif");
     }
-    return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Your device could not prepare the download. Please try again.")),"image/png"));
+    if(typeof canvas.toBlob==="function"){
+      const blob=await new Promise((resolve)=>canvas.toBlob(resolve,"image/png"));
+      if(blob)return blob;
+    }
+    if(typeof canvas.toDataURL==="function"){
+      const dataUrl=canvas.toDataURL("image/png");
+      const parts=dataUrl.split(",");
+      if(parts.length===2){
+        const binary=atob(parts[1]);const bytes=new Uint8Array(binary.length);
+        for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+        return new Blob([bytes],{type:"image/png"});
+      }
+    }
+    throw new Error("This browser could not export the certificate image. Please open RSEEN in Chrome and try again.");
   }
 
   async function downloadRseenDocument(type, data, button, status) {
@@ -1334,9 +1359,11 @@
       const url=URL.createObjectURL(blob);const link=document.createElement("a");
       const base=type==="student_id"?"RSEEN-Student-ID":"RSEEN-Academic-Certificate";
       link.href=url;link.download=base+"-"+String(data.student_code||"Student").replace(/[^a-z0-9_-]/gi,"-")+".png";
-      document.body.appendChild(link);link.click();link.remove();
-      window.setTimeout(()=>URL.revokeObjectURL(url),30000);
-      status.textContent="Your "+(type==="student_id"?"Student ID card":"certificate")+" has been downloaded as a PNG image.";
+      link.style.position="fixed";link.style.left="-10000px";link.style.top="0";
+      document.body.appendChild(link);
+      try{link.click();}finally{link.remove();}
+      window.setTimeout(()=>URL.revokeObjectURL(url),120000);
+      status.textContent="Your "+(type==="student_id"?"Student ID card":"certificate")+" is ready. If your phone does not start the download automatically, open the image from your browser downloads.";
       if(data.downloads_remaining!==undefined)status.textContent+=" "+data.downloads_remaining+" successful download(s) remain for this monthly session.";
     }catch(error){status.textContent=error.message||"The download could not be prepared. Please try again.";}
     finally{button.disabled=false;button.textContent=original;}
