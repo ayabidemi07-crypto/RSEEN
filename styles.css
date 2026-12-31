@@ -4995,7 +4995,7 @@ button,a,[role=button]{-webkit-tap-highlight-color:transparent}
 /* RSEEN v65 — true viewport-fitted application shell and reliable internal scrolling */
 html,body,#app{width:100%;max-width:100%;min-height:100%;margin:0;overflow-x:hidden}
 #home-screen[hidden],#dashboard-shell[hidden],#leadership-dashboard[hidden],[hidden]{display:none!important}
-#dashboard-shell.dashboard-shell{
+#dashboard-shell.dashboard-shell:not([hidden]){
   display:flex!important;flex-direction:column!important;
   width:100%;height:100vh;height:100dvh;min-height:0!important;max-height:100dvh;
   overflow:hidden!important;overscroll-behavior:none;
@@ -5060,3 +5060,8 @@ html,body,#app{width:100%;max-width:100%;min-height:100%;margin:0;overflow-x:hid
 @media(prefers-reduced-motion:reduce){
   #dashboard-shell .sidebar{transition:none!important}
 }
+
+/* v66: keep hidden screens genuinely hidden; prevent auth copy clipping */
+#dashboard-shell[hidden]{display:none!important}
+#dashboard-shell .auth-form input{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+#dashboard-shell .auth-form input::placeholder{font-size:clamp(.68rem,2.8vw,.88rem);opacity:.78;letter-spacing:0}
