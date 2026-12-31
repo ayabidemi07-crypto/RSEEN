@@ -4754,3 +4754,43 @@ html body form.rseen-secure-assessment .rseen-question-number.is-current:not(.is
     line-height:1.3!important;
   }
 }
+
+
+/* RSEEN stable application layout — fixed navigation and controlled scrolling */
+html,body,#app{width:100%;max-width:100%;overflow-x:clip}
+html{scroll-behavior:auto!important;scroll-padding-top:0}
+body{overscroll-behavior-y:contain}
+#home-screen,#home-screen .welcome-wrap{overflow-anchor:none;scroll-behavior:auto!important}
+#home-screen a,#home-screen button{touch-action:manipulation}
+#home-screen .welcome-nav,#home-screen .graduation-hero,#home-screen .welcome-journey,#home-screen .exam-section,#home-screen .welcome-about,#home-screen .welcome-experience,#home-screen .welcome-rewards-section,#home-screen .welcome-faq-preview,#home-screen .welcome-bottom{transform:none!important;scroll-margin-top:0!important}
+#home-screen .welcome-nav a:hover,#home-screen .welcome-nav button:hover,#home-screen .portal-btn:hover{transform:none!important}
+@media(max-width:760px){#home-screen input,#home-screen select,#home-screen textarea{font-size:16px!important}}
+#dashboard-shell{position:relative;display:flex;flex-direction:column;width:100%;height:100dvh;min-height:0;overflow:hidden;overscroll-behavior:none}
+#dashboard-shell .dashboard-header{position:relative;top:auto;z-index:30;flex:0 0 68px;height:68px;min-height:68px}
+#dashboard-shell .dashboard-content{position:relative;display:flex;flex:1 1 auto;min-height:0;overflow:hidden;overscroll-behavior:none}
+#dashboard-shell .sidebar{position:relative;z-index:20;display:flex;flex:0 0 292px;width:292px;min-width:292px;height:100%;min-height:0;overflow:hidden;transform:none;transition:none!important}
+#dashboard-shell .sidebar-header,#dashboard-shell .dashboard-panel-search-wrap,#dashboard-shell .sidebar-footer{flex:0 0 auto}
+#dashboard-shell .sidebar-nav{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable}
+#dashboard-shell .nav-item,#dashboard-shell .nav-group-heading{transform:none!important;transition:background-color .14s ease,color .14s ease,border-color .14s ease!important}
+#dashboard-shell .main-content{flex:1 1 auto;width:0;min-width:0;min-height:0;height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;overflow-anchor:none;scrollbar-gutter:stable;scroll-behavior:auto!important}
+#dashboard-shell .content-header{min-height:58px}
+#dashboard-shell .panel-content{min-width:0;overflow-anchor:none}
+#dashboard-shell .dashboard-footer{flex:0 0 auto;min-height:42px}
+#dashboard-shell .sidebar-backdrop{display:none}
+@media(max-width:760px){
+#dashboard-shell .dashboard-header{flex-basis:60px;height:60px;min-height:60px;padding-inline:10px}
+#dashboard-shell .dashboard-content{min-height:0}
+#dashboard-shell .sidebar{position:fixed;top:60px;bottom:0;left:0;z-index:220;display:flex;width:min(88vw,320px);min-width:0;max-width:320px;height:auto;max-height:calc(100dvh - 60px);transform:none!important;visibility:hidden;opacity:0;pointer-events:none;box-shadow:12px 0 34px rgba(12,45,29,.13);transition:none!important}
+#dashboard-shell .sidebar.is-open{visibility:visible;opacity:1;pointer-events:auto;transform:none!important}
+#dashboard-shell .sidebar-backdrop{position:fixed;inset:60px 0 0;z-index:210;display:block;background:rgba(12,35,23,.28)}
+#dashboard-shell .main-content{width:100%;padding:16px 13px 24px}
+#dashboard-shell .dashboard-footer{padding:9px 12px;gap:6px;flex-wrap:wrap}
+#dashboard-shell .content-header{min-height:48px;margin-bottom:14px;padding-bottom:10px}
+}
+@media(max-width:390px){
+#dashboard-shell .dashboard-brand img{width:34px;height:34px}
+#dashboard-shell .portal-title{font-size:.84rem}
+#dashboard-shell .panels-btn{min-height:38px;padding:7px 9px}
+#dashboard-shell .header-actions{gap:6px}
+#dashboard-shell .logout-btn{padding:7px 8px;font-size:11px}
+}
