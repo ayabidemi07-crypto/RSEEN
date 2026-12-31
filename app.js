@@ -3832,6 +3832,19 @@ function addPanelGuidance(panel) {
         const profile=profileMap.get(studentId)||{};
         const student=studentMap.get(studentId)||{};
         const finalRow=publishedMap.get(studentId);
+        let queuePreview=null,queuePendingCount=0,queueReviewError=null;
+        if(!finalRow){
+          try{
+            const queueRows=await getMonthlyActivityMarkRows(studentId,sessionId);
+            queuePreview=categoryPreview(queueRows);
+            queuePendingCount=queueRows.filter(x=>{
+              const t=x.activity.activity_type,sub=x.submission;
+              return (t==="assignment"||t==="course")&&sub&&(sub.status!=="graded"||sub.score===null||sub.score===undefined);
+            }).length;
+          }catch(error){queueReviewError=error.message||"Review unavailable";}
+        }
+        const queueMissing=queuePreview?["assignment","test","examination","course"].filter(k=>queuePreview[k]===null):["assignment","test","examination","course"];
+        const queueOverall=queuePreview&&queueMissing.length===0?Number((queuePreview.assignment*.15+queuePreview.test*.20+queuePreview.examination*.60+queuePreview.course*.05).toFixed(2)):null;
         const card=node("section","admin-record-card admin-result-student-card");
         const toggle=node("button","admin-result-student-toggle");
         toggle.type="button";toggle.setAttribute("aria-expanded","false");
@@ -3839,8 +3852,8 @@ function addPanelGuidance(panel) {
         identity.append(node("strong","",profile.full_name||"Student"));
         identity.append(node("small","",(student.class_level||"Class not set")+" · RSEEN code: "+(student.student_code||"Not recorded")+(student.country_of_study?" · "+student.country_of_study:"")));
         const summary=node("span","admin-result-student-summary");
-        summary.append(node("strong","",finalRow?Number(finalRow.overall_percent||0).toFixed(2)+"%":"Not published"));
-        summary.append(node("small","",finalRow?"Published & locked":"Awaiting review"));
+        summary.append(node("strong","",finalRow?"Overall: "+Number(finalRow.overall_percent||0).toFixed(2)+"%":queueOverall!==null?"Overall: "+queueOverall.toFixed(2)+"%":"Overall: Pending"));
+        summary.append(node("small","",finalRow?"Published & locked":queueReviewError?"Review data unavailable":queuePendingCount?"Preview · "+queuePendingCount+" mark(s) pending":queueMissing.length?"Awaiting complete scores":"Preview · Awaiting publication"));
         const cue=node("span","admin-result-open-cue","Review performance ▾");
         toggle.append(identity,summary,cue);
         const detail=node("div","admin-result-student-detail");detail.hidden=true;
@@ -3866,7 +3879,7 @@ function addPanelGuidance(panel) {
         const publishMessage=node("small","","");publishMessage.setAttribute("role","status");
         const publishActions=node("div","admin-action-row");publishActions.append(publishOne,publishMessage);detail.append(publishActions);
         try{
-          const rows=await getMonthlyActivityMarkRows(studentId,sessionId);
+          const rows=queuePreview?await getMonthlyActivityMarkRows(studentId,sessionId):await getMonthlyActivityMarkRows(studentId,sessionId);
           const preview=categoryPreview(rows);
           const pending=rows.filter(x=>{
             const t=x.activity.activity_type,s=x.submission;
