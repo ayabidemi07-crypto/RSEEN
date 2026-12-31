@@ -101,6 +101,7 @@
         { id: "tests", label: "Tests", title: "Tests", content: "Your monthly timed tests." },
         { id: "examinations", label: "Examinations", title: "Examinations", content: "Your monthly timed examinations." },
         { id: "results", label: "Results", title: "My Published Results", content: "View your official published monthly results, category scores, weighted calculations, overall percentage, achievement level and detailed score sheet." },
+        { id: "general-results", label: "General Class Results", title: "General Class Results", content: "View published monthly results and class positions for students in your registered class only." }
         { id: "monthly-progress", label: "Monthly Progress Tracker", title: "Monthly Progress Tracker", content: "Track your monthly activities and deadline." },
         { id: "student-leadership", label: "Student Leadership & Elections", title: "Student Leadership & Elections", content: "Apply to serve, explore campaigns, vote, view the election calendar and Student Council, and share leadership feedback." },
         { id: "rewards", label: "Gift & Prize", title: "RSEEN Gift & Prize Hall", content: "View published gifts, prizes, winners and official scores across RSEEN." },
@@ -1088,7 +1089,7 @@
     const [studentResult, sessionResult, giftResult] = await Promise.all([
       supabaseClient.rpc("admin_list_rseen_students"),
       supabaseClient.from("monthly_sessions").select("id,title,starts_on,ends_on").order("starts_on",{ascending:false}).limit(36),
-      supabaseClient.from("rewards").select("id,student_id,session_id,reward_type,position,amount_ngn,description,payout_status,created_at,award_published,winner_name,winner_student_code,winner_class_level,score_percent").eq("reward_type","gift").order("created_at",{ascending:false}).limit(300)
+      supabaseClient.from("rewards").select("id,student_id,session_id,reward_type,position,amount_ngn,description,payout_status,created_at,award_published,winner_name,winner_student_code,winner_class_level,score_percent,gift_receipt_status,gift_confirmed_at,gift_issue_note,gift_issue_reported_at").eq("reward_type","gift").order("created_at",{ascending:false}).limit(300)
     ]);
     if(studentResult.error || sessionResult.error || giftResult.error) {
       panelContent.innerHTML = "";
@@ -1151,7 +1152,7 @@
     const search=document.createElement("input");search.type="search";search.className="admin-table-search";search.placeholder="Search student, gift, session or status…";search.style.width="100%";panelContent.append(search);
     const list=document.createElement("div");list.className="admin-student-list";panelContent.append(list);
     async function loadGiftRows(){
-      const refreshed=await supabaseClient.from("rewards").select("id,student_id,session_id,reward_type,position,amount_ngn,description,payout_status,created_at,award_published,winner_name,winner_student_code,winner_class_level,score_percent").eq("reward_type","gift").order("created_at",{ascending:false}).limit(300);
+      const refreshed=await supabaseClient.from("rewards").select("id,student_id,session_id,reward_type,position,amount_ngn,description,payout_status,created_at,award_published,winner_name,winner_student_code,winner_class_level,score_percent,gift_receipt_status,gift_confirmed_at,gift_issue_note,gift_issue_reported_at").eq("reward_type","gift").order("created_at",{ascending:false}).limit(300);
       if(refreshed.error){list.textContent="Could not refresh gift records: "+refreshed.error.message;return;}
       gifts.splice(0,gifts.length,...(refreshed.data||[]));renderGiftRows();
     }
@@ -1169,7 +1170,10 @@
         const score=document.createElement("p");score.textContent="Official finalized score: "+(g.score_percent===null||g.score_percent===undefined?"Not recorded":Number(g.score_percent).toFixed(2)+"%");card.append(score);
         const gift=document.createElement("p");gift.textContent="Gift: "+(g.description||"Gift award");card.append(gift);
         const meta=document.createElement("p");meta.textContent=(se.title||"Session")+(g.amount_ngn!==null?" · Estimated value ₦"+Number(g.amount_ngn).toLocaleString("en-NG"):"")+" · Created "+new Date(g.created_at).toLocaleDateString();card.append(meta);
-        const state=document.createElement("p");state.textContent="Status: "+String(g.payout_status).toUpperCase()+" · "+(g.award_published?"Visible to all students":"Not published to students");card.append(state);
+        const state=document.createElement("p");state.textContent="Award status: "+String(g.payout_status).toUpperCase()+" · "+(g.award_published?"Visible to all students":"Not published to students");card.append(state);
+        const receiptStatus=g.gift_receipt_status||"awaiting_confirmation";
+        const receipt=document.createElement("p");receipt.textContent="Winner confirmation: "+(receiptStatus==="confirmed"?"GIFT RECEIVED & CONFIRMED":receiptStatus==="issue_reported"?"WINNER REPORTED A PROBLEM":"AWAITING WINNER CONFIRMATION")+(g.gift_confirmed_at?" · Confirmed "+new Date(g.gift_confirmed_at).toLocaleString("en-NG"):"")+(g.gift_issue_reported_at?" · Reported "+new Date(g.gift_issue_reported_at).toLocaleString("en-NG"):"");card.append(receipt);
+        if(g.gift_issue_note){const issue=document.createElement("p");issue.textContent="Winner's report: "+g.gift_issue_note;card.append(issue);}
         if(g.payout_status==="pending"||g.payout_status==="approved"){
           const actions=document.createElement("div");actions.className="admin-action-row";
           const next=document.createElement("button");next.type="button";next.className="btn btn-primary";next.textContent=g.payout_status==="pending"?"Approve gift":"Mark gift delivered";
@@ -4085,6 +4089,23 @@ function addPanelGuidance(panel) {
     const csv=data.map(x=>x.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
     const url=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="RSEEN-Monthly-Score-"+String(studentLabel||"Student").replace(/[^a-z0-9_-]/gi,"-")+"-"+String(row.monthly_sessions?.title||"Month").replace(/[^a-z0-9_-]/gi,"-")+".csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
+  async function renderGeneralClassResultsPanel() {
+    panelContent.innerHTML="<p>Loading your class results…</p>";
+    const identity=await getStudentIdentity(),className=identity.student.class_level||"";
+    if(!className){renderMessage("Your registered class is missing. Update your profile before viewing class results.");return;}
+    if(!["JSS1","JSS2","JSS3"].includes(className.toUpperCase().replace(/\s+/g,""))){renderMessage("General Class Results is available for JSS1, JSS2 and JSS3 only.");return;}
+    const sessions=await supabaseClient.from("monthly_sessions").select("id,title,session_code,starts_on").order("starts_on",{ascending:false}).limit(36);
+    if(sessions.error){renderMessage("Monthly sessions could not be loaded: "+sessions.error.message);return;}
+    panelContent.innerHTML="";const heading=document.createElement("h3");heading.textContent="General Class Results · "+className;panelContent.append(heading);
+    const intro=document.createElement("p");intro.textContent="Only published results for students in your registered class are shown. Equal scores share a position (1, 1, 3). Private contact and payment details are not displayed.";panelContent.append(intro);
+    const wrap=document.createElement("div");wrap.className="form-field";const label=document.createElement("label");label.textContent="Monthly session";
+    const select=document.createElement("select");select.setAttribute("aria-label","Choose monthly results session");const all=document.createElement("option");all.value="";all.textContent="All published sessions";select.append(all);
+    (sessions.data||[]).forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.title||x.session_code||"Monthly session";select.append(o);});wrap.append(label,select);panelContent.append(wrap);
+    const list=document.createElement("div");list.className="admin-student-list";panelContent.append(list);
+    async function load(){list.innerHTML="<p>Loading published results…</p>";const result=await supabaseClient.rpc("get_rseen_class_results",{p_session_id:select.value||null});if(result.error){list.textContent="Class results could not be loaded: "+result.error.message;return;}list.innerHTML="";const rows=result.data||[];if(!rows.length){const empty=document.createElement("section");empty.className="admin-record-card";empty.textContent="No published results are available for this class in the selected session.";list.append(empty);return;}const count=document.createElement("p");count.textContent=rows.length+" published result(s) for "+className+".";list.append(count);rows.forEach(row=>{const card=document.createElement("article");card.className="admin-record-card";const name=document.createElement("h4");name.textContent="#"+row.class_position+" · "+(row.student_name||"RSEEN Student");card.append(name);const meta=document.createElement("p");meta.textContent=[row.student_code?"Student ID: "+row.student_code:null,row.class_level,row.session_title].filter(Boolean).join(" · ");card.append(meta);const score=document.createElement("p");score.textContent="Overall score: "+Number(row.overall_percent).toFixed(2)+"%";card.append(score);if(row.rating_band){const rating=document.createElement("p");rating.textContent="Achievement level: "+row.rating_band;card.append(rating);}if(row.student_id===identity.user.id){const own=document.createElement("p");own.textContent="This is your class position.";own.style.fontWeight="700";card.append(own);}list.append(card);});}
+    select.addEventListener("change",load);await load();
+  }
+
   async function renderStudentResultsPanel() {
     panelContent.innerHTML="<p>Loading your approved monthly results…</p>";
     const auth=await supabaseClient.auth.getSession();const user=auth.data.session?.user;if(!user){renderMessage("Please sign in to view your results.");return;}
@@ -4358,29 +4379,41 @@ function addPanelGuidance(panel) {
 
 
   async function renderStudentRewardsPanel() {
-    const identity=await getStudentIdentity();
-    panelContent.innerHTML="<p>Loading RSEEN gifts and prizes…</p>";
+    const identity=await getStudentIdentity();panelContent.innerHTML="<p>Loading RSEEN gifts and prizes…</p>";
     const [rewardRes,sessionRes]=await Promise.all([
-      supabaseClient.from("rewards").select("id,student_id,session_id,reward_type,position,amount_ngn,description,payout_status,created_at,award_published,winner_name,winner_student_code,winner_class_level,score_percent").eq("reward_type","gift").order("created_at",{ascending:false}).limit(300),
+      supabaseClient.from("rewards").select("id,student_id,session_id,reward_type,position,amount_ngn,description,payout_status,created_at,award_published,winner_name,winner_student_code,winner_class_level,score_percent,gift_receipt_status,gift_confirmed_at,gift_issue_note,gift_issue_reported_at").eq("reward_type","gift").order("created_at",{ascending:false}).limit(300),
       supabaseClient.from("monthly_sessions").select("id,title,session_code").order("starts_on",{ascending:false}).limit(36)
     ]);
     if(rewardRes.error||sessionRes.error){renderMessage("Gift and Prize information could not be loaded: "+(rewardRes.error||sessionRes.error).message);return;}
-    panelContent.innerHTML="";
-    const heading=document.createElement("h3");heading.textContent="RSEEN Gift & Prize Hall";panelContent.append(heading);
-    const intro=document.createElement("p");intro.textContent="Celebrate outstanding students across RSEEN. Published gift awards are visible to every signed-in student. Each award shows the winner, official score, class, monthly session and gift details.";panelContent.append(intro);
-    const sessions=new Map((sessionRes.data||[]).map(s=>[s.id,s]));
-    const visible=(rewardRes.data||[]).filter(r=>(r.award_published===true&&(r.payout_status==="approved"||r.payout_status==="paid"))||r.student_id===identity.user.id);
-    if(!visible.length){const empty=document.createElement("section");empty.className="admin-record-card";empty.textContent="No gift awards have been published yet. Check back to celebrate RSEEN’s outstanding students.";panelContent.append(empty);return;}
+    panelContent.innerHTML="";const heading=document.createElement("h3");heading.textContent="RSEEN Gift & Prize Hall";panelContent.append(heading);
+    const intro=document.createElement("p");intro.textContent="Published gifts are visible to all students. Only the selected winner can confirm receipt or report a problem.";panelContent.append(intro);
+    const sessions=new Map((sessionRes.data||[]).map(x=>[x.id,x]));
+    const visible=(rewardRes.data||[]).filter(r=>(r.award_published===true&&["approved","paid"].includes(r.payout_status))||r.student_id===identity.user.id);
+    if(!visible.length){const empty=document.createElement("section");empty.className="admin-record-card";empty.textContent="No gift awards have been published yet.";panelContent.append(empty);return;}
     visible.forEach(reward=>{
       const card=document.createElement("article");card.className="admin-record-card";
       const winner=document.createElement("h4");winner.textContent=reward.winner_name||"RSEEN Student";card.append(winner);
-      const studentInfo=document.createElement("p");studentInfo.textContent=[reward.winner_student_code?"Student ID: "+reward.winner_student_code:null,reward.winner_class_level?"Class: "+reward.winner_class_level:null,reward.position?"Position: #"+reward.position:null].filter(Boolean).join(" · ")||"RSEEN award recipient";card.append(studentInfo);
-      const score=document.createElement("p");score.textContent="Official score: "+(reward.score_percent===null||reward.score_percent===undefined?"Not recorded":Number(reward.score_percent).toFixed(2)+"%");card.append(score);
+      const meta=document.createElement("p");meta.textContent=[reward.winner_student_code?"Student ID: "+reward.winner_student_code:null,reward.winner_class_level?"Class: "+reward.winner_class_level:null,reward.position?"Position: #"+reward.position:null].filter(Boolean).join(" · ");card.append(meta);
+      const score=document.createElement("p");score.textContent="Official score: "+(reward.score_percent==null?"Not recorded":Number(reward.score_percent).toFixed(2)+"%");card.append(score);
       const gift=document.createElement("p");gift.textContent="Gift / Prize: "+(reward.description||"RSEEN Gift Award");card.append(gift);
-      const session=document.createElement("p");const sessionData=sessions.get(reward.session_id);session.textContent="Monthly session: "+(sessionData?.title||sessionData?.session_code||"RSEEN monthly session");card.append(session);
-      const amount=document.createElement("p");amount.textContent=reward.amount_ngn!==null&&reward.amount_ngn!==undefined?"Gift amount / value: ₦"+Number(reward.amount_ngn).toLocaleString("en-NG"):"Gift amount / value: As described";card.append(amount);
-      const state=document.createElement("p");state.textContent="Award status: "+String(reward.payout_status||"pending").toUpperCase()+" · Awarded "+new Date(reward.created_at).toLocaleDateString();card.append(state);
-      if(reward.student_id===identity.user.id){const own=document.createElement("p");own.textContent="This award is assigned to you.";card.append(own);}
+      const se=sessions.get(reward.session_id);const session=document.createElement("p");session.textContent="Monthly session: "+(se?.title||se?.session_code||"RSEEN monthly session");card.append(session);
+      const amount=document.createElement("p");amount.textContent=reward.amount_ngn!=null?"Gift amount / value: ₦"+Number(reward.amount_ngn).toLocaleString("en-NG"):"Gift amount / value: As described";card.append(amount);
+      const payout=document.createElement("p");payout.textContent="Award status: "+String(reward.payout_status||"pending").toUpperCase();card.append(payout);
+      const rs=reward.gift_receipt_status||"awaiting_confirmation";const receipt=document.createElement("p");
+      receipt.textContent="Gift delivery: "+(rs==="confirmed"?"GIFT RECEIVED AND CONFIRMED":rs==="issue_reported"?"WINNER REPORTED A PROBLEM":"AWAITING WINNER CONFIRMATION")+(reward.gift_confirmed_at?" · "+new Date(reward.gift_confirmed_at).toLocaleString("en-NG"):"");card.append(receipt);
+      if(reward.gift_issue_note){const issue=document.createElement("p");issue.textContent="Winner's report: "+reward.gift_issue_note;card.append(issue);}
+      if(reward.student_id===identity.user.id){
+        const own=document.createElement("p");own.textContent="This award is assigned to your account.";card.append(own);
+        if(rs==="awaiting_confirmation"){
+          const actions=document.createElement("div");actions.className="admin-action-row";
+          const confirm=document.createElement("button");confirm.type="button";confirm.className="btn btn-primary";confirm.textContent="Confirm Gift Received";
+          const report=document.createElement("button");report.type="button";report.className="btn btn-secondary";report.textContent="Report a Problem";
+          const status=document.createElement("p");status.setAttribute("role","status");
+          confirm.onclick=async()=>{if(!window.confirm("Confirm that you have actually received this gift? All students will be able to see your confirmation."))return;confirm.disabled=true;report.disabled=true;status.textContent="Saving confirmation…";const out=await supabaseClient.rpc("respond_to_rseen_gift",{p_reward_id:reward.id,p_action:"confirm_received",p_note:null});if(out.error){status.textContent="Could not confirm: "+out.error.message;confirm.disabled=false;report.disabled=false;return;}await renderStudentRewardsPanel();};
+          report.onclick=async()=>{const note=window.prompt("Describe the issue (for example, gift not received or incorrect amount).");if(note===null)return;if(!note.trim()){status.textContent="Please enter an explanation.";return;}confirm.disabled=true;report.disabled=true;status.textContent="Sending report…";const out=await supabaseClient.rpc("respond_to_rseen_gift",{p_reward_id:reward.id,p_action:"report_issue",p_note:note.trim()});if(out.error){status.textContent="Could not send report: "+out.error.message;confirm.disabled=false;report.disabled=false;return;}await renderStudentRewardsPanel();};
+          actions.append(confirm,report);card.append(actions,status);
+        }
+      }
       panelContent.append(card);
     });
   }
@@ -5062,6 +5095,7 @@ async function renderStudentNotificationsPanel() {
       else if (panel.id === "academic-calendar") await renderAcademicCalendar("student");
       else if (panel.id === "result-appeals") await renderResultAppeals("student");
       else if (panel.id === "results") await renderStudentResultsPanel();
+      else if (panel.id === "general-results") await renderGeneralClassResultsPanel();
       else if (panel.id === "profile") await renderProfilePanel(false);
       else if (panel.id === "subject-selection") await renderSubjectSelectionPanel();
       else if (panel.id === "my-subjects") await renderMySubjectsPanel();
