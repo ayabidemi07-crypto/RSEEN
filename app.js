@@ -15,6 +15,13 @@
     }
   }
 
+
+  if(!document.getElementById("rseen-assessment-security-styles")){
+    const style=document.createElement("style");style.id="rseen-assessment-security-styles";
+    style.textContent=".rseen-secure-assessment{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.rseen-secure-assessment input,.rseen-secure-assessment textarea{user-select:text;-webkit-user-select:text}.rseen-secure-assessment .rseen-assessment-watermark{position:sticky;bottom:4px;z-index:2;pointer-events:none;text-align:center;font-size:11px;letter-spacing:1px;color:rgba(50,70,90,.38);padding:8px;background:rgba(255,255,255,.72)}.rseen-question-step{margin:12px 0;padding:16px;border-radius:12px}.rseen-question-navigation{display:grid;gap:12px;margin:14px 0}.rseen-question-progress{font-weight:700}.rseen-question-number-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.rseen-question-number{min-height:38px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#243447}.rseen-question-number.is-current{background:#173f6b;color:#fff;border-color:#173f6b}.rseen-question-number.is-answered:not(.is-current){border-color:#198754;background:#eaf7ef}.rseen-question-controls{display:flex;justify-content:space-between;gap:10px}.rseen-question-controls button{min-width:110px}";
+    document.head.append(style);
+  }
+
   const PORTALS = {
     student: {
       label: "Student Portal",
@@ -1857,10 +1864,24 @@ function addPanelGuidance(panel) {
         const timed=kind==="examination"||kind==="test";
         const limitMinutes=kind==="examination"?27:kind==="test"?9:0;
         form.hidden=true;
+        if(timed){
+          form.classList.add("rseen-secure-assessment");
+          const watermark=document.createElement("div");watermark.className="rseen-assessment-watermark";watermark.textContent="RSEEN CONFIDENTIAL ASSESSMENT · "+(userData?.student_code||"AUTHORISED STUDENT");form.append(watermark);
+          const blockAction=e=>{e.preventDefault();e.stopPropagation();};
+          ["copy","cut","paste","contextmenu","selectstart","dragstart"].forEach(type=>form.addEventListener(type,blockAction,true));
+          form.addEventListener("keydown",e=>{
+            const key=String(e.key||"").toLowerCase();
+            if((e.ctrlKey||e.metaKey)&&["c","x","v","a","s","p","u"].includes(key)){e.preventDefault();e.stopPropagation();}
+            if(e.key==="PrintScreen"){e.preventDefault();status.textContent="Screen capture is restricted during this assessment where your device/browser supports the restriction.";}
+          },true);
+        }
         const answerFields=[];
+        let questionCards=[];
+        let questionNavigator=null;
+        let currentQuestionIndex=0;
         if(questions.length){
           questions.forEach((q,index)=>{
-            const group=document.createElement("fieldset");group.className="question-answer-card";
+            const group=document.createElement("fieldset");group.className="question-answer-card rseen-question-step";
             const legend=document.createElement("legend");legend.textContent=(index+1)+". "+q.question_text+" ("+q.marks+" mark"+(Number(q.marks)===1?"":"s")+")";group.append(legend);
             if(q.question_type==="multiple_choice"&&Array.isArray(q.options)&&q.options.length){
               q.options.forEach((option,optionIndex)=>{
@@ -1873,12 +1894,31 @@ function addPanelGuidance(panel) {
               const answer=document.createElement("textarea");answer.required=true;answer.rows=q.question_type==="essay"?5:2;answer.maxLength=12000;answer.placeholder="Write your answer here…";group.append(answer);
               answerFields.push({id:q.id,read:()=>answer.value.trim(),write:value=>{answer.value=value||"";}});
             }
-            form.append(group);
+            group.hidden=true;form.append(group);questionCards.push(group);
           });
+          const navigator=document.createElement("section");navigator.className="rseen-question-navigation";
+          const progress=document.createElement("p");progress.className="rseen-question-progress";
+          const controls=document.createElement("div");controls.className="rseen-question-controls";
+          const previous=document.createElement("button");previous.type="button";previous.className="btn btn-secondary";previous.textContent="Previous";
+          const next=document.createElement("button");next.type="button";next.className="btn btn-primary";next.textContent="Next";
+          const numberGrid=document.createElement("div");numberGrid.className="rseen-question-number-grid";
+          const numberButtons=questionCards.map((_,index)=>{const b=document.createElement("button");b.type="button";b.className="rseen-question-number";b.textContent=String(index+1);b.setAttribute("aria-label","Go to question "+(index+1));b.addEventListener("click",()=>showQuestion(index));numberGrid.append(b);return b;});
+          function showQuestion(index){
+            currentQuestionIndex=Math.max(0,Math.min(questionCards.length-1,index));
+            questionCards.forEach((item,i)=>item.hidden=i!==currentQuestionIndex);
+            progress.textContent="Question "+(currentQuestionIndex+1)+" of "+questionCards.length+" · "+answerFields.filter(field=>field.read()).length+" answered";
+            previous.disabled=currentQuestionIndex===0;next.hidden=currentQuestionIndex===questionCards.length-1;
+            button.hidden=currentQuestionIndex!==questionCards.length-1;
+            numberButtons.forEach((b,i)=>{b.classList.toggle("is-current",i===currentQuestionIndex);b.classList.toggle("is-answered",!!answerFields[i]?.read());});
+          }
+          previous.addEventListener("click",()=>showQuestion(currentQuestionIndex-1));
+          next.addEventListener("click",()=>showQuestion(currentQuestionIndex+1));
+          controls.append(previous,next);navigator.append(progress,numberGrid,controls);questionNavigator=navigator;form.append(navigator);
+          form.addEventListener("input",()=>{if(questionNavigator)showQuestion(currentQuestionIndex);});
         }else{
           const answer=document.createElement("textarea");answer.required=true;answer.rows=5;answer.maxLength=20000;answer.placeholder="Type your completed course work here…";form.append(answer);answerFields.push({id:"course",read:()=>answer.value.trim(),write:value=>{answer.value=value||"";}});
         }
-        const button=document.createElement("button");button.type="submit";button.className="btn btn-primary";button.textContent="Submit activity";
+        const button=document.createElement("button");button.type="submit";button.className="btn btn-primary";button.textContent="Submit activity";button.hidden=!!questions.length;
         const status=document.createElement("p");status.setAttribute("role","status");form.append(button,status);
         const buildResponse=()=>{
           const answers={};answerFields.forEach(field=>{answers[field.id]=field.read();});
