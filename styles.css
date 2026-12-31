@@ -4580,3 +4580,62 @@ html body form.rseen-secure-assessment .rseen-question-number.is-current:not(.is
 
 /* Answered question numbers stay white; green border/text show completion */
 #dashboard-shell .rseen-question-number.is-answered:not(.is-current){background:#fff;border-color:#8bc99f;color:#0b713b}
+
+
+/* RSEEN 2027 — full workspace visual system refresh */
+#dashboard-shell{--rseen-forest:#0b6138;--rseen-green:#13834b;--rseen-mint:#eaf7ef;--rseen-ink:#172c21;--rseen-muted:#64776b;--rseen-line:#dce9e0}
+#dashboard-shell .main-content{background:#f5f8f6}
+#dashboard-shell .content-header{align-items:center;padding:2px 2px 16px;border-bottom:1px solid #e2ebe5}
+#dashboard-shell .content-breadcrumb{display:flex;gap:8px;align-items:center;color:#819087;font-size:11px;font-weight:700;letter-spacing:.025em}
+#dashboard-shell .panel-title{color:#173b28;font-size:clamp(21px,2.3vw,29px);font-weight:850;letter-spacing:-.035em}
+#dashboard-shell .panel-content{max-width:1440px;margin:0 auto;padding:4px 0 32px}
+#dashboard-shell .panel-content[data-panel-id]>*{box-sizing:border-box}
+#dashboard-shell .panel-content .panel-guidance,#dashboard-shell .panel-content .admin-panel-banner{position:relative;display:flex;align-items:center;justify-content:space-between;gap:22px;padding:22px 24px;margin:12px 0 20px;border:1px solid #d5e8dc;border-radius:18px;background:linear-gradient(118deg,#eaf7ef 0%,#fff 72%);box-shadow:0 8px 24px rgba(13,86,48,.055);overflow:hidden}
+#dashboard-shell .panel-content .panel-guidance:after,#dashboard-shell .panel-content .admin-panel-banner:after{content:"";position:absolute;right:-42px;top:-66px;width:180px;height:180px;border:26px solid rgba(19,131,75,.055);border-radius:50%;pointer-events:none}
+#dashboard-shell .panel-guidance-kicker,#dashboard-shell .admin-panel-eyebrow{display:block;color:#13834b;font-size:10px;font-weight:900;letter-spacing:.15em;margin-bottom:7px}
+#dashboard-shell .panel-guidance h3,#dashboard-shell .admin-panel-banner h3{font-size:clamp(18px,2vw,24px);line-height:1.2;color:#12462b;margin:0 0 7px;font-weight:850;letter-spacing:-.025em}
+#dashboard-shell .panel-guidance p,#dashboard-shell .admin-panel-banner p{max-width:760px;color:#526b5c;font-size:13px;line-height:1.65;margin:0}
+#dashboard-shell .panel-guidance-tip{display:flex;flex-direction:column;gap:5px;min-width:190px;max-width:245px;padding:12px 14px;border:1px solid #d7e8dc;border-radius:12px;background:rgba(255,255,255,.82);color:#41614d;font-size:11px;line-height:1.45}
+#dashboard-shell .panel-guidance-tip strong{font-size:9px;letter-spacing:.09em;color:#13834b}
+#dashboard-shell .admin-panel-banner-copy{min-width:0;flex:1}
+#dashboard-shell .admin-panel-banner-actions{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:8px}
+#dashboard-shell .panel-content .admin-record-card,#dashboard-shell .panel-content .leadership-admin-card,#dashboard-shell .panel-content .student-result-card,#dashboard-shell .panel-content .question-answer-card,#dashboard-shell .panel-content .student-profile-card,#dashboard-shell .panel-content .student-progress-panel,#dashboard-shell .panel-content .rseen-faq-manager{border:1px solid #dce8e0;border-radius:16px;background:#fff;box-shadow:0 5px 18px rgba(19,65,39,.045);padding:20px;margin:14px 0}
+#dashboard-shell .panel-content .admin-record-card h3,#dashboard-shell .panel-content .admin-record-card h4,#dashboard-shell .panel-content .student-result-card h3{color:#174b30;font-size:16px;font-weight:850;letter-spacing:-.015em;margin:0 0 9px}
+#dashboard-shell .panel-content .admin-record-card p,#dashboard-shell .panel-content .student-result-card p{color:#617469;line-height:1.65}
+#dashboard-shell .panel-content .auth-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 16px;align-items:end}
+#dashboard-shell .panel-content .auth-form>h3,#dashboard-shell .panel-content .auth-form>p,#dashboard-shell .panel-content .auth-form>.form-section-title,#dashboard-shell .panel-content .auth-form>[role=status],#dashboard-shell .panel-content .auth-form>.form-actions,#dashboard-shell .panel-content .auth-form>button[type=submit],#dashboard-shell .panel-content .auth-form>.btn{grid-column:1/-1}
+#dashboard-shell .panel-content .form-field{margin:0;min-width:0;gap:7px;font-size:11px;color:#3b5847}
+#dashboard-shell .panel-content .form-field input,#dashboard-shell .panel-content .form-field select,#dashboard-shell .panel-content .form-field textarea{width:100%;min-width:0;min-height:44px;border:1px solid #d8e5dc;border-radius:10px;background:#fbfdfb;padding:11px 12px;color:#1b3325;font-size:13px}
+#dashboard-shell .panel-content .form-field textarea{min-height:100px;resize:vertical}
+#dashboard-shell .panel-content .form-field input:focus,#dashboard-shell .panel-content .form-field select:focus,#dashboard-shell .panel-content .form-field textarea:focus{outline:3px solid rgba(19,131,75,.13);border-color:#16834b;background:#fff}
+#dashboard-shell .panel-content button{transition:transform .14s ease,box-shadow .14s ease,background .14s ease}
+#dashboard-shell .panel-content button:not(:disabled):active{transform:translateY(1px)}
+#dashboard-shell .panel-content .btn-primary,#dashboard-shell .panel-content button.btn-primary{min-height:42px;padding:0 16px;box-shadow:0 4px 10px rgba(13,117,64,.12)}
+#dashboard-shell .panel-content .btn-secondary,#dashboard-shell .panel-content button.btn-secondary{min-height:40px;padding:0 13px}
+#dashboard-shell .panel-content table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #e0e9e3;border-radius:13px;overflow:hidden;background:#fff;font-size:12px}
+#dashboard-shell .panel-content th{padding:12px 13px;text-align:left;background:#edf6f0;color:#315b42;font-size:10px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid #dce9e0}
+#dashboard-shell .panel-content td{padding:12px 13px;color:#3e5547;border-bottom:1px solid #edf2ee;vertical-align:middle}
+#dashboard-shell .panel-content tr:last-child td{border-bottom:0}
+#dashboard-shell .panel-content tbody tr:hover{background:#f8fcf9}
+#dashboard-shell .panel-content .admin-table-search,#dashboard-shell .panel-content .admin-table-tools input{min-height:42px;border:1px solid #d8e5dc;border-radius:10px;padding:10px 12px;background:#fff}
+#dashboard-shell .panel-content .admin-action-row,#dashboard-shell .panel-content .rseen-student-panel-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#dashboard-shell .panel-content .admin-student-list{display:grid;gap:12px;margin-top:16px}
+#dashboard-shell .panel-content .admin-student-list>*,#dashboard-shell .panel-content .admin-submission-row{border:1px solid #dfe9e2;border-radius:13px;background:#fff;padding:15px}
+#dashboard-shell .panel-content .status-pill{display:inline-flex;align-items:center;gap:5px}
+#dashboard-shell .panel-content .rseen-student-panel-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:24px 0 0;padding:13px 15px;border:1px solid #e0e9e3;border-radius:13px;background:#fff;color:#6a7c70;font-size:11px}
+#dashboard-shell .dashboard-footer{background:#fff;border-top:1px solid #e4ece6}
+#dashboard-shell .overview-hero{border-radius:22px;box-shadow:0 12px 30px rgba(12,73,42,.10)}
+#dashboard-shell .overview-stat-card{border:1px solid #e0eae3;border-radius:16px;box-shadow:0 5px 16px rgba(17,72,43,.045);background:#fff}
+#dashboard-shell .overview-stat-icon{background:#eaf7ef;color:#0d7540;border-radius:11px}
+#dashboard-shell .overview-feature-card,#dashboard-shell .overview-side-card,#dashboard-shell .student-command-panel{border:1px solid #dfe9e2;border-radius:18px;box-shadow:0 6px 22px rgba(17,72,43,.045)}
+#dashboard-shell .overview-action-button{border-radius:10px;background:#fff;border:1px solid #cfe1d5;color:#12633a;font-weight:800}
+#dashboard-shell .overview-action-button:hover{background:#eaf7ef;border-color:#8ccaa0}
+@media(max-width:760px){
+ #dashboard-shell .panel-content .panel-guidance,#dashboard-shell .panel-content .admin-panel-banner{display:block;padding:18px;margin:10px 0 16px}
+ #dashboard-shell .panel-guidance-tip{margin-top:13px;max-width:none}
+ #dashboard-shell .admin-panel-banner-actions{margin-top:14px}
+ #dashboard-shell .panel-content .auth-form{grid-template-columns:1fr}
+ #dashboard-shell .panel-content .auth-form>*{grid-column:1/-1}
+ #dashboard-shell .panel-content .admin-record-card,#dashboard-shell .panel-content .leadership-admin-card,#dashboard-shell .panel-content .student-result-card,#dashboard-shell .panel-content .question-answer-card{padding:15px}
+ #dashboard-shell .panel-content table{display:block;overflow-x:auto;white-space:nowrap}
+}
