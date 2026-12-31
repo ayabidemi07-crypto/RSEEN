@@ -690,7 +690,7 @@
       if (selectionLocked) {
         const shortcuts=document.createElement("section");shortcuts.className="admin-record-card";
         const shortcutsTitle=document.createElement("h3");shortcutsTitle.textContent="Your monthly activities";
-        const shortcutsText=document.createElement("p");shortcutsText.textContent="Your eight subjects are already saved. Open your 8 assignments, 8 tests, 8 examinations and 8 course activities below.";
+        const shortcutsText=document.createElement("p");shortcutsText.textContent="Your eight subjects are already saved. Open your 5 random-subject assignments, 8 tests, 8 examinations and 8 course activities below.";
         shortcuts.append(shortcutsTitle,shortcutsText);
         [["Assignments","assignments"],["Tests","tests"],["Examinations","examinations"]].forEach(([label,panelId])=>{const action=document.createElement("button");action.type="button";action.textContent="Open "+label;action.addEventListener("click",()=>panelId==="learning-centre"?renderStudentLearningCentrePanel():renderStudentAiContentPanel(panelId));shortcuts.append(action);});
         panelContent.append(shortcuts);
@@ -716,7 +716,7 @@
           panelContent.innerHTML = "";
           const successCard = document.createElement("section"); successCard.className = "admin-record-card";
           const successTitle = document.createElement("h3"); successTitle.textContent = "Your 8 subjects are saved successfully";
-          const successText = document.createElement("p"); successText.textContent = "Your eight subjects are saved. RSEEN has linked your monthly assignments, tests and examinations to them and prepared one course activity for each subject — 32 activities in total.";
+          const successText = document.createElement("p"); successText.textContent = "Your eight subjects are saved. RSEEN has selected five random subjects for assignments, while preparing tests, examinations and one course activity for each of your eight subjects.";
           successCard.append(successTitle,successText);
           const activityActions = document.createElement("div"); activityActions.className = "overview-plan-actions";
           [["Assignments","assignments"],["Tests","tests"],["Examinations","examinations"],["Courses & Lessons","learning-centre"]].forEach(([label,panelId])=>{
@@ -724,7 +724,7 @@
             action.addEventListener("click",()=>panelId==="learning-centre"?renderStudentLearningCentrePanel():renderStudentAiContentPanel(panelId));
             activityActions.append(action);
           });
-          const note=document.createElement("p");note.textContent="You can now begin your monthly work. Assignments, tests and examinations require the approved question sets; your eight course activities are prepared automatically.";
+          const note=document.createElement("p");note.textContent="You can now begin your monthly work. Assignments cover five randomly selected subjects and are graded by the RSEEN marking team. Tests and examinations cover all eight selected subjects; your eight course activities are prepared automatically.";
           successCard.append(activityActions,note);panelContent.append(successCard);
         } catch (err) { status.textContent = err.message || "Unable to save subjects."; button.disabled = false; }
       };
@@ -1598,7 +1598,7 @@ examinations:["Your formal monthly assessment","Read the instructions and time l
 "monthly-progress":["Your monthly activity tracker","Track your 8 assignments, 8 tests, 8 examinations and 8 course activities before the 20th."],
 achievements:["Your academic milestones","Review achievements earned through finalized results and awards published by RSEEN."],
 results:["Understand your academic performance","View your official category marks, weighted overall percentage and achievement level. Results are read-only; use Result Appeals & Academic Review if you believe a correction is needed."],
-"monthly-marking":["Understand the monthly marking system","Eight selected subjects produce 32 monthly activities: 8 assignments, 8 tests, 8 examinations and 8 course activities. Each test has 12 minutes and each examination has 30 minutes. Complete all activities between the 1st and 20th; your final score uses the approved 15/20/60/5 weights."],
+"monthly-marking":["Understand the monthly marking system","Eight selected subjects produce 29 monthly activities: 5 assignments from five randomly selected subjects, 8 tests, 8 examinations and 8 course activities. Each test has 12 minutes and each examination has 30 minutes. Complete all activities between the 1st and 20th; your final score uses the approved 15/20/60/5 weights."],
 rewards:["Celebrate your academic progress","Check your award status and eligibility. Share bank details only through the secure platform when requested."],
 scholarships:["Explore scholarship opportunities","Read eligibility rules and deadlines before applying. Submit accurate information and keep your application reference."],
 certificates:["Your verified achievements","Check your name, class and session. Use the certificate verification details when sharing an issued certificate."],
@@ -3265,7 +3265,7 @@ function addPanelGuidance(panel) {
     intro.textContent="Every student selects exactly 8 approved subjects. The final monthly grade is calculated from examinations, tests and assignments. Courses contribute to the final score alongside assignments, tests and examinations.";
     const weights=document.createElement("div");weights.className="monthly-marking-grid";
     [
-      ["Assignments","8 assignments · 2 theory questions each","15%"],
+      ["Assignments","5 assignments from 5 random subjects · 2 theory questions each","15%"],
       ["Tests","8 tests · 20 questions each · 12 minutes each","20%"],
       ["Examinations","8 examinations · 40 questions each · 30 minutes each","60%"],
       ["Courses","8 learning activities","5%"]
