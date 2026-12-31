@@ -3518,3 +3518,169 @@ a { color: var(--rseen-forest); }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+
+/* Advanced workspace structure — keeps every existing page and panel intact */
+.dashboard-content {
+  display: flex;
+  align-items: stretch;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+#dashboard-shell {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.dashboard-header {
+  flex: 0 0 auto;
+  position: sticky;
+  top: 0;
+  z-index: 120;
+}
+.sidebar {
+  position: sticky;
+  top: 0;
+  align-self: stretch;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.sidebar-nav {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #c8d9cd transparent;
+}
+.nav-group-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 34px;
+  margin: 14px 0 4px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #7a8b80;
+  font-size: .65rem;
+  font-weight: 900;
+  letter-spacing: .105em;
+  text-align: left;
+  cursor: pointer;
+}
+.nav-group-heading:hover,
+.nav-group-heading:focus-visible {
+  background: #f0f6f1;
+  color: #075b39;
+}
+.nav-group-chevron {
+  display: inline-block;
+  color: #819187;
+  font-size: 1rem;
+  transition: transform .18s ease;
+}
+.nav-group-heading[aria-expanded="false"] .nav-group-chevron {
+  transform: rotate(-90deg);
+}
+.nav-item[hidden], .nav-group-heading[hidden] { display: none !important; }
+.main-content {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.content-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-left: clamp(16px, 3vw, 38px);
+  padding-right: clamp(16px, 3vw, 38px);
+}
+.content-heading-copy { min-width: 0; }
+.content-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  color: #849188;
+  font-size: .68rem;
+  font-weight: 750;
+  letter-spacing: .035em;
+}
+.content-breadcrumb span:first-child { color: #087447; }
+.content-breadcrumb span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.content-header-mark {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border: 1px solid #dcebe0;
+  border-radius: 999px;
+  background: #fff;
+  color: #087447;
+  font-size: .64rem;
+  font-weight: 900;
+  letter-spacing: .12em;
+}
+.panel-content > h3:first-child {
+  margin-bottom: 12px;
+  color: #075b39;
+  font-size: clamp(1.15rem, 2vw, 1.45rem);
+  font-weight: 850;
+}
+.panel-content > p:first-of-type {
+  max-width: 900px;
+  margin-bottom: 18px;
+  color: #65776b;
+  line-height: 1.7;
+}
+.panel-content :is(button, input, select, textarea, a) { scroll-margin-top: 90px; }
+.panel-content :is(input, select, textarea):focus-visible {
+  outline: 3px solid rgba(8,122,69,.2);
+  outline-offset: 1px;
+}
+.panel-content table { display: block; max-width: 100%; overflow-x: auto; }
+.panel-content .admin-record-card,
+.panel-content > section,
+.panel-content .profile-summary,
+.panel-content .student-progress-panel {
+  box-shadow: 0 8px 26px rgba(20,50,34,.045);
+}
+.dashboard-footer {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+@media (min-width: 761px) {
+  .dashboard-content { height: calc(100dvh - 72px - 48px); }
+  .sidebar { position: relative; height: auto; }
+  .main-content { height: 100%; }
+}
+@media (max-width: 760px) {
+  #dashboard-shell { overflow: visible; min-height: 100dvh; height: auto; }
+  .dashboard-content { display: block; min-height: calc(100dvh - 110px); }
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+  .main-content { min-height: calc(100dvh - 110px); overflow: visible; }
+  .content-header-mark { display: none; }
+  .content-breadcrumb { font-size: .62rem; }
+  .dashboard-footer { justify-content: center; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-group-chevron { transition: none; }
+}
