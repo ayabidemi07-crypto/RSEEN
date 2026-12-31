@@ -4243,19 +4243,35 @@ async function renderStudentNotificationsPanel() {
     let adminAccessVerified = false;
     if (portalKey === "student" && session?.user && !["profile","logout"].includes(panel.id)) {
       const uid=session.user.id;
-      const [p,sp,b]=await Promise.all([
-        supabaseClient.from("profiles").select("full_name,phone,avatar_url").eq("id",uid).maybeSingle(),
-        supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name").eq("user_id",uid).maybeSingle(),
-        supabaseClient.from("student_bank_details").select("bank_name,account_name,account_number").eq("student_id",uid).maybeSingle()
-      ]);
-      if(p.error||sp.error||b.error){renderMessage("RSEEN could not verify your profile details right now. Please refresh and try again.");return;}
-      const pr=p.data||{},st=sp.data||{},bk=b.data||{},missing=[];
-      if(!pr.full_name)missing.push("full name");if(!pr.phone)missing.push("phone number");if(!pr.avatar_url)missing.push("profile picture");
-      if(!st.student_code)missing.push("student code");if(!st.class_level)missing.push("class level");if(!st.school_name)missing.push("school name");
-      if(st.class_level?.startsWith("SSS")&&!st.department)missing.push("SSS department");
-      if(!bk.bank_name)missing.push("bank name");if(!bk.account_name)missing.push("account name");if(!bk.account_number)missing.push("10-digit bank account number");
-      if(missing.length){panelContent.innerHTML="";const card=document.createElement("section");card.className="admin-record-card";const h=document.createElement("h3");h.textContent="Complete your student profile first";const note=document.createElement("p");note.textContent="To identify you correctly and pay approved rewards, complete these details before using the student dashboard: "+missing.join(", ")+".";
-        const go=document.createElement("button");go.type="button";go.className="btn btn-primary";go.textContent="Complete My Profile";go.onclick=()=>selectPanel(PORTALS.student.panels.find(x=>x.id==="profile"));card.append(h,note,go);panelContent.append(card);return;}
+      const staffCheck=await supabaseClient.from("rseen_chat_staff").select("staff_role").eq("user_id",uid).maybeSingle();
+      if(staffCheck.error){renderMessage("RSEEN could not verify your account access. Please refresh and try again.");return;}
+      const isVerifiedStaff=!!staffCheck.data;
+      if(isVerifiedStaff && panel.id!=="learning-community"){
+        renderMessage("This verified staff account is authorised for the RSEEN Learning Community. Student dashboard features require a registered student account.");
+        return;
+      }
+      if(!isVerifiedStaff){
+        const [p,sp]=await Promise.all([
+          supabaseClient.from("profiles").select("full_name,phone").eq("id",uid).maybeSingle(),
+          supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name").eq("user_id",uid).maybeSingle()
+        ]);
+        if(p.error||sp.error){renderMessage("RSEEN could not verify your student profile right now. Please refresh and try again.");return;}
+        const pr=p.data||{},st=sp.data||{},missing=[];
+        if(!pr.full_name)missing.push("full name");
+        if(!pr.phone)missing.push("phone number");
+        if(!st.student_code)missing.push("student code");
+        if(!st.class_level)missing.push("class level");
+        if(!st.school_name)missing.push("school name");
+        if(st.class_level?.startsWith("SSS")&&!st.department)missing.push("SSS department");
+        if(missing.length){
+          panelContent.innerHTML="";
+          const card=document.createElement("section");card.className="admin-record-card";
+          const h=document.createElement("h3");h.textContent="Complete your student profile";
+          const note=document.createElement("p");note.textContent="Please add the following details to your student profile: "+missing.join(", ")+". Bank payout details and a profile picture are optional and can be added later.";
+          const go=document.createElement("button");go.type="button";go.className="btn btn-primary";go.textContent="Complete My Profile";go.onclick=()=>selectPanel(PORTALS.student.panels.find(x=>x.id==="profile"));
+          card.append(h,note,go);panelContent.append(card);return;
+        }
+      }
     }
     if (portalKey === "admin" && session?.user) {
       panelContent.textContent = "Checking administrator access…";
