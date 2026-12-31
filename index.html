@@ -23,9 +23,9 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" href="/assets/file_000000009e009210a5c4a2741a91a7b1.png?v=rseen-official-crest-20261231-v2">
 <link rel="apple-touch-icon" href="/assets/file_000000009e009210a5c4a2741a91a7b1.png?v=rseen-official-crest-20261231-v2">
-<link rel="stylesheet" href="styles.css?v=rseen-dashboard-half-menu-welcome-v62">
+<link rel="stylesheet" href="styles.css?v=rseen-install-community-design-v63">
 <link rel="stylesheet" href="no-zoom.css?v=rseen-no-zoom-v57">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <div id="app">
@@ -136,7 +136,7 @@
   <div><span class="welcome-eyebrow">STUDENT VOICE • SERVICE • RESPONSIBILITY</span><h2>Leadership starts with you.</h2><p>Explore the RSEEN Student Leadership and Elections programme, learn about leadership positions and discover how students can participate.</p></div>
   <button type="button" id="welcome-leadership-cta">Explore Leadership Council →</button>
 </section>
-<section class="welcome-install-section" aria-labelledby="welcome-install-title">
+<section class="welcome-install-section" aria-labelledby="welcome-install-title" hidden>
   <div class="install-icon">📱</div><div><span class="welcome-eyebrow">LEARN ON THE GO</span><h2 id="welcome-install-title">Take RSEEN with you.</h2><p>Install the RSEEN web app on a supported phone or computer for convenient access from your home screen.</p><p id="install-help" class="install-help" hidden>On Android, open this website in Chrome, tap the browser menu (⋮), then choose “Install app” or “Add to Home screen”. On iPhone, open in Safari, tap Share, then “Add to Home Screen”.</p></div>
   <button id="install-app-btn" type="button">Install RSEEN</button>
 </section>
@@ -148,6 +148,7 @@
   <span>🎓 Quality Education</span><i></i><span>▥ Better Performance</span><i></i><span>★ Greater Opportunities</span><i></i><span>🤝 A Successful Future</span>
   <strong>RSEEN… Building a Smarter, Brighter and Greater Generation!</strong>
 </section>
+<section class="welcome-community-cta" aria-labelledby="welcome-community-title"><div class="community-cta-mark" aria-hidden="true">✦</div><div><span class="welcome-eyebrow">STAY CONNECTED</span><h2 id="welcome-community-title">Join the RSEEN Community</h2><p>Connect with fellow students and stay updated.</p></div><a class="community-cta-button" href="https://chat.whatsapp.com/EWbAbzPNX9eKRUwsYlf4OW?s=cl&p=a&iam=2" target="_blank" rel="noopener noreferrer">Visit the RSEEN Community Group <span aria-hidden="true">↗</span></a></section>
 <footer class="welcome-bottom" id="welcome-footer">
   <div><strong>RSEEN</strong><span>Rulconder Student Educational Examination Nation</span><p>Learn • Prepare • Excel</p></div>
   <div><strong>Explore</strong><a href="#welcome-journey">About RSEEN</a><a href="#exam-pathways">Examination preparation</a><a href="#leadership-council">Leadership Council</a></div>
@@ -155,6 +156,7 @@
   <div><strong>Student access</strong><button type="button" id="welcome-footer-login">Student Login</button><button type="button" id="welcome-footer-register">Create Account</button></div>
   <p class="welcome-copyright">© <span id="welcome-year"></span> RSEEN — Rulconder Student Educational Examination Nation. All rights reserved.</p>
 </footer>
+<div id="install-notice" class="install-notice" role="status" aria-live="polite" hidden><div class="install-notice-icon" aria-hidden="true">📲</div><div class="install-notice-copy"><strong>Install RSEEN</strong><span>Get quick access from your home screen.</span></div><button id="install-notice-btn" type="button">Install</button><button id="install-notice-close" class="install-notice-close" type="button" aria-label="Dismiss install notice">×</button></div>
 <p class="home-notice"><strong>Secure access:</strong> Students register and sign in with their Gmail address and personal login code. Administrators use the approved administrator account. Only approved administrator accounts can access administrator tools.</p>
 </div>
 <section id="leadership-dashboard" class="leadership-dashboard-screen" hidden aria-labelledby="leadership-dashboard-title">
@@ -205,6 +207,6 @@
 </footer>
 </section>
 </div>
-<script src="app.js?v=rseen-dashboard-half-menu-welcome-v62"></script>
+<script defer src="app.js?v=rseen-install-community-design-v63"></script>
 </body>
 </html>
