@@ -2526,7 +2526,7 @@ function addPanelGuidance(panel) {
           };
           form.addEventListener("input",()=>{if(questionNavigator)renderQuestionStep(currentQuestionIndex);});
         }else{
-          const answer=document.createElement("textarea");answer.required=true;answer.rows=5;answer.maxLength=20000;answer.placeholder="Type your completed course work here…";form.append(answer);answerFields.push({id:"course",read:()=>answer.value.trim(),write:value=>{answer.value=value||"";}});
+          const answer=document.createElement("textarea");answer.required=kind!=="assignment";answer.rows=5;answer.maxLength=20000;answer.placeholder=kind==="assignment"?"Type your assignment answer here (or submit blank if you cannot answer).":"Type your completed course work here…";form.append(answer);answerFields.push({id:"course",read:()=>answer.value.trim(),write:value=>{answer.value=value||"";}});
         }
         if(!questions.length){button.textContent="Submit activity";form.append(button);}
         const status=document.createElement("p");status.setAttribute("role","status");form.append(status);
@@ -2634,7 +2634,7 @@ function addPanelGuidance(panel) {
             if(reason!=="manual"&&networkFailure)setTimeout(()=>submitAssessment(reason,true),3000);
           }
         };
-        form.onsubmit=async event=>{event.preventDefault();if(questionCards.length){showAttemptReview();}else{await submitAssessment("manual",true);}};
+        form.onsubmit=async event=>{event.preventDefault();if(questionCards.length){showAttemptReview();}else{await submitAssessment("manual",kind==="assignment");}};
         if(timed){
           const startButton=document.createElement("button");startButton.type="button";startButton.className="btn btn-primary";
           startButton.textContent=kind==="examination"?"Start 30-minute examination":"Start 12-minute test";
