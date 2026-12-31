@@ -267,13 +267,13 @@
     const visibilityToggle = document.createElement("button");
     visibilityToggle.type = "button";
     visibilityToggle.className = "btn btn-secondary";
-    visibilityToggle.textContent = "Show login code";
+    visibilityToggle.textContent = isAdmin ? "Show password" : "Show login code";
     visibilityToggle.setAttribute("aria-controls", "rseen-password");
     visibilityToggle.setAttribute("aria-pressed", "false");
     visibilityToggle.addEventListener("click", () => {
       const reveal = password.type === "password";
       password.type = reveal ? "text" : "password";
-      visibilityToggle.textContent = reveal ? "Hide login code" : "Show login code";
+      visibilityToggle.textContent = reveal ? (isAdmin ? "Hide password" : "Hide login code") : (isAdmin ? "Show password" : "Show login code");
       visibilityToggle.setAttribute("aria-pressed", String(reveal));
     });
     password.insertAdjacentElement("afterend", visibilityToggle);
