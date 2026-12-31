@@ -39,7 +39,7 @@
         { id: "results", label: "Monthly Results & Scorecards", title: "Monthly Results & Scorecards", content: "Your individual monthly performance, score calculations and downloadable records." },
         { id: "monthly-progress", label: "Monthly Progress Tracker", title: "Monthly Progress Tracker", content: "Track your monthly activities and deadline." },
         { id: "leaderboard", label: "Results & Rankings / Leaderboard", title: "Results & Rankings / Leaderboard", content: "See published rankings for your class level." },
-        { id: "elections", label: "RSEEN Elections", title: "Annual RSEEN Elections", content: "Review candidates and cast one secret vote for each leadership position." },
+        { id: "student-leadership", label: "Student Leadership & Elections", title: "Student Leadership & Elections", content: "Apply to serve, explore campaigns, vote, view the election calendar and Student Council, and share leadership feedback." },
         { id: "rewards", label: "Rewards & Prizes", title: "Rewards & Prizes", content: "Your approved awards, prizes and payout details." },
         { id: "certificates", label: "My Certificates", title: "My Certificates", content: "Your published and verifiable certificates." },
         { id: "achievements", label: "My Achievements", title: "My Achievements", content: "Your academic milestones and badges." },
@@ -2405,11 +2405,96 @@ function addPanelGuidance(panel) {
   function safeText(value) { return value == null ? "" : String(value); }
 
 
-  async function renderStudentElectionsPanel(){
+
+  async function renderStudentLeadershipPanel(){
     panelContent.innerHTML="";
-    const intro=document.createElement("p");intro.textContent="RSEEN holds leadership elections once every year. Review each candidate's profile and manifesto, then cast one secret, final vote for each position. You cannot change a vote after confirmation.";panelContent.append(intro);
-    const status=document.createElement("p");status.setAttribute("role","status");panelContent.append(status);
-    const list=document.createElement("div");panelContent.append(list);list.textContent="Loading elections…";
+    const intro=document.createElement("p");
+    intro.textContent="Explore student leadership opportunities, apply to serve, meet candidates, vote, follow election dates and share feedback — all in one place.";
+    panelContent.append(intro);
+    const tabs=document.createElement("div");tabs.className="leadership-tabs";tabs.style.display="flex";tabs.style.flexWrap="wrap";tabs.style.gap="8px";tabs.style.margin="12px 0";
+    const body=document.createElement("div");panelContent.append(tabs,body);
+    const sections=[
+      ["apply","Apply to Serve"],["campaigns","Campaign Centre"],["vote","Election Centre"],["calendar","Election Calendar"],["council","Student Council"],["feedback","Feedback & Certificates"]
+    ];
+    const show=async key=>{
+      body.innerHTML="";
+      tabs.querySelectorAll("button").forEach(b=>{b.classList.toggle("btn-primary",b.dataset.key===key);b.classList.toggle("btn-secondary",b.dataset.key!==key);});
+      if(key==="vote"){await renderStudentElectionsPanel(body);return;}
+      if(key==="apply"){
+        const h=document.createElement("h3");h.textContent="Apply to serve RSEEN";body.append(h);
+        const elections=await supabaseClient.from("rseen_elections").select("id,title,election_year,starts_at,ends_at,status").in("status",["scheduled","open"]).order("election_year",{ascending:false});
+        if(elections.error){body.textContent="Could not load nomination opportunities: "+elections.error.message;return;}
+        const now=new Date();const openElections=(elections.data||[]).filter(e=>new Date(e.starts_at)>now);
+        const session=await supabaseClient.auth.getUser();const uid=session.data?.user?.id;
+        const [profile,student]=await Promise.all([
+          supabaseClient.from("profiles").select("full_name").eq("id",uid).maybeSingle(),
+          supabaseClient.from("student_profiles").select("class_level,school_name").eq("user_id",uid).maybeSingle()
+        ]);
+        const mine=await supabaseClient.from("rseen_leadership_applications").select("id,election_id,position_id,status,admin_note,created_at").eq("student_id",uid).order("created_at",{ascending:false});
+        const mineByElection=new Map((mine.data||[]).map(a=>[a.election_id,a]));
+        if(!openElections.length){const p=document.createElement("p");p.textContent="There are no open nomination opportunities right now. The admin will publish the next election schedule here.";body.append(p);}
+        openElections.forEach(async election=>{
+          const card=document.createElement("section");card.className="leadership-admin-card";
+          const title=document.createElement("h4");title.textContent=election.title+" · "+election.election_year;card.append(title);
+          const existing=mineByElection.get(election.id);
+          if(existing){const p=document.createElement("p");p.textContent="Your application status: "+existing.status.toUpperCase()+(existing.admin_note?" · Admin note: "+existing.admin_note:"");card.append(p);body.append(card);return;}
+          const pos=await supabaseClient.from("rseen_election_positions").select("id,position_title").eq("election_id",election.id).order("display_order");
+          if(pos.error){const p=document.createElement("p");p.textContent="Positions could not be loaded.";card.append(p);body.append(card);return;}
+          const form=document.createElement("form");form.className="leadership-admin-form";
+          const make=(label,type,required=false)=>{const wrap=document.createElement("label");wrap.className="leadership-form-field";wrap.textContent=label;const input=document.createElement("input");input.type=type;input.required=required;wrap.append(input);form.append(wrap);return input;};
+          const area=(label,required=false)=>{const wrap=document.createElement("label");wrap.className="leadership-form-field";wrap.textContent=label;const input=document.createElement("textarea");input.rows=3;input.required=required;wrap.append(input);form.append(wrap);return input;};
+          const positionWrap=document.createElement("label");positionWrap.className="leadership-form-field";positionWrap.textContent="Choose one position";const select=document.createElement("select");select.required=true;select.innerHTML='<option value="">Select a position</option>';(pos.data||[]).forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.position_title;select.append(o);});positionWrap.append(select);form.append(positionWrap);
+          const name=make("Full name","text",true);name.value=profile.data?.full_name||"";
+          const level=make("Class / level","text",true);level.value=student.data?.class_level||"";
+          const school=make("School (optional)","text");school.value=student.data?.school_name||"";
+          const quals=make("Qualifications or experience","text");
+          const slogan=make("Campaign slogan","text");
+          const photo=make("Portrait photo URL (optional)","url");
+          const bio=area("Short biography",true);const manifesto=area("Manifesto — what you plan to do for students",true);
+          const note=document.createElement("small");note.textContent="One application per student for each election. Your application must be approved by the RSEEN administrator before you become an official candidate.";form.append(note);
+          const submit=document.createElement("button");submit.type="submit";submit.className="btn btn-primary";submit.textContent="Submit application";form.append(submit);
+          form.onsubmit=async ev=>{ev.preventDefault();if(!select.value)return;submit.disabled=true;const result=await supabaseClient.from("rseen_leadership_applications").insert({election_id:election.id,student_id:uid,position_id:select.value,full_name:name.value.trim(),class_level:level.value.trim(),school_name:school.value.trim()||null,qualifications:quals.value.trim()||null,campaign_slogan:slogan.value.trim()||null,photo_url:photo.value.trim()||null,biography:bio.value.trim(),manifesto:manifesto.value.trim()});if(result.error){const msg=document.createElement("p");msg.textContent="Application not submitted: "+result.error.message;form.append(msg);submit.disabled=false;}else{const msg=document.createElement("p");msg.textContent="Application submitted. You can track its status here.";form.replaceWith(msg);}};
+          card.append(form);body.append(card);
+        });
+        if(mine.error){const p=document.createElement("p");p.textContent="Your application history could not be loaded: "+mine.error.message;body.append(p);}
+        return;
+      }
+      if(key==="campaigns"){
+        const h=document.createElement("h3");h.textContent="Campaign Centre";body.append(h);
+        const es=await supabaseClient.from("rseen_elections").select("id,title,election_year,status").neq("status","draft").order("election_year",{ascending:false});
+        for(const e of es.data||[]){const p=await supabaseClient.from("rseen_election_positions").select("id,position_title").eq("election_id",e.id).order("display_order");for(const position of p.data||[]){const cs=await supabaseClient.from("rseen_election_candidates").select("full_name,class_level,qualifications,biography,manifesto,photo_url,campaign_poster_url,campaign_video_url,campaign_slogan").eq("position_id",position.id).order("full_name");(cs.data||[]).forEach(c=>{const card=document.createElement("section");card.className="leadership-admin-card";const head=document.createElement("h4");head.textContent=e.title+" · "+position.position_title;const name=document.createElement("h3");name.textContent=c.full_name;card.append(head);if(c.photo_url){const img=document.createElement("img");img.src=c.photo_url;img.alt=c.full_name;img.style.width="100px";img.style.borderRadius="14px";card.append(img);}card.append(name);const meta=document.createElement("p");meta.textContent=[c.class_level,c.qualifications].filter(Boolean).join(" · ");const slogan=document.createElement("strong");slogan.textContent=c.campaign_slogan||"";const bio=document.createElement("p");bio.textContent=c.biography||"";const man=document.createElement("p");man.textContent="Manifesto: "+(c.manifesto||"Not supplied");card.append(meta,slogan,bio,man);if(c.campaign_poster_url){const img=document.createElement("img");img.src=c.campaign_poster_url;img.alt="Campaign poster";img.style.maxWidth="100%";card.append(img);}if(c.campaign_video_url){const v=document.createElement("video");v.src=c.campaign_video_url;v.controls=true;v.style.maxWidth="100%";card.append(v);}body.append(card);});}}
+        if(!body.querySelector(".leadership-admin-card")){const p=document.createElement("p");p.textContent="Approved candidate campaign profiles will appear here.";body.append(p);}return;
+      }
+      if(key==="calendar"){
+        const h=document.createElement("h3");h.textContent="Election Calendar";body.append(h);
+        const es=await supabaseClient.from("rseen_elections").select("title,election_year,starts_at,ends_at,status,description").neq("status","draft").order("election_year",{ascending:false});
+        (es.data||[]).forEach(e=>{const card=document.createElement("section");card.className="leadership-admin-card";const t=document.createElement("h4");t.textContent=e.title+" · "+e.election_year;const d=document.createElement("p");d.textContent="Voting: "+new Date(e.starts_at).toLocaleString()+" to "+new Date(e.ends_at).toLocaleString();const st=document.createElement("p");st.textContent="Status: "+e.status.toUpperCase();card.append(t,d,st);if(e.description){const x=document.createElement("p");x.textContent=e.description;card.append(x);}body.append(card);});
+        if(!es.data?.length)body.textContent="No election dates have been published yet.";return;
+      }
+      if(key==="council"){
+        const h=document.createElement("h3");h.textContent="RSEEN Student Council";body.append(h);
+        const es=await supabaseClient.from("rseen_elections").select("id,title,election_year,status").eq("status","closed").order("election_year",{ascending:false});
+        for(const e of es.data||[]){const results=await supabaseClient.rpc("get_rseen_election_results",{p_election_id:e.id});(results.data||[]).forEach(pos=>{const winner=(pos.candidates||[]).find(c=>Number(c.votes)>0);const card=document.createElement("section");card.className="leadership-admin-card";const t=document.createElement("h4");t.textContent=pos.position_title;const p=document.createElement("p");p.textContent=winner?winner.full_name+" · "+e.election_year:"No elected officer recorded";card.append(t,p);body.append(card);});}
+        if(!es.data?.length)body.textContent="The elected Student Council will appear here after an election is closed and results are published.";
+        const cert=document.createElement("p");cert.textContent="Leadership service certificates: eligible elected officers can request or receive a certificate after their term is verified and completed by the administrator.";body.append(cert);return;
+      }
+      if(key==="feedback"){
+        const h=document.createElement("h3");h.textContent="Leadership Feedback";body.append(h);
+        const form=document.createElement("form");form.className="leadership-admin-form";const label=document.createElement("label");label.className="leadership-form-field";label.textContent="Your feedback or concern";const area=document.createElement("textarea");area.rows=4;area.required=true;area.minLength=10;area.maxLength=2000;label.append(area);form.append(label);
+        const anonWrap=document.createElement("label");const anon=document.createElement("input");anon.type="checkbox";anonWrap.append(anon,document.createTextNode(" Submit anonymously to other students"));form.append(anonWrap);
+        const submit=document.createElement("button");submit.type="submit";submit.className="btn btn-primary";submit.textContent="Send feedback";form.append(submit);form.onsubmit=async ev=>{ev.preventDefault();const user=await supabaseClient.auth.getUser();submit.disabled=true;const saved=await supabaseClient.from("rseen_leadership_feedback").insert({student_id:user.data.user.id,feedback:area.value.trim(),is_anonymous:anon.checked});const msg=document.createElement("p");msg.textContent=saved.error?"Feedback could not be sent: "+saved.error.message:"Thank you. Your feedback has been sent to the RSEEN admin team.";form.append(msg);submit.disabled=false;if(!saved.error)area.value="";};body.append(form);
+        const user=await supabaseClient.auth.getUser();const mine=await supabaseClient.from("rseen_leadership_feedback").select("feedback,status,created_at").eq("student_id",user.data.user.id).order("created_at",{ascending:false}).limit(10);(mine.data||[]).forEach(f=>{const p=document.createElement("p");p.textContent=new Date(f.created_at).toLocaleDateString()+" · "+f.status.toUpperCase()+" · "+f.feedback;body.append(p);});return;
+      }
+    };
+    sections.forEach(([key,label],index)=>{const b=document.createElement("button");b.type="button";b.className="btn "+(index===0?"btn-primary":"btn-secondary");b.dataset.key=key;b.textContent=label;b.onclick=()=>show(key);tabs.append(b);});
+    await show("apply");
+  }
+
+  async function renderStudentElectionsPanel(target=panelContent){
+    target.innerHTML="";
+    const intro=document.createElement("p");intro.textContent="RSEEN holds leadership elections once every year. Review each candidate's profile and manifesto, then cast one secret, final vote for each position. You cannot change a vote after confirmation.";target.append(intro);
+    const status=document.createElement("p");status.setAttribute("role","status");target.append(status);
+    const list=document.createElement("div");target.append(list);list.textContent="Loading elections…";
     const response=await supabaseClient.from("rseen_elections").select("id,title,description,election_year,starts_at,ends_at,status").neq("status","draft").order("election_year",{ascending:false});
     if(response.error){list.textContent="Elections could not be loaded: "+response.error.message;return;}
     list.innerHTML="";
@@ -2450,7 +2535,7 @@ function addPanelGuidance(panel) {
               if(candidate.campaign_video_url){const video=document.createElement("video");video.src=candidate.campaign_video_url;video.controls=true;video.preload="metadata";video.playsInline=true;video.style.width="100%";video.style.maxWidth="520px";video.style.borderRadius="14px";candidateCard.append(video);}
               if(election.status==="open"&&new Date(election.starts_at)<=new Date()&&new Date(election.ends_at)>new Date()){
                 const vote=document.createElement("button");vote.type="button";vote.className="btn btn-primary";vote.textContent=hasVoted?"Vote already submitted":"Vote for "+candidate.full_name;vote.disabled=hasVoted;
-                vote.onclick=async()=>{if(!window.confirm("Confirm your secret vote for "+candidate.full_name+" for "+position.position_title+"? You cannot change it later."))return;vote.disabled=true;const cast=await supabaseClient.rpc("cast_rseen_election_vote",{p_election_id:election.id,p_position_id:position.id,p_candidate_id:candidate.id});if(cast.error){status.textContent=cast.error.message;vote.disabled=false;}else{status.textContent="Your vote has been recorded.";await renderStudentElectionsPanel();}};
+                vote.onclick=async()=>{if(!window.confirm("Confirm your secret vote for "+candidate.full_name+" for "+position.position_title+"? You cannot change it later."))return;vote.disabled=true;const cast=await supabaseClient.rpc("cast_rseen_election_vote",{p_election_id:election.id,p_position_id:position.id,p_candidate_id:candidate.id});if(cast.error){status.textContent=cast.error.message;vote.disabled=false;}else{status.textContent="Your vote has been recorded.";await renderStudentElectionsPanel(target);}};
                 candidateCard.append(vote);
               } else if(hasVoted){const p=document.createElement("p");p.textContent="You have voted for this position.";candidateCard.append(p);}
               section.append(candidateCard);
@@ -4067,7 +4152,7 @@ async function renderStudentNotificationsPanel() {
       else if (panel.id === "achievements") await renderStudentAchievementsPanel();
       else if (panel.id === "monthly-progress") await renderStudentMonthlyProgressPanel();
       else if (panel.id === "leaderboard") await renderStudentLeaderboardPanel();
-      else if (panel.id === "elections") await renderStudentElectionsPanel();
+      else if (panel.id === "student-leadership") await renderStudentLeadershipPanel();
       else if (panel.id === "learning-resources") await renderStudentLearningResourcesPanel();
       else if (panel.id === "external-exam-preparation") await renderStudentExternalExamPanel();
       else if (panel.id === "learning-centre") await renderStudentLearningCentrePanel();
