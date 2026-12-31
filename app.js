@@ -3308,7 +3308,7 @@ function addPanelGuidance(panel) {
     const title=document.createElement("h3");title.textContent="Assessment Session Control";
     const help=document.createElement("p");help.textContent="Use this single control to end all published tests and examinations that have not already ended. Students currently taking an assessment will be prompted to submit their saved answers, and new attempts will be blocked.";
     const status=document.createElement("p");status.setAttribute("role","status");status.textContent="Checking active assessments…";
-    const endAll=document.createElement("button");endAll.type="button";endAll.className="btn btn-secondary";endAll.textContent="End All Active Assessments";endAll.disabled=true;
+    const endAll=document.createElement("button");endAll.type="button";endAll.className="btn btn-primary";endAll.textContent="End All Tests & Examinations";endAll.disabled=true;
     control.append(title,help,endAll,status);panelContent.append(control);
     const live=await supabaseClient.from("academic_activities").select("id,title,activity_type,admin_ended_at").eq("is_published",true).in("activity_type",["test","examination"]).is("admin_ended_at",null).limit(500);
     if(live.error){status.textContent="Could not check assessments: "+live.error.message;return;}
@@ -3316,7 +3316,7 @@ function addPanelGuidance(panel) {
     const tests=active.filter(a=>a.activity_type==="test").length;
     const exams=active.filter(a=>a.activity_type==="examination").length;
     status.textContent=active.length+" active published assessment(s): "+tests+" test(s), "+exams+" examination(s).";
-    if(!active.length){endAll.textContent="No Active Assessments";return;}
+    if(!active.length){status.textContent="There are currently no published tests or examinations available to end. The end-all button will become active when assessments are published.";return;}
     endAll.disabled=false;
     endAll.onclick=async()=>{
       if(!window.confirm("End ALL "+active.length+" active published assessments now? This includes "+tests+" test(s) and "+exams+" examination(s), for every student. Students currently taking them will be prompted to submit their saved answers. This cannot be undone."))return;
@@ -3325,7 +3325,7 @@ function addPanelGuidance(panel) {
       const failed=results.filter(result=>result.error);
       const ended=results.length-failed.length;
       status.textContent=ended+" of "+results.length+" assessment(s) ended."+(failed.length?" "+failed.length+" could not be ended: "+failed.map(x=>x.error.message).join("; "):" All active tests and examinations have been ended.");
-      endAll.textContent=failed.length?"Some assessments need retry":"All Assessments Ended";
+      endAll.textContent=failed.length?"End Remaining Assessments":"All Assessments Ended";
       if(failed.length){endAll.disabled=false;endAll.onclick=()=>renderAssessmentControlCentre();}
     };
   }
