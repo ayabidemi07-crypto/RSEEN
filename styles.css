@@ -3125,3 +3125,22 @@ html,body{min-height:100%;background:#f3f8f5}
 .rseen-student-panel-actions button{min-height:38px;padding:8px 13px;font-size:.75rem}
 @media(max-width:600px){.rseen-student-panel-tools{align-items:flex-start;flex-direction:column}.rseen-student-panel-actions{width:100%}.rseen-student-panel-actions button{flex:1}}
 @media print{body *{visibility:hidden!important}#panel-content,#panel-content *{visibility:visible!important}#panel-content{position:absolute;inset:0;width:100%;padding:0!important}.rseen-student-panel-tools{display:none!important}}
+
+
+/* RSEEN Lite: reduce visual payload and motion on entry-level phones and slow networks. */
+.rseen-lite-toggle{min-height:38px;padding:8px 11px;border:1px solid #b9d8c4;border-radius:9px;background:#f2faf5;color:#075b39;font:700 .78rem/1.2 inherit;cursor:pointer;white-space:nowrap}
+.rseen-lite-toggle[aria-pressed="true"]{background:#075b39;color:#fff;border-color:#075b39}
+body.rseen-lite-mode{scroll-behavior:auto}
+body.rseen-lite-mode *,body.rseen-lite-mode *::before,body.rseen-lite-mode *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+body.rseen-lite-mode .graduation-hero-image,
+body.rseen-lite-mode .leadership-public-section::before{display:none!important}
+body.rseen-lite-mode .graduation-hero,
+body.rseen-lite-mode .leadership-public-section,
+body.rseen-lite-mode .student-command-panel,
+body.rseen-lite-mode .student-identity-centre,
+body.rseen-lite-mode .admin-record-card{background-image:none!important;box-shadow:none!important}
+body.rseen-lite-mode .student-command-metric,
+body.rseen-lite-mode .rseen-library-item,
+body.rseen-lite-mode .admin-record-card{box-shadow:none!important}
+body.rseen-lite-mode img:not(.dashboard-brand img):not(.brand-lockup img):not(.rseen-id-photo img){content-visibility:auto}
+@media(max-width:650px){.rseen-lite-toggle{font-size:.7rem;padding:7px 8px}.header-actions{gap:6px}}
