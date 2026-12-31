@@ -3975,7 +3975,7 @@ async function renderStudentNotificationsPanel() {
       } else if (panel.id === "complaints") {
         await renderAdminComplaintsPanel();
       } else if (panel.id === "faq") {
-        await renderRseenFaqPanel(true);
+        await renderRseenFAQPanel();
       } else if (["assignments","tests","examinations","learning-centre"].includes(panel.id)) {
         const typeByPanel={assignments:"assignment",tests:"test",examinations:"examination","learning-centre":"course"};
         await renderAdminActivitiesPanel(panel.id==="assignments"?"all":typeByPanel[panel.id]);
@@ -4024,7 +4024,7 @@ async function renderStudentNotificationsPanel() {
       else if (panel.id === "subscription") await renderStudentPaymentPanel();
       else if (panel.id === "certificates") {if(await getPlatformSetting("certificates_enabled",true)===false)renderMessage("The certificate service is temporarily paused.");else await renderStudentCertificatesPanel();}
       else if (panel.id === "help") await renderStudentSupportPanel();
-      else if (panel.id === "faq") await renderRseenFaqPanel(false);
+      else if (panel.id === "faq") await renderRseenFAQPanel();
       else if (panel.id === "announcements") await renderCommunityPublisher("student", "announcement");
       else if (panel.id === "celebrations-promotions") await renderCommunityPublisher("student", null);
       else if (panel.id === "rewards") await renderStudentRewardsPanel();
