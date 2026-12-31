@@ -1974,7 +1974,7 @@ function addPanelGuidance(panel) {
       "",
       "QUALITY RULES: Create original questions specifically for the exact class, level, department, and subject. Match the Nigerian curriculum and age/academic level, with sensible preparation for BECE, WAEC, NECO and JAMB where appropriate. Use moderate, fair difficulty unless the administrator requests otherwise. Avoid copying questions from another class or merely changing the class label. Avoid repeating the same question, concept, stem, or answer pattern within a subject. Ensure one unambiguously correct answer, plausible distractors, accurate keys, and explanations that teach the concept. Check spelling, calculations, dates, facts, and syllabus suitability. For calculations, show a reliable explanation. Do not invent official endorsement.",
       "",
-      "RSEEN MONTHLY RULES: Monthly session runs from the 1st through the 20th. Monthly subscription is ₦500. Result weighting: Assignments 10%, Tests 30%, Examinations 60%. Courses are excluded from the final grade. Student assessment selection is exactly 8 subjects. Student-facing rules currently specify 5 monthly assignments across selected subjects, 8 tests, 8 examinations, and 8 courses; respect the actual configured RSEEN activity/subject offerings and do not create conflicting activity counts. Tests are 20 questions in 9 minutes; examinations are 40 questions in 27 minutes. Do not change these timings.",
+      "RSEEN MONTHLY RULES: Monthly session runs from the 1st through the 20th. Monthly subscription is ₦500. Result weighting: Assignments 15%, Tests 20%, Examinations 60%, Courses 5%. Student assessment selection is exactly 8 subjects. Student-facing rules currently specify 5 monthly assignments across selected subjects, 8 tests, 8 examinations, and 8 courses; respect the actual configured RSEEN activity/subject offerings and do not create conflicting activity counts. Tests are 20 questions in 9 minutes; examinations are 40 questions in 27 minutes. Do not change these timings.",
       "",
       "OUTPUT / IMPORT READINESS: Organise output by class, then (for SSS) department, then subject, then activity type. For every record provide: class_level, department (blank for JSS), subject_name, activity_type, question_text, question_type, options (for objective questions as four labelled options A-D), answer_key, explanation, difficulty, and marks. For assignments also provide expected_answer_points and marking_rubric. Keep answer keys and marking guides in an administrator-only section; never expose them in the student-facing question text. Provide a machine-readable JSON batch or SQL/import script only after confirming the actual RSEEN schema and IDs. Never invent session IDs, subject_offering IDs, or claim direct database insertion without authorised connected access.",
       "",
@@ -1991,7 +1991,7 @@ function addPanelGuidance(panel) {
     const typeSelect=document.createElement("select");typeSelect.className="form-control";typeSelect.setAttribute("aria-label","Filter by assessment category");
     [["all","All categories"],["assignment","Assignment"],["test","Test"],["examination","Examination"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;typeSelect.append(o);});
     const offeringSelect=document.createElement("select");offeringSelect.className="form-control";offeringSelect.setAttribute("aria-label","Filter by class and subject");
-    const sessions=await supabaseClient.from("monthly_sessions").select("id,title").order("starts_on",{ascending:false}).limit(50);
+    const sessions=await supabaseClient.from("monthly_sessions").select("id,title,starts_on,ends_on,status").order("starts_on",{ascending:false}).limit(50);
     const offerings=await supabaseClient.from("subject_offerings").select("id,session_id,class_level,department,subjects(name)").eq("is_active",true).limit(1000);
     if(sessions.error||offerings.error){queue.textContent="Could not load question filters: "+(sessions.error?.message||offerings.error?.message);panelContent.append(queue);return;}
     (sessions.data||[]).forEach((row,i)=>{const o=document.createElement("option");o.value=row.id;o.textContent=row.title;sessionSelect.append(o);if(i===0)o.selected=true;});
@@ -2001,9 +2001,10 @@ function addPanelGuidance(panel) {
     filters.append(sessionSelect,typeSelect,offeringSelect);
     const summary=document.createElement("p");summary.setAttribute("role","status");
     const actions=document.createElement("div");actions.className="admin-action-row";
-    const publishAll=document.createElement("button");publishAll.type="button";publishAll.className="btn btn-primary";publishAll.textContent="Approve & Publish All Class & Subject Questions";
+    const publishSelected=document.createElement("button");publishSelected.type="button";publishSelected.className="btn btn-primary";publishSelected.textContent="Publish Selected Assessment Now";
+    const publishAll=document.createElement("button");publishAll.type="button";publishAll.className="btn btn-secondary";publishAll.textContent="Approve & Publish All Class & Subject Questions";
     const refresh=document.createElement("button");refresh.type="button";refresh.className="btn btn-secondary";refresh.textContent="Refresh question bank";
-    actions.append(publishAll,refresh);
+    actions.append(publishSelected,publishAll,refresh);
     const cards=document.createElement("div");cards.className="admin-results-queue";
     let pendingCountCache=0;
     let currentRows=[];
@@ -2048,6 +2049,69 @@ function addPanelGuidance(panel) {
         rowActions.append(approval,active);card.append(rowActions);cards.append(card);
       });
     }
+    async function publishSelectedAssessmentNow(){
+      const kind=typeSelect.value,offeringId=offeringSelect.value;
+      if(!sessionSelect.value||!["assignment","test","examination"].includes(kind)||offeringId==="all"){
+        summary.textContent="Choose one monthly session, one assessment category and one class/subject before publishing.";
+        return;
+      }
+      const session=(sessions.data||[]).find(x=>x.id===sessionSelect.value);
+      const offering=(offerings.data||[]).find(x=>x.id===offeringId);
+      if(!session||!offering||offering.session_id!==sessionSelect.value){
+        summary.textContent="The selected session or subject is no longer available. Refresh and try again.";
+        return;
+      }
+      const expected={assignment:2,test:20,examination:40};
+      const minutes={assignment:null,test:9,examination:27};
+      const label=kind.charAt(0).toUpperCase()+kind.slice(1);
+      publishSelected.disabled=true;summary.textContent="Checking the selected "+label.toLowerCase()+" questions…";
+      try{
+        const [questions,auth]=await Promise.all([
+          supabaseClient.from("question_bank_items").select("id,question_type,options,marks,question_text,answer_key").eq("session_id",sessionSelect.value).eq("subject_offering_id",offeringId).eq("activity_type",kind).eq("is_active",true).order("created_at",{ascending:true}).limit(100),
+          supabaseClient.auth.getSession()
+        ]);
+        if(questions.error)throw questions.error;
+        const rows=questions.data||[];
+        if(rows.length!==expected[kind]){
+          throw new Error("This "+label.toLowerCase()+" is not ready. "+expected[kind]+" active questions are required for this subject; "+rows.length+" found. Complete the question set before publishing.");
+        }
+        const missing=rows.find(q=>!String(q.question_text||"").trim()||q.answer_key==null);
+        if(missing)throw new Error("At least one question is missing its question text or answer/marking guide. Review the question bank first.");
+        if(kind!=="assignment"){
+          const invalid=rows.find(q=>{
+            if(q.question_type!=="multiple_choice")return true;
+            const opts=Array.isArray(q.options)?q.options:(q.options&&typeof q.options==="object"?Object.values(q.options):[]);
+            return opts.length!==4||opts.some(x=>!String(x&&typeof x==="object"?(x.text??x.value??""):x??"").trim());
+          });
+          if(invalid)throw new Error("Every "+label.toLowerCase()+" question must be multiple choice with four complete answer options. Fix the question bank before publishing.");
+        }
+        const userId=auth.data.session?.user?.id;
+        if(!userId)throw new Error("Your administrator session has expired. Sign in again.");
+        if(!window.confirm("Publish the "+label.toLowerCase()+" for "+offering.class_level+(offering.department?" "+offering.department:"")+" · "+(offering.subjects?.name||"Subject")+" now? It will become visible to students who selected this subject in the chosen monthly session."))return;
+        const approved=await supabaseClient.from("question_bank_items").update({is_approved:true,reviewed_by:userId,reviewed_at:new Date().toISOString()}).eq("session_id",sessionSelect.value).eq("subject_offering_id",offeringId).eq("activity_type",kind).eq("is_active",true).select("id");
+        if(approved.error)throw approved.error;
+        if((approved.data||[]).length!==expected[kind])throw new Error("The question set changed during publication. Refresh the centre and review the questions again.");
+        const existing=await supabaseClient.from("academic_activities").select("id").eq("session_id",sessionSelect.value).eq("subject_offering_id",offeringId).eq("activity_type",kind).order("created_at",{ascending:false}).limit(1).maybeSingle();
+        if(existing.error)throw existing.error;
+        const subjectLabel=offering.class_level+(offering.department?" "+offering.department:"")+" "+(offering.subjects?.name||"Subject");
+        const payload={
+          session_id:sessionSelect.value,subject_offering_id:offeringId,activity_type:kind,
+          title:"Monthly "+label+" — "+subjectLabel,
+          instructions:kind==="assignment"?"Answer both questions clearly and submit your work before the monthly deadline.":"Answer all questions within the allocated time. Your work will be saved and submitted according to RSEEN assessment rules.",
+          duration_minutes:minutes[kind],available_from:new Date().toISOString(),
+          due_at:session.ends_on?new Date(session.ends_on+"T23:59:59+01:00").toISOString():null,
+          max_score:rows.reduce((sum,q)=>sum+Number(q.marks||0),0),is_published:true,created_by:userId
+        };
+        const saved=existing.data
+          ?await supabaseClient.from("academic_activities").update(payload).eq("id",existing.data.id)
+          :await supabaseClient.from("academic_activities").insert(payload);
+        if(saved.error)throw saved.error;
+        summary.textContent=label+" published successfully. It is now available on the dashboards of students who selected "+(offering.subjects?.name||"this subject")+" for this session. Students' dashboards refresh automatically across devices.";
+        await loadRows();
+      }catch(error){
+        summary.textContent="Could not publish: "+(error.message||"Please refresh and try again.");
+      }finally{publishSelected.disabled=false;}
+    }
     async function publishQuestionGroups(){
       const kindNames={assignment:"Assignment",test:"Test",examination:"Examination"};
       const expectedCounts={assignment:2,test:20,examination:40};
@@ -2091,6 +2155,7 @@ function addPanelGuidance(panel) {
       if(!failed.length&&created+updated+skipped>0)summary.textContent+=" Matching students can now see their activities.";
       await loadRows();publishAll.disabled=false;
     }
+    publishSelected.onclick=async()=>{await publishSelectedAssessmentNow();};
     publishAll.onclick=async()=>{await publishQuestionGroups();};
     refresh.onclick=loadRows;await loadRows();
   }
