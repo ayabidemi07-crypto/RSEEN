@@ -1239,7 +1239,7 @@
     const canvas=document.createElement("canvas");
     const ctx=canvas.getContext("2d");
     const isId=type==="student_id";
-    canvas.width=isId?1200:1800;canvas.height=isId?760:1273;
+    canvas.width=isId?1600:1800;canvas.height=isId?1040:1273;
     const W=canvas.width,H=canvas.height;
     const rounded=(x,y,w,h,r,fill,stroke)=>{
       ctx.beginPath();
@@ -1258,7 +1258,12 @@
     const imageFromUrl=async(url)=>{if(!url)return null;try{const controller=new AbortController();const timer=window.setTimeout(()=>controller.abort(),4500);try{const response=await fetch(url,{mode:"cors",cache:"no-store",signal:controller.signal});if(!response.ok)return null;const blob=await response.blob();if(typeof createImageBitmap==="function")return await createImageBitmap(blob);return await new Promise(resolve=>{const image=new Image();const objectUrl=URL.createObjectURL(blob);image.onload=()=>{URL.revokeObjectURL(objectUrl);resolve(image);};image.onerror=()=>{URL.revokeObjectURL(objectUrl);resolve(null);};image.src=objectUrl;});}finally{window.clearTimeout(timer);}}catch(_){return null;}};
     const qrTarget=isId?(location.origin+"/?rseen_student="+encodeURIComponent(data.student_code||"")):(location.origin+"/verify.html?type=certificate&code="+encodeURIComponent(data.verification_code||""));
     const qrUrl="https://api.qrserver.com/v1/create-qr-code/?size="+(isId?"260x260":"180x180")+"&margin=4&data="+encodeURIComponent(qrTarget);
-    const qr=await imageFromUrl(qrUrl);
+    let qr=await imageFromUrl(qrUrl);
+    // Use a second QR provider if the primary image service is temporarily unavailable.
+    if(isId&&!qr){
+      const fallbackQr="https://quickchart.io/qr?size=260&margin=1&text="+encodeURIComponent(qrTarget);
+      qr=await imageFromUrl(fallbackQr);
+    }
     const avatar=await imageFromUrl(data.avatar_url);
     if(isId){
       const band=String(data.rating_band||"").toLowerCase();
