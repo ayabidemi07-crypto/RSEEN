@@ -4870,3 +4870,23 @@ html,body{overflow-x:clip;overflow-y:auto!important;overscroll-behavior-y:auto!i
 }
 @media(max-width:390px){#dashboard-shell .sidebar{width:52vw!important;min-width:52vw!important;max-width:52vw!important;}#dashboard-shell .sidebar-nav .nav-item{font-size:.73rem!important;padding:9px 6px!important;}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}}
+
+
+/* RSEEN v63 — eligible-only installation notice and community call-to-action. */
+.welcome-community-cta{margin:42px auto 0;max-width:1240px;padding:clamp(22px,4vw,42px);display:flex;align-items:center;gap:22px;border:1px solid #cfe6d8;border-radius:22px;background:linear-gradient(115deg,#effaf2 0%,#fff 68%);box-shadow:0 14px 36px rgba(7,91,57,.08);}
+.community-cta-mark{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;border-radius:18px;background:#075b39;color:#fff;font-size:27px;}
+.welcome-community-cta h2{margin:5px 0 6px;color:#075b39;font-size:clamp(1.15rem,2.2vw,1.65rem);}
+.welcome-community-cta p{margin:0;color:#52645a;}
+.community-cta-button{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:50px;padding:12px 20px;border-radius:13px;background:#087a49;color:#fff!important;text-decoration:none!important;font-weight:800;box-shadow:0 7px 18px rgba(7,91,57,.18);transition:background .18s ease,box-shadow .18s ease;}
+.community-cta-button:hover{background:#075b39;box-shadow:0 10px 22px rgba(7,91,57,.23);}
+.welcome-install-section[hidden],.install-notice[hidden]{display:none!important;}
+.install-notice{position:fixed;z-index:900;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:min(420px,calc(100vw - 28px));display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #cde5d5;border-radius:17px;background:#fff;color:#153c2a;box-shadow:0 16px 48px rgba(10,42,27,.2);}
+.install-notice-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#e8f5ec;font-size:22px;flex:0 0 42px;}
+.install-notice-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px;}
+.install-notice-copy strong{font-size:.94rem;color:#075b39;}
+.install-notice-copy span{font-size:.78rem;color:#607267;line-height:1.35;}
+#install-notice-btn{border:0;border-radius:10px;padding:10px 15px;background:#087a49;color:#fff;font-weight:800;}
+.install-notice-close{border:0;background:transparent;color:#64756b;font-size:23px;line-height:1;padding:4px;}
+@media(max-width:700px){.welcome-community-cta{margin:28px 12px 0;align-items:flex-start;flex-wrap:wrap;gap:14px;border-radius:17px;padding:20px;}.community-cta-mark{width:46px;height:46px;flex-basis:46px;border-radius:14px;font-size:22px;}.welcome-community-cta>div:nth-child(2){flex:1;min-width:0;}.community-cta-button{width:100%;margin:4px 0 0;min-height:48px;font-size:.86rem;}.install-notice{right:12px;bottom:max(12px,env(safe-area-inset-bottom));}}
+/* Render long landing-page sections only as they approach the viewport. */
+@media(min-width:761px){.welcome-about,.welcome-experience,.welcome-rewards-section,.welcome-stories,.welcome-leadership-promo,.welcome-faq-preview{content-visibility:auto;contain-intrinsic-size:auto 420px;}}
