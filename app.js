@@ -3760,12 +3760,28 @@ async function renderStudentNotificationsPanel() {
     const names=new Map(students.data.map(x=>[x.user_id,x]));
     async function draw(){
       list.innerHTML="";
-      const r=await supabaseClient.from("student_results").select("student_id,session_id,assignment_percent,test_percent,examination_percent,course_percent,overall_percent,position,rating_band,monthly_sessions(title)").eq("session_id",month.value).eq("finalized",true).order("position").limit(1000);
+      const r=await supabaseClient.from("student_results").select("student_id,session_id,assignment_percent,test_percent,examination_percent,course_percent,overall_percent,position,level_position,rating_band,monthly_sessions(title)").eq("session_id",month.value).eq("finalized",true).order("position").limit(1000);
       if(r.error){status.textContent=r.error.message;return;}
       const q=search.value.toLowerCase();
       const rows=r.data.filter(x=>{const n=names.get(x.student_id)||{};return(!level.value||n.class_level===level.value)&&(!q||[n.full_name,n.student_code].join(" ").toLowerCase().includes(q));});
       status.textContent=rows.length+" finalised results.";
-      rows.forEach(row=>{const n=names.get(row.student_id)||{};const card=document.createElement("section");card.className="student-result-card";const h=document.createElement("h3");h.textContent=(n.full_name||"Student")+" "+(n.student_code||"");const p=document.createElement("p");p.textContent=(n.class_level||"")+" "+(row.monthly_sessions?.title||"");const score=document.createElement("strong");score.textContent=Number(row.overall_percent).toFixed(2)+"% "+(row.rating_band||"");const weights=document.createElement("p");weights.textContent="Assignments 15% · Tests 20% · Examinations 60% · Courses 5%";card.append(h,p,score,weights);list.append(card);});
+      rows.forEach(row=>{
+        const n=names.get(row.student_id)||{};const card=document.createElement("section");card.className="student-result-card";
+        const h=document.createElement("h3");h.textContent=(n.full_name||"Student")+" · "+(n.student_code||"");
+        const p=document.createElement("p");p.textContent=(n.class_level||"")+(n.department?" · "+n.department:"")+" · "+(row.monthly_sessions?.title||"");
+        const score=document.createElement("strong");score.textContent=Number(row.overall_percent).toFixed(2)+"% · "+(row.rating_band||"")+" · Overall #"+(row.position||"—");
+        const weights=document.createElement("p");weights.textContent="Assignments "+row.assignment_percent+"% × 15% = "+(Number(row.assignment_percent||0)*.15).toFixed(2)+" points | Tests "+row.test_percent+"% × 20% = "+(Number(row.test_percent||0)*.20).toFixed(2)+" points | Examinations "+row.examination_percent+"% × 60% = "+(Number(row.examination_percent||0)*.60).toFixed(2)+" points | Courses "+row.course_percent+"% × 5% = "+(Number(row.course_percent||0)*.05).toFixed(2)+" points";
+        const actions=document.createElement("div");actions.className="admin-action-row";
+        const detail=document.createElement("button");detail.type="button";detail.className="btn btn-secondary";detail.textContent="View marked activities";
+        const csv=document.createElement("button");csv.type="button";csv.className="btn btn-primary";csv.textContent="Download detailed score sheet";
+        const certificate=document.createElement("button");certificate.type="button";certificate.className="btn btn-secondary";certificate.textContent="Issue / Download Certificate";
+        const msg=document.createElement("p");msg.setAttribute("role","status");
+        const box=document.createElement("section");box.className="admin-record-card";box.hidden=true;
+        detail.onclick=async()=>{if(!box.hidden){box.hidden=true;return;}detail.disabled=true;box.hidden=false;box.textContent="Loading activity marks…";try{const rows=await getMonthlyActivityMarkRows(row.student_id,row.session_id);box.innerHTML="";rows.forEach(x=>{const line=document.createElement("p");line.textContent=x.activity.title+" · "+x.activity.activity_type+" · "+(x.submission?String(x.submission.score??"Not marked")+" / "+String(x.activity.max_score??"—")+" · "+x.submission.status:"Not submitted");box.append(line);if(x.submission?.examiner_feedback){const fb=document.createElement("small");fb.textContent="Feedback: "+x.submission.examiner_feedback;box.append(fb);}});}catch(e){box.textContent="Could not load marks: "+e.message;}finally{detail.disabled=false;}};
+        csv.onclick=async()=>{csv.disabled=true;try{const rows=await getMonthlyActivityMarkRows(row.student_id,row.session_id);exportMonthlyScoreCSV(row,n.full_name||n.student_code||"Student",rows);}catch(e){msg.textContent="Download failed: "+e.message;}finally{csv.disabled=false;}};
+        certificate.onclick=async()=>{certificate.disabled=true;msg.textContent="Issuing certificate from the approved result…";try{const issued=await supabaseClient.rpc("admin_generate_rseen_certificate",{p_student_id:row.student_id,p_session_id:row.session_id});if(issued.error)throw issued.error;const data={...issued.data,full_name:n.full_name||issued.data.full_name,student_code:n.student_code||issued.data.student_code,class_level:n.class_level||issued.data.class_level,department:n.department||issued.data.department,school_name:n.school_name||issued.data.school_name,session_title:row.monthly_sessions?.title||issued.data.session_title,score_percent:row.overall_percent,rating_band:row.rating_band,position:row.position};await downloadRseenDocument("certificate",data,certificate,msg);}catch(e){msg.textContent="Certificate could not be downloaded: "+e.message;certificate.disabled=false;}};
+        actions.append(detail,csv,certificate);card.append(h,p,score,weights,actions,msg,box);list.append(card);
+      });
     }
     month.onchange=draw;level.onchange=draw;search.oninput=draw;
     if(sessions.data.length){month.value=sessions.data[0].id;await draw();}else status.textContent="No monthly sessions.";
