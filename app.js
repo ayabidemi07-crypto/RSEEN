@@ -40,7 +40,7 @@
         { id: "overview", label: "Admin Overview", title: "Admin Overview", content: "Your main view of student activity, payments, sessions and platform status." },
         { id: "profile", label: "Admin Profile", title: "Admin Profile", content: "Manage your administrator details and profile picture." },
         { id: "students", label: "Student Management", title: "Student Management", content: "Manage student accounts, profiles, class placement and account status." },
-        { id: "question-bank", label: "Manual Question Bank", title: "Manual Question Bank", content: "Create, review, approve and manage administrator-written questions for student assessments." },
+        { id: "question-bank", label: "Assessment Management Centre", title: "Assessment Management Centre", content: "Create, review, approve and publish tests, assignments and examinations from the existing question bank." },
         { id: "add-leader", label: "Add Leader", title: "Add a RSEEN Leader", content: "Create and publish an official leadership profile." },
         { id: "edit-leader", label: "Edit Leader", title: "Edit RSEEN Leaders", content: "Update, publish, archive or remove leadership profiles and media." },
 
@@ -1571,10 +1571,12 @@ function addPanelGuidance(panel) {
     const summary=document.createElement("p");summary.setAttribute("role","status");
     const actions=document.createElement("div");actions.className="admin-action-row";
     const approveAll=document.createElement("button");approveAll.type="button";approveAll.className="btn btn-primary";approveAll.textContent="Approve all pending in this selection";approveAll.disabled=true;
+    const publishApproved=document.createElement("button");publishApproved.type="button";publishApproved.className="btn btn-primary";publishApproved.textContent="Publish approved assessment to students";publishApproved.disabled=true;
     const refresh=document.createElement("button");refresh.type="button";refresh.className="btn btn-secondary";refresh.textContent="Refresh questions";
-    actions.append(approveAll,refresh);
+    actions.append(approveAll,publishApproved,refresh);
     const cards=document.createElement("div");cards.className="admin-results-queue";
     let pendingCountCache=0;
+    let currentRows=[];
     queue.append(heading,guidance,filters,summary,actions,cards);panelContent.append(queue);
     const safeText=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     function applyFilters(query){
@@ -1591,7 +1593,8 @@ function addPanelGuidance(panel) {
         applyFilters(supabaseClient.from("question_bank_items").select("id",{count:"exact",head:true}).eq("is_active",true).eq("is_approved",false))
       ]);
       if(result.error||pendingCount.error){cards.textContent="Could not load questions: "+(result.error?.message||pendingCount.error?.message);summary.textContent="";return;}
-      const rows=result.data||[];const pending=pendingCount.count||0;pendingCountCache=pending;const approved=rows.filter(x=>x.is_active&&x.is_approved).length;const inactive=rows.filter(x=>!x.is_active).length;
+      const rows=result.data||[];currentRows=rows;const pending=pendingCount.count||0;pendingCountCache=pending;const approved=rows.filter(x=>x.is_active&&x.is_approved).length;const inactive=rows.filter(x=>!x.is_active).length;
+      publishApproved.disabled=typeSelect.value==="all"||!rows.some(x=>x.is_active&&x.is_approved);
       summary.textContent=rows.length+" question(s) shown · "+pending+" pending in the full selection · "+approved+" approved shown · "+inactive+" inactive shown"+(rows.length===1000?" · Showing the latest 1,000; narrow the filters for a complete review.":"");
       approveAll.disabled=pending===0||rows.length===1000;
       if(rows.length===1000)summary.textContent+=" Bulk approval is paused; narrow the filters until all matching questions are visible before approving.";
@@ -1628,6 +1631,43 @@ function addPanelGuidance(panel) {
       const update=await applyFilters(supabaseClient.from("question_bank_items").update({is_approved:true,reviewed_by:userId,reviewed_at:new Date().toISOString()}).eq("is_active",true).eq("is_approved",false)).select("id");
       if(update.error){summary.textContent="Bulk approval failed: "+update.error.message;approveAll.disabled=false;return;}
       summary.textContent=(update.data?.length||0)+" question(s) approved successfully.";
+      await loadRows();
+    };
+    publishApproved.onclick=async()=>{
+      const kind=typeSelect.value;
+      if(kind==="all"){summary.textContent="Choose Test, Assignment or Examination before publishing.";return;}
+      const expected={assignment:2,test:20,examination:40}[kind];
+      const approvedRows=currentRows.filter(x=>x.activity_type===kind&&x.is_active&&x.is_approved);
+      const grouped=new Map();
+      approvedRows.forEach(q=>{if(!grouped.has(q.subject_offering_id))grouped.set(q.subject_offering_id,[]);grouped.get(q.subject_offering_id).push(q);});
+      if(!grouped.size){summary.textContent="There are no approved active questions in this selection.";return;}
+      const incomplete=Array.from(grouped.entries()).filter(([,items])=>items.length!==expected);
+      if(incomplete.length){
+        summary.textContent="Publication paused: each subject needs exactly "+expected+" approved question(s). "+incomplete.map(([id,items])=>(offerings.data||[]).find(x=>x.id===id)?.class_level+" "+(offerings.data||[]).find(x=>x.id===id)?.subjects?.name+": "+items.length).join(" · ");
+        return;
+      }
+      const session=(sessions.data||[]).find(x=>x.id===sessionSelect.value);
+      if(!session){summary.textContent="Select a valid monthly session.";return;}
+      const names={assignment:"Assignment",test:"Test",examination:"Examination"};
+      const duration={assignment:null,test:9,examination:27}[kind];
+      const subjectLabel=id=>{const x=(offerings.data||[]).find(o=>o.id===id);return x?(x.class_level+(x.department?" "+x.department:"")+" "+(x.subjects?.name||"Subject")):"RSEEN subject";};
+      const totalQuestions=Array.from(grouped.values()).reduce((n,x)=>n+x.length,0);
+      if(!window.confirm("Publish "+grouped.size+" "+names[kind].toLowerCase()+" activity/activities containing "+totalQuestions+" approved questions to eligible students in "+session.title+"? Students will only see the activity matching their class and selected subjects."))return;
+      publishApproved.disabled=true;summary.textContent="Publishing assessments…";
+      const auth=await supabaseClient.auth.getSession();const userId=auth.data.session?.user?.id;
+      if(!userId){summary.textContent="Your administrator session expired. Sign in again.";publishApproved.disabled=false;return;}
+      const sessionEnd=session.ends_on?new Date(session.ends_on+"T23:59:59").toISOString():null;
+      let created=0,updated=0,skipped=0,failed=[];
+      for(const [offeringId,items] of grouped.entries()){
+        const existing=await supabaseClient.from("academic_activities").select("id,is_published").eq("session_id",sessionSelect.value).eq("subject_offering_id",offeringId).eq("activity_type",kind).order("created_at",{ascending:false}).limit(1).maybeSingle();
+        if(existing.error){failed.push(subjectLabel(offeringId)+": "+existing.error.message);continue;}
+        if(existing.data?.is_published){skipped++;continue;}
+        const payload={session_id:sessionSelect.value,subject_offering_id:offeringId,activity_type:kind,title:"Monthly "+names[kind]+" — "+subjectLabel(offeringId),instructions:kind==="assignment"?"Answer both questions clearly and submit your work before the monthly deadline.":"Answer all questions within the allocated time. Your work will be saved and submitted according to RSEEN assessment rules.",duration_minutes:duration,available_from:new Date().toISOString(),due_at:sessionEnd,max_score:items.reduce((sum,q)=>sum+Number(q.marks||0),0),is_published:true,created_by:userId};
+        const result=existing.data?await supabaseClient.from("academic_activities").update(payload).eq("id",existing.data.id):await supabaseClient.from("academic_activities").insert(payload);
+        if(result.error){failed.push(subjectLabel(offeringId)+": "+result.error.message);continue;}
+        if(existing.data)updated++;else created++;
+      }
+      summary.textContent="Publication complete: "+created+" created, "+updated+" drafts updated, "+skipped+" already published."+(failed.length?" Failed: "+failed.join(" | "):" Students can now see published activities in their dashboards.");
       await loadRows();
     };
     refresh.onclick=loadRows;await loadRows();
