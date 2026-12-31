@@ -3074,3 +3074,20 @@ html,body{min-height:100%;background:#f3f8f5}
 .rseen-library-item .rseen-resource-content{white-space:pre-wrap;line-height:1.7;padding:12px;background:#f6faf7;border-radius:10px}
 .rseen-library-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin:12px 0}
 .rseen-library-tools input,.rseen-library-tools select{width:100%;min-width:0}
+
+
+/* Student overview command-centre upgrade */
+.student-command-panel{padding:22px;border:1px solid #dce6f3;border-radius:18px;background:#fff;box-shadow:0 8px 24px rgba(9,31,74,.045)}
+.student-command-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px}
+.student-command-heading h3{margin:5px 0;color:var(--rseen-ink);font-size:1.25rem;font-weight:900;letter-spacing:-.03em}
+.student-command-heading p{margin:0;color:var(--rseen-muted);font-size:.82rem;line-height:1.55}
+.student-command-refresh{flex:0 0 auto;border:1px solid #d7e1ef;border-radius:10px;padding:9px 12px;background:#f7f9fc;color:#173d78;font-size:.76rem;font-weight:800;cursor:pointer}
+.student-command-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.student-command-metric{display:flex;min-width:0;flex-direction:column;gap:4px;padding:15px;border:1px solid #e6ecf4;border-radius:13px;background:#f9fbfe}
+.student-command-metric strong{color:#123a78;font-size:1.55rem;font-weight:950;line-height:1.1}
+.student-command-metric span{color:#243b5d;font-size:.8rem;font-weight:850}
+.student-command-metric small{color:#8491a5;font-size:.68rem;line-height:1.4}
+.student-command-result{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:14px;padding:17px;border:1px solid #f0dfb6;border-radius:14px;background:linear-gradient(120deg,#fffaf0,#fff)}
+.student-command-result h4{margin:5px 0;color:#173765;font-size:1.12rem;font-weight:950}
+.student-command-result p{margin:0;color:#758197;font-size:.77rem;line-height:1.5}
+@media(max-width:650px){.student-command-panel{padding:16px}.student-command-heading{flex-direction:column}.student-command-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.student-command-result{align-items:flex-start;flex-direction:column}}
