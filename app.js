@@ -2434,7 +2434,7 @@ function addPanelGuidance(panel) {
           if(candidates.error){const p=document.createElement("p");p.textContent="Candidates unavailable.";section.append(p);}
           else if(!candidates.data?.length){const p=document.createElement("p");p.textContent="Candidates will be announced by the election administrator.";section.append(p);}
           else {
-            const voted=await supabaseClient.from("rseen_election_votes").select("id").eq("election_id",election.id).eq("position_id",position.id).eq("student_id",(await supabaseClient.auth.getUser()).data.user?.id).maybeSingle();
+            const hasVoted=myVotedPositions.includes(position.id);
             (candidates.data||[]).forEach(candidate=>{
               const candidateCard=document.createElement("div");candidateCard.className="leadership-admin-card";
               if(candidate.photo_url){const img=document.createElement("img");img.src=candidate.photo_url;img.alt=candidate.full_name;img.loading="lazy";img.style.maxWidth="110px";img.style.borderRadius="12px";candidateCard.append(img);}
@@ -2443,7 +2443,7 @@ function addPanelGuidance(panel) {
               const manifesto=document.createElement("p");manifesto.textContent=candidate.manifesto||"";
               candidateCard.append(name,bio,manifesto);
               if(election.status==="open"&&new Date(election.starts_at)<=new Date()&&new Date(election.ends_at)>new Date()){
-                const vote=document.createElement("button");vote.type="button";vote.className="btn btn-primary";vote.textContent=voted.data?"Vote already submitted":"Vote for "+candidate.full_name;vote.disabled=!!voted.data;
+                const vote=document.createElement("button");vote.type="button";vote.className="btn btn-primary";vote.textContent=hasVoted?"Vote already submitted":"Vote for "+candidate.full_name;vote.disabled=hasVoted;
                 vote.onclick=async()=>{if(!window.confirm("Confirm your secret vote for "+candidate.full_name+" for "+position.position_title+"? You cannot change it later."))return;vote.disabled=true;const cast=await supabaseClient.rpc("cast_rseen_election_vote",{p_election_id:election.id,p_position_id:position.id,p_candidate_id:candidate.id});if(cast.error){status.textContent=cast.error.message;vote.disabled=false;}else{status.textContent="Your vote has been recorded.";await renderStudentElectionsPanel();}};
                 candidateCard.append(vote);
               } else if(voted.data){const p=document.createElement("p");p.textContent="You have voted for this position.";candidateCard.append(p);}
@@ -2557,6 +2557,24 @@ function addPanelGuidance(panel) {
       const bio=document.createElement("p");bio.className="leadership-card-bio";bio.textContent=leader.biography||"A dedicated member of the RSEEN leadership team.";
       const button=document.createElement("button");button.type="button";button.className="leadership-view-btn";button.textContent="View full profile →";
       button.onclick=()=>openLeadershipProfile(leader);
+      const reactionBar=document.createElement("div");reactionBar.className="leadership-reaction-bar";
+      const reactionCounts=document.createElement("span");reactionCounts.textContent="Loading student feedback…";
+      reactionBar.append(reactionCounts);
+      (async()=>{
+        const auth=await supabaseClient.auth.getUser();const user=auth.data?.user;
+        if(!user){reactionCounts.textContent="Sign in as a student to like or dislike this leader.";body.append(reactionBar);return;}
+        const student=await supabaseClient.from("student_profiles").select("user_id").eq("user_id",user.id).maybeSingle();
+        const summary=await supabaseClient.rpc("get_rseen_leadership_reaction_summary",{p_leader_id:leader.id});
+        const counts=summary.data||{};
+        reactionCounts.textContent="👍 "+Number(counts.likes||0)+" likes · 👎 "+Number(counts.dislikes||0)+" dislikes";
+        if(student.data){
+          const like=document.createElement("button");like.type="button";like.className="btn btn-secondary";like.textContent=(counts.my_reaction==="like"?"✓ Liked":"👍 Like");
+          const dislike=document.createElement("button");dislike.type="button";dislike.className="btn btn-secondary";dislike.textContent=(counts.my_reaction==="dislike"?"✓ Disliked":"👎 Dislike");
+          const send=async(choice)=>{like.disabled=true;dislike.disabled=true;const saved=await supabaseClient.rpc("set_rseen_leadership_reaction",{p_leader_id:leader.id,p_reaction:choice});if(saved.error){reactionCounts.textContent=saved.error.message;}else{const d=saved.data||{};reactionCounts.textContent="👍 "+Number(d.likes||0)+" likes · 👎 "+Number(d.dislikes||0)+" dislikes";like.textContent=d.my_reaction==="like"?"✓ Liked":"👍 Like";dislike.textContent=d.my_reaction==="dislike"?"✓ Disliked":"👎 Dislike";}like.disabled=false;dislike.disabled=false;};
+          like.onclick=()=>send("like");dislike.onclick=()=>send("dislike");reactionBar.append(like,dislike);
+        }
+        body.append(reactionBar);
+      })();
       body.append(name,role,bio,button);card.append(portrait,body);return card;
     };
     if(featured.length){
