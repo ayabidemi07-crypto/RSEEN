@@ -3144,3 +3144,16 @@ body.rseen-lite-mode .rseen-library-item,
 body.rseen-lite-mode .admin-record-card{box-shadow:none!important}
 body.rseen-lite-mode img:not(.dashboard-brand img):not(.brand-lockup img):not(.rseen-id-photo img){content-visibility:auto}
 @media(max-width:650px){.rseen-lite-toggle{font-size:.7rem;padding:7px 8px}.header-actions{gap:6px}}
+
+/* RSEEN 2027 welcome edition */
+.rseen-2027-updates{margin:22px -12px 0;padding:24px 22px;background:linear-gradient(135deg,#f0f7f3,#fff);border:1px solid #d8e8dd;border-radius:18px}
+.rseen-2027-heading{text-align:center;margin:0 auto 18px;max-width:760px}
+.rseen-2027-heading>span{font-size:.72rem;font-weight:900;letter-spacing:.14em;color:#0b7548}
+.rseen-2027-heading h2{margin:7px 0;color:#075b39;font-size:clamp(1.5rem,3vw,2.2rem)}
+.rseen-2027-heading p{color:#526b5b;margin:0}
+.rseen-2027-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.rseen-2027-grid article{background:#fff;border:1px solid #dce8df;border-radius:14px;padding:16px;box-shadow:0 4px 14px #1235220a}
+.rseen-2027-grid strong{display:block;color:#075b39;font-size:1rem}
+.rseen-2027-grid p{color:#43594b;font-size:.88rem;line-height:1.55}
+.rseen-2027-grid a{color:#087447;font-weight:800;text-decoration:none}
+@media(max-width:700px){.rseen-2027-grid{grid-template-columns:1fr}.rseen-2027-updates{padding:18px 14px}}
