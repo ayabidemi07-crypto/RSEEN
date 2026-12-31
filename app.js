@@ -1764,7 +1764,11 @@ function addPanelGuidance(panel) {
         }
         const button=document.createElement("button");button.type="submit";button.className="btn btn-primary";button.textContent="Submit activity";
         const status=document.createElement("p");status.setAttribute("role","status");form.append(button,status);
-        const buildResponse=()=>answerFields.map((field,index)=>({index,value:field.read()})).filter(item=>item.value).map(item=>"Q"+(item.index+1)+": "+item.value).join("\\n\\n");
+        const buildResponse=()=>{
+          const answers={};answerFields.forEach(field=>{answers[field.id]=field.read();});
+          const readable=answerFields.map((field,index)=>({index,value:field.read()})).filter(item=>item.value).map(item=>"Q"+(item.index+1)+": "+item.value).join("\\n\\n");
+          return "RSEEN-ANSWERS-V1:"+JSON.stringify({answers,text:readable});
+        };
         let autosaveHandle=null,saveInProgress=false,lastSaved="";
         const saveDraft=async()=>{
           if(saveInProgress)return;
@@ -1785,13 +1789,15 @@ function addPanelGuidance(panel) {
           if(begun.data?.status==="expired"||Date.now()>=expiresAt)return {expired:true};
           const draft=await supabaseClient.rpc("get_rseen_activity_draft",{p_activity_id:activity.id});
           if(!draft.error&&draft.data?.response_draft){
-            const lines=draft.data.response_draft.split(/\\n\\n/);
-            lines.forEach((line,index)=>{
-              const match=line.match(/^Q([0-9]+):\s*([\s\S]*)$/);
-              const fieldIndex=match?Number(match[1])-1:-1;
-              if(match&&answerFields[fieldIndex])answerFields[fieldIndex].write(match[2]);
-            });
-            lastSaved=draft.data.response_draft;
+            const stored=draft.data.response_draft;
+            if(stored.startsWith("RSEEN-ANSWERS-V1:")){
+              try{const payload=JSON.parse(stored.slice("RSEEN-ANSWERS-V1:".length));answerFields.forEach(field=>field.write(payload.answers?.[field.id]||""));}
+              catch(error){status.textContent="Saved answers could not be restored. Please contact support.";}
+            }else{
+              const lines=stored.split(/\\n\\n/);
+              lines.forEach((line,index)=>{const match=line.match(/^Q([0-9]+):\s*([\s\S]*)$/);const fieldIndex=match?Number(match[1])-1:-1;if(match&&answerFields[fieldIndex])answerFields[fieldIndex].write(match[2]);});
+            }
+            lastSaved=stored;
           }
           return {expiresAt};
         }
