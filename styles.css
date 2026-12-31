@@ -3116,3 +3116,12 @@ html,body{min-height:100%;background:#f3f8f5}
 .student-profile-progress span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#173d78,#d6a02b)}
 .student-profile-completeness p{margin:0;color:#77849a;font-size:.75rem;line-height:1.5}
 @media(max-width:600px){.student-identity-centre{padding:15px}.rseen-id-top{align-items:flex-start;flex-direction:column}.rseen-id-top span{text-align:left}.rseen-id-body{gap:10px;padding:12px}.rseen-id-photo{flex-basis:72px;width:72px;height:92px}.rseen-id-details p{font-size:.67rem}.student-id-actions>*{flex:1 1 100%}}
+
+
+/* Shared tools available throughout the student dashboard */
+.rseen-student-panel-tools{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:24px 0 8px;padding:13px 15px;border:1px solid #e1e8f1;border-radius:13px;background:#f8fafd}
+.rseen-student-panel-tools>span{color:#718097;font-size:.75rem;line-height:1.45}
+.rseen-student-panel-actions{display:flex;flex-wrap:wrap;gap:8px}
+.rseen-student-panel-actions button{min-height:38px;padding:8px 13px;font-size:.75rem}
+@media(max-width:600px){.rseen-student-panel-tools{align-items:flex-start;flex-direction:column}.rseen-student-panel-actions{width:100%}.rseen-student-panel-actions button{flex:1}}
+@media print{body *{visibility:hidden!important}#panel-content,#panel-content *{visibility:visible!important}#panel-content{position:absolute;inset:0;width:100%;padding:0!important}.rseen-student-panel-tools{display:none!important}}
