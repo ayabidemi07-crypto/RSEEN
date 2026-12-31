@@ -3563,18 +3563,7 @@ async function renderRseenFAQPanel(){
  if(result.error){renderMessage("Frequently Asked Questions could not be loaded: "+result.error.message);return;}
  const rows=result.data||[];panelContent.innerHTML="";
  const intro=document.createElement("p");intro.textContent=isAdmin?"Manage the official RSEEN help centre. Add, edit and publish answers for students or administrators. Unpublished FAQs remain hidden from students.":"Find quick answers about your RSEEN account, monthly learning, payments, assessments and support.";panelContent.append(intro);
- if(!isAdmin){
-  const contacts=document.createElement("div");contacts.className="rseen-contact-grid";
-  const emailCard=document.createElement("section");emailCard.className="admin-record-card rseen-contact-card";
-  const eh=document.createElement("h3");eh.textContent="Email RSEEN Administration";
-  const ep=document.createElement("p");ep.textContent="Send a message or formal enquiry by email.";
-  const ea=document.createElement("a");ea.href="mailto:Ayabidemi07@gmail.com";ea.textContent="Ayabidemi07@gmail.com";ea.className="rseen-contact-link";emailCard.append(eh,ep,ea);
-  const waCard=document.createElement("section");waCard.className="admin-record-card rseen-contact-card";
-  const wh=document.createElement("h3");wh.textContent="WhatsApp RSEEN Administration";
-  const wp=document.createElement("p");wp.textContent="Chat directly with the RSEEN support team.";
-  const wa=document.createElement("a");wa.href="https://wa.me/2349157204402";wa.target="_blank";wa.rel="noopener noreferrer";wa.textContent="Open WhatsApp Support";wa.className="rseen-contact-link";waCard.append(wh,wp,wa);
-  contacts.append(emailCard,waCard);panelContent.append(contacts);
- }
+
  if(isAdmin){
   const card=document.createElement("section");card.className="admin-record-card rseen-faq-manager";const h=document.createElement("h3");h.textContent="FAQ Content Manager";card.append(h);
   const form=document.createElement("form");form.className="auth-form";const fields={};
