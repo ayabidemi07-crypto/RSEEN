@@ -5510,3 +5510,9 @@ body.rseen-assessment-focus-active{position:fixed!important;inset:0!important;wi
  .rseen-assessment-focus-mode .rseen-question-controls{grid-template-columns:1fr 1fr!important;}
  .rseen-assessment-focus-mode .rseen-question-controls button[type="submit"]{grid-column:1/-1!important;grid-row:1!important;}
 }
+
+
+/* Mobile CBT fix: keep navigation in normal document flow so it cannot cover the question or answers. */
+.rseen-assessment-focus-mode .rseen-question-controls{position:static!important;bottom:auto!important;z-index:auto!important;background:transparent!important;padding:0!important;}
+.rseen-assessment-focus-mode .rseen-question-navigation{position:static!important;}
+.rseen-assessment-focus-mode .rseen-question-step{scroll-margin-top:90px!important;}
