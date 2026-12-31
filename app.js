@@ -2580,10 +2580,10 @@ function addPanelGuidance(panel) {
           }
           return {expiresAt};
         }
-        let assessmentSubmissionInProgress=false,focusOverlay=null,focusHistoryPushed=false,adminEndPollHandle=null;
+        let assessmentSubmissionInProgress=false,focusOverlay=null,focusHistoryPushed=false,adminEndPollHandle=null,focusHeaderTimer=null;
         const closeFocusMode=()=>{
           activeAssessmentInProgress=false;
-          if(focusOverlay){focusOverlay.remove();focusOverlay=null;}
+          if(focusOverlay){focusOverlay.remove();focusOverlay=null;}focusHeaderTimer=null;
           document.body.classList.remove("rseen-assessment-focus-active");
           if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
           if(focusHistoryPushed){focusHistoryPushed=false;try{history.replaceState(null,"",location.pathname+location.search+location.hash);}catch(error){}}
@@ -2593,8 +2593,9 @@ function addPanelGuidance(panel) {
           focusOverlay=document.createElement("main");focusOverlay.id="rseen-assessment-focus-mode";focusOverlay.className="rseen-assessment-focus-mode";
           const top=document.createElement("header");top.className="rseen-focus-header";
           const brand=document.createElement("strong");brand.textContent="RSEEN · SECURE "+kind.toUpperCase();
-          const warning=document.createElement("span");warning.textContent="Stay on this page. Leaving submits your saved answers.";
-          top.append(brand,warning);focusOverlay.append(top,card);
+          const warning=document.createElement("span");warning.className="rseen-focus-warning";warning.textContent="Stay on this page · Leaving submits your saved answers.";
+          focusHeaderTimer=document.createElement("div");focusHeaderTimer.className="rseen-focus-timer-slot";
+          top.append(brand,warning,focusHeaderTimer);focusOverlay.append(top,card);
           document.body.append(focusOverlay);document.body.classList.add("rseen-assessment-focus-active");
           try{history.pushState({rseenAssessment:true},"","#rseen-assessment");focusHistoryPushed=true;}catch(error){}
           const request=document.documentElement.requestFullscreen?.();if(request&&typeof request.catch==="function")request.catch(()=>{});
@@ -2651,7 +2652,7 @@ function addPanelGuidance(panel) {
               const expiresAt=attempt.expiresAt;
               attemptExpiresAt=expiresAt;
               activeAssessmentInProgress=true;enterFocusMode();
-              startButton.remove();form.hidden=false;card.append(timer);
+              startButton.remove();form.hidden=false;(focusHeaderTimer||card).append(timer);
               const logHidden=()=>{if(document.hidden){supabaseClient.rpc("record_rseen_assessment_event",{p_activity_id:activity.id,p_event_type:"assessment_tab_hidden"});submitAssessment("left-page",true);}};
               const logBlur=()=>supabaseClient.rpc("record_rseen_assessment_event",{p_activity_id:activity.id,p_event_type:"assessment_window_blur"});
               const logExit=()=>{if(activeAssessmentInProgress&&!assessmentSubmissionInProgress)submitAssessment("page-exit",true);};
