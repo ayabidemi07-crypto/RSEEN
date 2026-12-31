@@ -3744,3 +3744,22 @@ a { color: var(--rseen-forest); }
  .rseen-question-number{width:100%;min-height:42px}
  .rseen-question-controls button{min-width:0;flex:1}
 }
+
+
+/* Assessment controls: Previous | Submit | Next, with question numbers underneath */
+.rseen-question-controls{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(130px,1.15fr) minmax(0,1fr);
+  align-items:center;
+  gap:12px;
+  margin:0 0 18px!important;
+  padding:0 0 16px;
+  border-bottom:1px solid #e2e9f2;
+}
+.rseen-question-controls button{width:100%;min-width:0!important;min-height:46px;white-space:nowrap}
+.rseen-question-controls button[type="submit"]{background:#1646a0;color:#fff;font-weight:900;box-shadow:0 4px 12px rgba(22,70,160,.16)}
+.rseen-question-number-grid{margin-top:12px}
+@media(max-width:420px){
+ .rseen-question-controls{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1fr);gap:6px}
+ .rseen-question-controls button{padding:9px 5px;font-size:.78rem}
+}
