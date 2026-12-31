@@ -2415,6 +2415,8 @@ function addPanelGuidance(panel) {
     list.innerHTML="";
     if(!response.data?.length){list.textContent="No annual election has been published yet. Check again later.";return;}
     for(const election of response.data){
+      const myVoteState=await supabaseClient.rpc("get_rseen_my_election_votes",{p_election_id:election.id});
+      const myVotedPositions=myVoteState.data||[];
       const card=document.createElement("section");card.className="leadership-admin-card";
       const heading=document.createElement("h3");heading.textContent=election.title+" ("+election.election_year+")";
       const desc=document.createElement("p");desc.textContent=election.description||"Annual RSEEN leadership election.";
@@ -2446,7 +2448,7 @@ function addPanelGuidance(panel) {
                 const vote=document.createElement("button");vote.type="button";vote.className="btn btn-primary";vote.textContent=hasVoted?"Vote already submitted":"Vote for "+candidate.full_name;vote.disabled=hasVoted;
                 vote.onclick=async()=>{if(!window.confirm("Confirm your secret vote for "+candidate.full_name+" for "+position.position_title+"? You cannot change it later."))return;vote.disabled=true;const cast=await supabaseClient.rpc("cast_rseen_election_vote",{p_election_id:election.id,p_position_id:position.id,p_candidate_id:candidate.id});if(cast.error){status.textContent=cast.error.message;vote.disabled=false;}else{status.textContent="Your vote has been recorded.";await renderStudentElectionsPanel();}};
                 candidateCard.append(vote);
-              } else if(voted.data){const p=document.createElement("p");p.textContent="You have voted for this position.";candidateCard.append(p);}
+              } else if(hasVoted){const p=document.createElement("p");p.textContent="You have voted for this position.";candidateCard.append(p);}
               section.append(candidateCard);
             });
           }
