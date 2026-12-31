@@ -744,7 +744,7 @@
         if(config.table==="system_settings" || config.table==="website_content")payload.updated_by=user.id;
         if(config.table==="support_tickets"){payload.updated_at=new Date().toISOString();if(Object.prototype.hasOwnProperty.call(payload,"admin_response")){payload.admin_responded_by=user.id;payload.admin_response_at=new Date().toISOString();}}
         if(config.table==="student_results" && ["assignment_percent","test_percent","examination_percent","course_percent"].every(k=>Number.isFinite(Number(payload[k])))){
-          payload.overall_percent=Number((Number(payload.assignment_percent)*0.10+Number(payload.test_percent)*0.30+Number(payload.examination_percent)*0.60).toFixed(2));
+          payload.overall_percent=Number((Number(payload.assignment_percent)*0.15+Number(payload.test_percent)*0.20+Number(payload.examination_percent)*0.60+Number(payload.course_percent)*0.05).toFixed(2));
         }
         let result;
         if(config.table==="monthly_sessions"){
@@ -3731,7 +3731,8 @@ async function renderStudentNotificationsPanel() {
       printPanel.className = "btn btn-secondary";
       printPanel.textContent = "Print / Save";
       printPanel.addEventListener("click", () => window.print());
-      toolsActions.append(refreshPanel);\n      if (!["profile","certificates"].includes(panel.id)) toolsActions.append(printPanel);
+      toolsActions.append(refreshPanel);
+      if (!["profile","certificates"].includes(panel.id)) toolsActions.append(printPanel);
       toolsBar.append(toolsInfo, toolsActions);
       panelContent.appendChild(toolsBar);
     }
