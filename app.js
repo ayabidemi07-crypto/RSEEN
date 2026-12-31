@@ -2131,6 +2131,7 @@ function addPanelGuidance(panel) {
     const question=field("Question text","textarea");
     const optionFields=["Option A","Option B","Option C","Option D"].map(label=>field(label,"text",false));
     const answer=field("Correct answer / marking guide","textarea");
+    const keywords=field("Accepted keywords (comma-separated; used for automatic assignment marking)","textarea",false);
     const explanation=field("Explanation (optional)","textarea",false);
     const difficulty=selectField("Difficulty",[["easy","Easy"],["medium","Medium"],["hard","Hard"]]);
     const marks=field("Marks","number");marks.min="1";marks.value="1";
@@ -2166,13 +2167,16 @@ function addPanelGuidance(panel) {
       const saved=await supabaseClient.from("question_bank_items").insert({
         session_id:sessionSelect.value,subject_offering_id:offeringSelect.value,activity_type:activity.value,
         question_text:question.value.trim(),question_type:questionType.value,options:choices,
-        answer_key:{answer:answer.value.trim()},explanation:explanation.value.trim()||null,
+        answer_key:{
+          answer:answer.value.trim(),
+          keywords:keywords.value.split(/[,;\n]/).map(value=>value.trim()).filter(Boolean)
+        },explanation:explanation.value.trim()||null,
         difficulty:difficulty.value,marks:Number(marks.value),is_approved:false,is_active:true,
         created_by:session?.user?.id||null
       });
       if(saved.error){status.textContent="Question not saved: "+saved.error.message;submit.disabled=false;return;}
       status.textContent="Manual question saved as Pending Approval.";
-      question.value="";optionFields.forEach(x=>x.value="");answer.value="";explanation.value="";
+      question.value="";optionFields.forEach(x=>x.value="");answer.value="";keywords.value="";explanation.value="";
       submit.disabled=false;await loadManualQuestionQueue();
     });
     const queueTitle=document.createElement("h3");queueTitle.textContent="Manual questions — review and approval";panelContent.append(queueTitle);
@@ -2200,7 +2204,7 @@ function addPanelGuidance(panel) {
       "",
       "QUESTION COUNTS FOR EACH ACTIVE SUBJECT OFFERING: 2 assignment questions, 20 test questions, and 40 examination questions. Keep all three assessment types clearly separated. This means 62 question records per subject offering. Do not stop after one subject; finish all subjects and all classes in the requested batch.",
       "",
-      "ASSIGNMENTS: Use original, level-appropriate written/theory or practical-response prompts, with clear instructions, marks, expected answer points, and a teacher marking rubric. Provide a separate marking guide for each assignment question. Do not turn assignment questions into multiple-choice questions unless the administrator specifically asks.",
+      "ASSIGNMENTS: Use original, level-appropriate written/theory or practical-response prompts, with clear instructions, marks, expected answer points, and a marking rubric. For each question include answer_key.answer and answer_key.keywords (an array of essential accepted subject terms or phrases). Keywords must be specific to the question, not generic filler. Do not turn assignments into multiple-choice questions unless specifically asked.",
       "",
       "TESTS AND EXAMINATIONS: Every test and examination question must be a complete objective multiple-choice question with exactly FOUR meaningful answer options labelled A, B, C, and D. Never use placeholder options such as '(Objective)', 'Option A', or repeated filler. Include one correct answer letter, a concise explanation, and an appropriate mark for every question. Ensure the options are actually written out and are not blank.",
       "",
@@ -3853,71 +3857,11 @@ function addPanelGuidance(panel) {
           });
           const assignmentRows=rows.filter(x=>x.activity.activity_type==="assignment");
           const markingSection=node("section","admin-assignment-marking");
-          markingSection.append(node("h4","","Assignment answers · Five random subjects"));
-          markingSection.append(node("p","","Review each student's submitted written answer, enter a mark out of the assignment maximum, and add feedback. Assignment marks are included in the 15% assignment category."));
-          if(!assignmentRows.length){
-            markingSection.append(node("p","","No published assignment was found for this student's five selected assignment subjects."));
-          }
-          assignmentRows.forEach((item,index)=>{
-            const activity=item.activity,submission=item.submission;
-            const answerCard=node("article","admin-record-card");
-            answerCard.append(node("strong","",(index+1)+". "+activity.title+" · Maximum "+Number(activity.max_score||0)+" marks"));
-            if(!submission){
-              answerCard.append(node("p","","No submission received yet."));
-              markingSection.append(answerCard);
-              return;
-            }
-            answerCard.append(node("p","", "Submitted: "+(submission.submitted_at?new Date(submission.submitted_at).toLocaleString():"Date unavailable")+" · Status: "+(submission.status||"pending")));
-            const response=node("div","admin-assignment-answer");
-            response.append(node("strong","","Student's written answer"));
-            const written=node("p","","");
-            written.style.whiteSpace="pre-wrap";
-            written.textContent=submission.response_text||"No written response text supplied.";
-            response.append(written);
-            if(submission.answers){
-              response.append(node("strong","","Submitted answer data"));
-              const answerData=node("pre","","");
-              answerData.style.whiteSpace="pre-wrap";
-              answerData.textContent=JSON.stringify(submission.answers,null,2);
-              response.append(answerData);
-            }
-            if(submission.attachment_url){
-              const attachment=node("a","","Open student's attachment");
-              attachment.href=submission.attachment_url;attachment.target="_blank";attachment.rel="noopener noreferrer";
-              response.append(attachment);
-            }
-            answerCard.append(response);
-            const marking=node("div","admin-assignment-mark-controls");
-            const scoreLabel=node("label","","Mark (0–"+Number(activity.max_score||0)+")");
-            const scoreInput=node("input","form-control");scoreInput.type="number";scoreInput.min="0";scoreInput.max=String(Number(activity.max_score||0));scoreInput.step="0.01";scoreInput.value=submission.score===null||submission.score===undefined?"":String(submission.score);
-            const feedbackLabel=node("label","","Examiner feedback");
-            const feedbackInput=node("textarea","form-control");feedbackInput.rows=3;feedbackInput.value=submission.examiner_feedback||"";feedbackInput.placeholder="Write feedback for the student (optional).";
-            const saveMark=node("button","btn btn-primary",submission.status==="graded"?"Update assignment mark":"Save assignment mark");saveMark.type="button";
-            const markStatus=node("small","","");markStatus.setAttribute("role","status");
-            saveMark.onclick=async()=>{
-              const score=Number(scoreInput.value),maximum=Number(activity.max_score||0);
-              if(scoreInput.value.trim()===""||!Number.isFinite(score)||score<0||maximum<=0||score>maximum){
-                markStatus.textContent="Enter a valid mark from 0 to "+maximum+".";
-                return;
-              }
-              saveMark.disabled=true;markStatus.textContent="Saving mark…";
-              const auth=await supabaseClient.auth.getSession();
-              const adminId=auth.data.session?.user?.id;
-              if(!adminId){markStatus.textContent="Admin session expired. Sign in again.";saveMark.disabled=false;return;}
-              const saved=await supabaseClient.from("activity_submissions").update({
-                score, status:"graded", graded_at:new Date().toISOString(), graded_by:adminId,
-                examiner_feedback:feedbackInput.value.trim()||null
-              }).eq("activity_id",activity.id).eq("student_id",studentId).select("id").maybeSingle();
-              if(saved.error||!saved.data){
-                markStatus.textContent="Could not save mark: "+(saved.error?.message||"Submission was not updated.");
-                saveMark.disabled=false;return;
-              }
-              markStatus.textContent="Mark saved. Refreshing the student's result preview…";
-              await loadResults();
-            };
-            marking.append(scoreLabel,scoreInput,feedbackLabel,feedbackInput,saveMark,markStatus);
-            answerCard.append(marking);markingSection.append(answerCard);
-          });
+          markingSection.append(node("h4","","Assignment auto-marking · Five random subjects"));
+          markingSection.append(node("p","","Assignments are marked automatically when students submit. No administrator score entry is required."));
+          const autoMarked=assignmentRows.filter(item=>item.submission?.status==="graded"&&item.submission?.score!==null&&item.submission?.score!==undefined).length;
+          const awaiting=assignmentRows.filter(item=>item.submission&&item.submission.status!=="graded").length;
+          markingSection.append(node("p","",autoMarked+" of "+assignmentRows.length+" assignment submissions automatically marked · "+awaiting+" awaiting a submission or valid marking data."));
           detail.append(markingSection);
           const missing=["assignment","test","examination"].filter(k=>preview[k]===null);
           const overall=missing.length===0?Number((preview.assignment*.15+preview.test*.20+preview.examination*.60+preview.course*.05).toFixed(2)):null;
@@ -3926,12 +3870,12 @@ function addPanelGuidance(panel) {
           metric(metrics,"Examinations",preview.examination,60);metric(metrics,"Courses",preview.course,5);
           calculation.innerHTML="";
           calculation.append(node("strong","","Overall percentage preview"));
-          calculation.append(node("p","",overall===null?"Not ready — complete marking and scoring in all four categories.":"15% assignments + 20% tests + 60% examinations + 5% courses"));
+          calculation.append(node("p","",overall===null?"Not ready — submit and automatically score all required assessment categories.":"15% assignments + 20% tests + 60% examinations + 5% courses"));
           calculation.append(node("div","admin-result-overall",""));
           const overallLine=calculation.lastChild;overallLine.append(node("span","","Preview score"),node("strong","",overall===null?"—":overall.toFixed(2)+"% · "+ratingFor(overall)));
           const typeLabels={assignment:"Assignments",test:"Tests",examination:"Examinations",course:"Courses"};
           const ready=missing.length===0&&pending.length===0&&overall!==null;
-          reviewStatus.textContent=ready?"Review complete. Assignments, tests and examinations are scored. The 5% course contribution is automatically applied.":"Needs review: "+(pending.length?pending.length+" assignment item(s) need manual marking. ":"")+(missing.length?"Missing scored category: "+missing.map(k=>typeLabels[k]).join(", ")+".":"");
+          reviewStatus.textContent=ready?"Review complete. Assignments, tests and examinations are scored. The 5% course contribution is automatically applied.":"Not ready: "+(pending.length?pending.length+" assignment submission(s) are awaiting automatic marking. ":"")+(missing.length?"Missing scored category: "+missing.map(k=>typeLabels[k]).join(", ")+".":"");
           publishOne.disabled=!ready;
           publishOne.onclick=async()=>{
             if(!window.confirm("Publish and permanently lock "+(profile.full_name||"this student's")+" result at "+overall.toFixed(2)+"%?"))return;
