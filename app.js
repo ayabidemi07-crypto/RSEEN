@@ -1165,7 +1165,6 @@
       if(!result.data){eligibility.textContent="Not eligible yet: the student's result has not been finalised.";return;}
       approved=result.data;
       eligibility.textContent="Official final score: "+Number(approved.overall_percent).toFixed(2)+"% · Grade: "+(approved.rating_band||"Not assigned")+" · Overall position: "+(approved.position||"Pending")+" · Active certificates: "+(count.count||0)+" of 2.";
-      if(Number(approved.overall_percent)<60){eligibility.textContent+=" The student needs at least 60%.";return;}
       if((count.count||0)>=2){eligibility.textContent+=" The two-certificate monthly limit has been reached.";return;}
       publish.disabled=false;
     };
@@ -1174,7 +1173,7 @@
       e.preventDefault();if(!approved||publish.disabled)return;
       publish.disabled=true;status.textContent="Issuing verified certificate…";
       const current=await supabaseClient.from("student_results").select("overall_percent,rating_band,finalized").eq("student_id",studentSelect.value).eq("session_id",sessionSelect.value).eq("finalized",true).maybeSingle();
-      if(current.error||!current.data||Number(current.data.overall_percent)<60){status.textContent="The approved result changed or is no longer eligible. Please check again.";await checkEligibility();return;}
+      if(current.error||!current.data){status.textContent="The approved result changed or is no longer eligible. Please check again.";await checkEligibility();return;}
       const count=await supabaseClient.from("certificates").select("id",{count:"exact",head:true}).eq("student_id",studentSelect.value).eq("session_id",sessionSelect.value).is("revoked_at",null);
       if(count.error||(count.count||0)>=2){status.textContent=count.error?.message||"The two-certificate limit has been reached.";await checkEligibility();return;}
       const saved=await supabaseClient.rpc("admin_generate_rseen_certificate",{p_student_id:studentSelect.value,p_session_id:sessionSelect.value});
@@ -1222,14 +1221,14 @@
         approvedResult=rr.data;
         if(approvedResult){
           resultText.textContent="Final score: "+Number(approvedResult.overall_percent).toFixed(2)+"% · Grade: "+(approvedResult.rating_band||"Pending")+" · Overall position: "+(approvedResult.position||"Pending")+".";
-          if(Number(approvedResult.overall_percent)<60){status.textContent="Certificate eligibility starts at 60%. Your current final score does not meet the requirement.";generate.disabled=true;}
+          
         }else{resultText.textContent="Your result for "+activeSession.data.title+" has not been finalised yet. Certificate generation will unlock after official approval.";generate.disabled=true;}
       }
     }else{resultText.textContent="There is no active monthly session at the moment.";generate.disabled=true;}
     generate.addEventListener("click",async()=>{
       generate.disabled=true;status.textContent="Verifying eligibility and issuing your certificate…";
       const issued=await supabaseClient.rpc("generate_rseen_student_document",{p_document_type:"certificate"});
-      if(issued.error){status.textContent=issued.error.message;generate.disabled=Boolean(!approvedResult||Number(approvedResult.overall_percent)<60);return;}
+      if(issued.error){status.textContent=issued.error.message;generate.disabled=Boolean(!approvedResult);return;}
       await downloadRseenDocument("certificate",issued.data,generate,status);
       await renderStudentCertificatesPanel();
     });
@@ -2462,13 +2461,13 @@ function addPanelGuidance(panel) {
     const heading=document.createElement("h3");
     heading.textContent=portal==="admin"?"Official Assessment Rules & Marking Framework":"RSEEN Assessment Rules";
     const intro=document.createElement("p");
-    intro.textContent="Every student selects exactly 8 approved subjects. The final monthly grade is calculated from examinations, tests and assignments. Courses remain learning activities and do not add marks to the final score.";
+    intro.textContent="Every student selects exactly 8 approved subjects. The final monthly grade is calculated from examinations, tests and assignments. Courses contribute to the final score alongside assignments, tests and examinations.";
     const weights=document.createElement("div");weights.className="monthly-marking-grid";
     [
-      ["Assignments","5 assignments · 2 theory questions each","10%"],
-      ["Tests","8 tests · 20 questions each · 9 minutes each","30%"],
+      ["Assignments","5 assignments · 2 theory questions each","15%"],
+      ["Tests","8 tests · 20 questions each · 9 minutes each","20%"],
       ["Examinations","8 examinations · 40 questions each · 27 minutes each","60%"],
-      ["Courses","8 learning activities","Not graded"]
+      ["Courses","8 learning activities","5%"]
     ].forEach(([name,count,weight])=>{
       const card=document.createElement("article");card.className="overview-stat-card";
       const title=document.createElement("strong");title.textContent=name;
@@ -2477,9 +2476,9 @@ function addPanelGuidance(panel) {
       card.append(title,detail,value);weights.append(card);
     });
     const formula=document.createElement("p");
-    formula.innerHTML="<strong>Official calculation:</strong> (Assignment average × 0.10) + (Test average × 0.30) + (Examination average × 0.60).";
+    formula.innerHTML="<strong>Official calculation:</strong> (Assignment average × 0.15) + (Test average × 0.20) + (Examination average × 0.60) + (Course average × 0.05).";
     const example=document.createElement("p");
-    example.innerHTML="<strong>Example:</strong> 80% assignment, 75% test and 90% examination produce 8 + 22.5 + 54 = <strong>84.5% overall</strong>. Course marks are excluded.";
+    example.innerHTML="<strong>Example:</strong> 80% assignment, 75% test, 90% examination and 100% course produce 12 + 15 + 54 + 5 = <strong>86% overall</strong>.";
     const bands=document.createElement("ul");
     [
       "0–45%: Poor Bronze","46–55%: Super Bronze","56–65%: Mini Silver","66–79%: Super Silver",
@@ -2494,7 +2493,7 @@ function addPanelGuidance(panel) {
       "Finalised results and ranking use the weighted score out of 100. Corrections require an authorised, documented review."
     ].forEach(t=>{const li=document.createElement("li");li.textContent=t;rules.append(li);});
     const note=document.createElement("p");note.className="panel-guidance-tip";
-    note.textContent="Current approved grading: Examination 60%, Test 30%, Assignment 10%. Courses are excluded. The grade band and final score displayed on student ID cards and certificates come from the official finalised database result.";
+    note.textContent="Current approved grading: Examination 60%, Test 20%, Assignment 15%, Course 5%. The grade band and final score displayed on student ID cards and certificates come from the official finalised database result.";
     section.append(heading,intro,weights,formula,example);
     const gradeHeading=document.createElement("h4");gradeHeading.textContent="Official RSEEN grade bands";
     section.append(gradeHeading,bands,rules,note);panelContent.append(section);
