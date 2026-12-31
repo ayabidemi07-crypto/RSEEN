@@ -1827,7 +1827,7 @@ function addPanelGuidance(panel) {
       resultTitle.textContent = result ? (Number(result.overall_percent || 0).toFixed(1) + "% overall performance") : "Your first result is on its way";
       const resultNote = document.createElement("p");
       resultNote.textContent = result
-        ? "Position: " + (result.level_position || result.position || "Not ranked") + " • " + (result.rating_band || "Performance recorded")
+        ? (result.rating_band || "Performance recorded")
         : "Your approved monthly result will appear here after the administrator finalizes the session.";
       resultCopy.append(resultLabel,resultTitle,resultNote);
       const resultAction = document.createElement("button");
@@ -3869,7 +3869,7 @@ function addPanelGuidance(panel) {
     return (activities.data||[]).map(x=>({activity:x,submission:map.get(x.id)||null}));
   }
   function exportMonthlyScoreCSV(row,studentLabel,details){
-    const data=[["Student",studentLabel],["Month",row.monthly_sessions?.title||row.session_title||""],["Final score",row.overall_percent],["Grade",row.rating_band||""],["Overall position",row.position||""],["Class position",row.level_position||""],[],["Category","Average","Weight","Weighted points"],["Assignments",row.assignment_percent,15,Number(row.assignment_percent||0)*.15],["Tests",row.test_percent,20,Number(row.test_percent||0)*.20],["Examinations",row.examination_percent,60,Number(row.examination_percent||0)*.60],["Courses",row.course_percent,5,Number(row.course_percent||0)*.05],[],["Activity","Type","Score","Maximum","Status","Submitted","Feedback"],...details.map(x=>[x.activity.title,x.activity.activity_type,x.submission?.score??"",x.activity.max_score??"",x.submission?.status||"Not submitted",x.submission?.submitted_at||"",x.submission?.examiner_feedback||""])];
+    const data=[["Student",studentLabel],["Month",row.monthly_sessions?.title||row.session_title||""],["Final score",row.overall_percent],["Grade",row.rating_band||""],[],["Category","Average","Weight","Weighted points"],["Assignments",row.assignment_percent,15,Number(row.assignment_percent||0)*.15],["Tests",row.test_percent,20,Number(row.test_percent||0)*.20],["Examinations",row.examination_percent,60,Number(row.examination_percent||0)*.60],["Courses",row.course_percent,5,Number(row.course_percent||0)*.05],[],["Activity","Type","Score","Maximum","Status","Submitted","Feedback"],...details.map(x=>[x.activity.title,x.activity.activity_type,x.submission?.score??"",x.activity.max_score??"",x.submission?.status||"Not submitted",x.submission?.submitted_at||"",x.submission?.examiner_feedback||""])];
     const csv=data.map(x=>x.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
     const url=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="RSEEN-Monthly-Score-"+String(studentLabel||"Student").replace(/[^a-z0-9_-]/gi,"-")+"-"+String(row.monthly_sessions?.title||"Month").replace(/[^a-z0-9_-]/gi,"-")+".csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
@@ -4199,8 +4199,8 @@ function addPanelGuidance(panel) {
     if(results.error||rewards.error){renderMessage("Achievements could not be loaded: "+(results.error||rewards.error).message);return;}
     panelContent.innerHTML="";const heading=document.createElement("h3");heading.textContent="My RSEEN Achievements";const intro=document.createElement("p");intro.textContent="Your achievements are based on finalized results and awards published to your account.";panelContent.append(heading,intro);
     const items=[];
-    (results.data||[]).forEach(row=>items.push({title:row.rating_band||"Monthly result finalized",detail:(row.monthly_sessions?.title||"Monthly session")+" · "+Number(row.overall_percent||0).toFixed(2)+"% overall"+(row.level_position?" · Level position #"+row.level_position:"")}));
-    (rewards.data||[]).forEach(row=>items.push({title:String(row.reward_type||"RSEEN award").replaceAll("_"," "),detail:(row.position?"Position #"+row.position+" · ":"")+(row.description||"Award recorded by RSEEN")}));
+    (results.data||[]).forEach(row=>items.push({title:row.rating_band||"Monthly result finalized",detail:(row.monthly_sessions?.title||"Monthly session")+" · "+Number(row.overall_percent||0).toFixed(2)+"% overall"}));
+    (rewards.data||[]).forEach(row=>items.push({title:String(row.reward_type||"RSEEN award").replaceAll("_"," "),detail:row.description||"Award recorded by RSEEN"}));
     if(!items.length){const empty=document.createElement("p");empty.textContent="Your badges and achievements will appear here as RSEEN publishes results and awards.";panelContent.append(empty);return;}
     items.forEach(item=>{const card=document.createElement("section");card.className="admin-record-card";const h=document.createElement("h4");h.textContent="✦ "+item.title;const p=document.createElement("p");p.textContent=item.detail;card.append(h,p);panelContent.append(card);});
   }
@@ -5096,7 +5096,7 @@ async function renderStudentNotificationsPanel() {
           ["Department",student.department||"Not applicable"],["School",student.school_name||"Not provided"],
           ["Admission year",student.admission_year||"Not recorded"],
           ["Monthly score",idResult?Number(idResult.overall_percent).toFixed(2)+"%":"Pending final result"],
-          ["Grade",idResult?.rating_band||"Pending"],["Overall position",idResult?.position||"Pending"]
+          ["Grade",idResult?.rating_band||"Pending"]
         ];
         idDetails.appendChild(idName);
         fields.forEach(([key,value])=>{const line=document.createElement("p");const label=document.createElement("span");label.textContent=key+": ";const val=document.createElement("strong");val.textContent=String(value);line.append(label,val);idDetails.appendChild(line);});
