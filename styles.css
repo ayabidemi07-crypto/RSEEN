@@ -4333,3 +4333,78 @@ html body form.rseen-secure-assessment .rseen-question-number.is-current:not(.is
  #dashboard-shell .dashboard-footer{font-size:.67rem;flex-direction:column;gap:4px}
 }
 @media(prefers-reduced-motion:reduce){#dashboard-shell *{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* RSEEN DESIGN IMPLEMENTATION — student workspace matched to Figma dashboard */
+#dashboard-shell:not([hidden]){background:#f5faf6!important;color:#17261f!important}
+#dashboard-shell .dashboard-header{height:84px!important;min-height:84px!important;padding:0 28px!important;background:#fff!important;border-bottom:1px solid #e0e8e3!important;box-shadow:none!important}
+#dashboard-shell .dashboard-content{display:grid!important;grid-template-columns:248px minmax(0,1fr)!important;min-height:calc(100dvh - 132px)!important;overflow:visible!important}
+#dashboard-shell .sidebar{position:sticky!important;top:84px!important;align-self:start!important;width:248px!important;min-width:248px!important;max-width:248px!important;height:calc(100dvh - 84px)!important;padding:18px 12px!important;background:#fff!important;color:#17261f!important;border-right:1px solid #e0e8e3!important;box-shadow:none!important}
+#dashboard-shell .sidebar-header{padding:8px 10px 18px!important;border:0!important}
+#dashboard-shell .sidebar-eyebrow{color:#63756b!important;font-size:10px!important;letter-spacing:.13em!important}
+#dashboard-shell .sidebar-title{color:#094026!important;font-size:17px!important;letter-spacing:-.02em!important;text-transform:none!important}
+#dashboard-shell .dashboard-panel-search-wrap{padding:0 7px 14px!important}
+#dashboard-shell .dashboard-panel-search-control{min-height:40px!important;background:#fbfdfb!important;border:1px solid #e0e8e3!important;border-radius:10px!important}
+#dashboard-shell .sidebar-nav{padding:4px 3px 14px!important;gap:5px!important}
+#dashboard-shell .nav-item{min-height:42px!important;padding:10px 12px!important;border:0!important;border-radius:9px!important;background:transparent!important;color:#415349!important;font-size:13px!important;font-weight:600!important}
+#dashboard-shell .nav-item.is-active{background:#e8f7ed!important;border-left:3px solid #0e6b3d!important;color:#0e6b3d!important;font-weight:800!important}
+#dashboard-shell .sidebar-footer{background:#fff!important;border-top:1px solid #e0e8e3!important}
+#dashboard-shell .main-content{min-width:0!important;padding:28px 32px 36px!important;background:#f5faf6!important;overflow-x:hidden!important}
+#dashboard-shell .content-header{max-width:1115px!important;margin:0 auto 20px!important;padding:0 0 14px!important;border-bottom:1px solid #e0e8e3!important}
+#dashboard-shell .content-breadcrumb{font-size:12px!important;color:#63756b!important}
+#dashboard-shell .panel-title{color:#094026!important;font-size:27px!important;font-weight:800!important;letter-spacing:-.035em!important}
+#dashboard-shell .panel-content{max-width:1115px!important;margin:0 auto!important}
+#dashboard-shell .dashboard-overview{display:flex!important;flex-direction:column!important;gap:20px!important}
+#dashboard-shell .overview-hero{position:relative!important;display:flex!important;align-items:center!important;min-height:154px!important;padding:24px 28px!important;overflow:hidden!important;border:0!important;border-radius:18px!important;background:#094026!important;box-shadow:none!important}
+#dashboard-shell .overview-hero-copy{position:relative!important;z-index:2!important;max-width:760px!important}
+#dashboard-shell .overview-eyebrow{color:#b8e5c7!important;font-size:10px!important;font-weight:800!important;letter-spacing:.13em!important}
+#dashboard-shell .overview-hero h2{margin:10px 0 8px!important;color:#fff!important;font-size:clamp(22px,2.2vw,29px)!important;line-height:1.2!important;font-weight:800!important}
+#dashboard-shell .overview-hero p{max-width:620px!important;color:#dbf0e0!important;font-size:13px!important;line-height:1.55!important}
+#dashboard-shell .overview-live-status{display:inline-flex!important;margin-top:10px!important;color:#b8e5c7!important;font-size:10px!important;font-weight:750!important}
+#dashboard-shell .overview-hero-student-image{display:none!important}
+#dashboard-shell .overview-stat-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important}
+#dashboard-shell .overview-stat-card{min-width:0!important;min-height:112px!important;padding:17px 18px!important;border:1px solid #e0e8e3!important;border-radius:16px!important;background:#fff!important;box-shadow:none!important}
+#dashboard-shell .overview-stat-top{display:flex!important;align-items:center!important;gap:10px!important}
+#dashboard-shell .overview-stat-icon{display:grid!important;place-items:center!important;width:36px!important;height:36px!important;flex:0 0 36px!important;border-radius:10px!important;background:#e8f7ed!important;color:#0e6b3d!important;font-weight:800!important}
+#dashboard-shell .overview-stat-label{color:#63756b!important;font-size:11px!important;font-weight:700!important}
+#dashboard-shell .overview-stat-value{display:block!important;margin:8px 0 0 46px!important;color:#094026!important;font-size:23px!important;font-weight:850!important;line-height:1.1!important}
+#dashboard-shell .overview-stat-detail{display:block!important;margin:5px 0 0 46px!important;color:#63756b!important;font-size:10px!important}
+#dashboard-shell .student-progress-panel,#dashboard-shell .student-command-panel,#dashboard-shell .overview-feature-card,#dashboard-shell .overview-side-card,#dashboard-shell .overview-month-plan{border:1px solid #e0e8e3!important;border-radius:16px!important;background:#fff!important;box-shadow:none!important}
+#dashboard-shell .student-progress-panel,#dashboard-shell .student-command-panel{padding:20px!important}
+#dashboard-shell .overview-section-kicker{color:#0e6b3d!important;font-size:10px!important;font-weight:850!important;letter-spacing:.12em!important}
+#dashboard-shell .student-progress-panel h3,#dashboard-shell .student-command-panel h3,#dashboard-shell .overview-feature-card h3,#dashboard-shell .overview-side-card h3,#dashboard-shell .overview-month-plan h3{color:#094026!important}
+#dashboard-shell .student-progress-track span{background:#0e6b3d!important}
+#dashboard-shell .student-progress-ring{border-color:#0e6b3d!important}
+#dashboard-shell .student-milestone-mark{color:#0e6b3d!important}
+#dashboard-shell .student-command-metrics{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+#dashboard-shell .student-command-metric{padding:14px!important;border:1px solid #e0e8e3!important;border-radius:12px!important;background:#fbfdfb!important}
+#dashboard-shell .student-command-metric strong{color:#094026!important}
+#dashboard-shell .overview-action-button,#dashboard-shell .overview-plan-actions button{border:1px solid #cfe4d6!important;border-radius:10px!important;background:#fff!important;color:#0e6b3d!important;font-weight:750!important}
+#dashboard-shell .overview-action-button:hover,#dashboard-shell .overview-plan-actions button:hover{background:#e8f7ed!important}
+#dashboard-shell .overview-lower-grid{display:grid!important;grid-template-columns:minmax(0,1.4fr) minmax(240px,.8fr)!important;gap:16px!important}
+#dashboard-shell .overview-feature-card,#dashboard-shell .overview-side-card{padding:20px!important}
+#dashboard-shell .overview-checklist li{border-bottom:1px solid #edf2ee!important}
+#dashboard-shell .overview-data-note{color:#63756b!important;font-size:11px!important}
+#dashboard-shell .dashboard-footer{background:#fff!important;border-top:1px solid #e0e8e3!important;color:#78887e!important}
+@media(max-width:900px){
+ #dashboard-shell .dashboard-content{display:block!important}
+ #dashboard-shell .sidebar{position:absolute!important;top:0!important;left:0!important;z-index:205!important;width:min(310px,86vw)!important;min-width:0!important;max-width:none!important;height:100%!important;transform:translateX(-105%)!important}
+ #dashboard-shell .sidebar.is-open{transform:translateX(0)!important}
+ #dashboard-shell .main-content{padding:20px 16px!important}
+ #dashboard-shell .overview-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:600px){
+ #dashboard-shell .dashboard-header{height:66px!important;min-height:66px!important;padding:0 12px!important}
+ #dashboard-shell .dashboard-content{min-height:calc(100dvh - 112px)!important}
+ #dashboard-shell .main-content{padding:17px 12px 24px!important}
+ #dashboard-shell .overview-hero{min-height:0!important;padding:22px 18px!important}
+ #dashboard-shell .overview-hero h2{font-size:22px!important}
+ #dashboard-shell .overview-stat-grid{gap:10px!important}
+ #dashboard-shell .overview-stat-card{min-height:100px!important;padding:12px!important}
+ #dashboard-shell .overview-stat-value,#dashboard-shell .overview-stat-detail{margin-left:0!important}
+ #dashboard-shell .overview-stat-top{align-items:flex-start!important;flex-direction:column!important;gap:6px!important}
+ #dashboard-shell .student-command-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #dashboard-shell .overview-lower-grid{grid-template-columns:1fr!important}
+ #dashboard-shell .content-header{margin-bottom:15px!important}
+ #dashboard-shell .panel-title{font-size:22px!important}
+}
