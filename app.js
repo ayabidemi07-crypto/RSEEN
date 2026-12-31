@@ -1255,7 +1255,7 @@
       if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=5;ctx.stroke();}
     };
     const text=(value,x,y,size,color="#80572d",weight="600",align="left",font="Georgia, serif")=>{ctx.fillStyle=color;ctx.font=weight+" "+size+"px "+font;ctx.textAlign=align;ctx.textBaseline="alphabetic";ctx.fillText(String(value??""),x,y);};
-    const imageFromUrl=async(url)=>{if(!url)return null;try{const response=await fetch(url,{mode:"cors",cache:"no-store"});if(!response.ok)return null;return await createImageBitmap(await response.blob());}catch(_){return null;}};
+    const imageFromUrl=async(url)=>{if(!url)return null;try{const controller=new AbortController();const timer=window.setTimeout(()=>controller.abort(),4500);try{const response=await fetch(url,{mode:"cors",cache:"no-store",signal:controller.signal});if(!response.ok)return null;const blob=await response.blob();if(typeof createImageBitmap==="function")return await createImageBitmap(blob);return await new Promise(resolve=>{const image=new Image();const objectUrl=URL.createObjectURL(blob);image.onload=()=>{URL.revokeObjectURL(objectUrl);resolve(image);};image.onerror=()=>{URL.revokeObjectURL(objectUrl);resolve(null);};image.src=objectUrl;});}finally{window.clearTimeout(timer);}}catch(_){return null;}};
     const qrUrl="https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=4&data="+encodeURIComponent(location.origin+"/verify.html?type="+(isId?"id":"certificate")+"&code="+(data.verification_code||""));
     const qr=await imageFromUrl(qrUrl);
     const avatar=await imageFromUrl(data.avatar_url);
@@ -1479,11 +1479,18 @@
       }
     }else{resultText.textContent="There is no active monthly session at the moment.";generate.disabled=true;}
     generate.addEventListener("click",async()=>{
-      generate.disabled=true;status.textContent="Verifying eligibility and issuing your certificate…";
-      const issued=await supabaseClient.rpc("generate_rseen_student_document",{p_document_type:"certificate"});
-      if(issued.error){status.textContent=issued.error.message;generate.disabled=Boolean(!approvedResult);return;}
-      await downloadRseenDocument("certificate",issued.data,generate,status);
-      await renderStudentCertificatesPanel();
+      if(generate.disabled||!approvedResult)return;
+      generate.disabled=true;const originalLabel=generate.textContent;generate.textContent="Generating certificate…";
+      status.textContent="Checking your approved result and preparing your certificate…";
+      try{
+        const issued=await supabaseClient.rpc("generate_rseen_student_document",{p_document_type:"certificate"});
+        if(issued.error)throw new Error(issued.error.message||"The certificate could not be issued.");
+        const payload=Array.isArray(issued.data)?issued.data[0]:issued.data;
+        if(!payload||payload.document_type!=="certificate"||!payload.verification_code||!payload.certificate_number)throw new Error("RSEEN did not return a complete certificate record. Please refresh and try again.");
+        const certificateData={...payload,full_name:profile.data?.full_name||payload.full_name,avatar_url:profile.data?.avatar_url||payload.avatar_url,student_code:student.data?.student_code||payload.student_code,class_level:student.data?.class_level||payload.class_level,department:student.data?.department||payload.department,school_name:student.data?.school_name||payload.school_name,session_title:certSession?.title||payload.session_title,score_percent:approvedResult.overall_percent,rating_band:approvedResult.rating_band||payload.rating_band,issued_at:payload.issued_at||new Date().toISOString()};
+        await downloadRseenDocument("certificate",certificateData,generate,status);
+        if(status.textContent.includes("ready"))await renderStudentCertificatesPanel();
+      }catch(error){status.textContent=error.message||"Certificate generation failed. Please try again.";generate.disabled=false;generate.textContent=originalLabel;}
     });
     const listTitle=document.createElement("h3");listTitle.textContent="My issued certificates";panelContent.append(listTitle);
     if(!(certs.data||[]).length){const empty=document.createElement("p");empty.textContent="You have no issued certificates yet.";panelContent.append(empty);}
