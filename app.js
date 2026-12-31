@@ -917,7 +917,7 @@
         if(!editingId && ["academic_activities","question_bank_items","learning_resources","scholarships"].includes(config.table))payload.created_by=user.id;
         if(config.table==="system_settings" || config.table==="website_content")payload.updated_by=user.id;
         if(config.table==="support_tickets"){payload.updated_at=new Date().toISOString();if(Object.prototype.hasOwnProperty.call(payload,"admin_response")){payload.admin_responded_by=user.id;payload.admin_response_at=new Date().toISOString();}}
-        if(config.table==="student_results" && ["assignment_percent","test_percent","examination_percent","course_percent"].every(k=>Number.isFinite(Number(payload[k])))){
+        if(config.table==="student_results" && !editingId && ["assignment_percent","test_percent","examination_percent","course_percent"].every(k=>Number.isFinite(Number(payload[k])))){
           payload.grading_scheme="tests-25-examinations-70-courses-5";
           payload.assignment_percent=0;
           payload.overall_percent=Number((Number(payload.test_percent)*0.25+Number(payload.examination_percent)*0.70+Number(payload.course_percent)*0.05).toFixed(2));
@@ -3783,7 +3783,7 @@ function addPanelGuidance(panel) {
       const sessionId=select.value;
       const sessionInfo=await supabaseClient.from("monthly_sessions").select("ends_on").eq("id",sessionId).maybeSingle();
       const todayLocal=new Date();todayLocal.setHours(0,0,0,0);
-      const sessionClosed=!sessionInfo.error&&sessionInfo.data?.ends_on&&new Date(sessionInfo.data.ends_on+"T00:00:00")<=todayLocal;
+      const sessionClosed=!sessionInfo.error&&sessionInfo.data?.ends_on&&new Date(sessionInfo.data.ends_on+"T00:00:00")<todayLocal;
       const selections=await supabaseClient.from("subject_selections").select("student_id").eq("session_id",sessionId);
       if(selections.error){list.textContent="Unable to load selected students: "+selections.error.message;return;}
       const ids=[...new Set((selections.data||[]).map(x=>x.student_id))];
