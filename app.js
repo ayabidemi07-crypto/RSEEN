@@ -6,6 +6,15 @@
   const SUPABASE_KEY = "sb_publishable_MzvT25ngpj7oU-MybUO1bw_fGskjaR-";
   const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+  async function recordSecurityEvent(eventType) {
+    try {
+      const { error } = await supabaseClient.rpc("record_rseen_security_event", { p_event_type: eventType });
+      if (error) console.warn("RSEEN security event could not be recorded:", error.message);
+    } catch (error) {
+      console.warn("RSEEN security event could not be recorded:", error?.message || error);
+    }
+  }
+
   const PORTALS = {
     student: {
       label: "Student Portal",
@@ -279,6 +288,7 @@
             throw new Error("This student account is suspended. Please contact RSEEN support.");
           }
         }
+        await recordSecurityEvent("login_success");
         await openPortal(portalKey);
       } catch (error) {
         status.textContent = error.message || "Sign-in failed. Please check your details.";
@@ -3206,7 +3216,7 @@ async function renderStudentNotificationsPanel() {
       }
     } else if (portalKey === "student" && session?.user) {
       if (panel.id === "logout") {
-        const signedOut=await supabaseClient.auth.signOut();
+        await recordSecurityEvent("logout");const signedOut=await supabaseClient.auth.signOut();
         if(signedOut.error)renderMessage("Could not sign out safely: "+signedOut.error.message);
         else {currentPortal=null;userData=null;showScreen(homeScreen);if(sidebarNav)sidebarNav.innerHTML="";if(panelTitle)panelTitle.textContent="";}
       } else if (panel.id === "overview") {
@@ -3412,8 +3422,8 @@ async function renderStudentNotificationsPanel() {
     const form=document.createElement("form");form.className="admin-profile-security-form";
     form.innerHTML='<label for="admin-current-password">Current password</label><input id="admin-current-password" type="password" autocomplete="current-password" required><label for="admin-new-password">New password</label><input id="admin-new-password" type="password" minlength="10" autocomplete="new-password" required><label for="admin-confirm-password">Confirm new password</label><input id="admin-confirm-password" type="password" minlength="10" autocomplete="new-password" required><button type="submit" class="btn btn-primary">Update password</button><p id="admin-password-status" role="status"></p>';
     const actions=document.createElement("div");actions.className="admin-action-row";const signout=document.createElement("button");signout.type="button";signout.className="btn btn-secondary";signout.textContent="Sign out all devices";const status=document.createElement("p");status.setAttribute("role","status");
-    form.onsubmit=async e=>{e.preventDefault();const current=form.querySelector("#admin-current-password").value,next=form.querySelector("#admin-new-password").value,confirm=form.querySelector("#admin-confirm-password").value,feedback=form.querySelector("#admin-password-status"),button=form.querySelector("button[type=submit]");if(next.length<10||next!==confirm){feedback.textContent="Use at least 10 characters and make sure the new passwords match.";return;}button.disabled=true;feedback.textContent="Verifying current password…";try{const verify=await supabaseClient.auth.signInWithPassword({email:user.email,password:current});if(verify.error)throw new Error("Current password is incorrect.");const changed=await supabaseClient.auth.updateUser({password:next});if(changed.error)throw changed.error;form.reset();feedback.textContent="Password updated successfully.";}catch(error){feedback.textContent=error.message||"Password update failed.";}finally{button.disabled=false;}};
-    signout.onclick=async()=>{if(!window.confirm("Sign out this administrator account from all devices?"))return;const result=await supabaseClient.auth.signOut({scope:"global"});if(result.error){status.textContent="Could not sign out: "+result.error.message;return;}window.location.reload();};
+    form.onsubmit=async e=>{e.preventDefault();const current=form.querySelector("#admin-current-password").value,next=form.querySelector("#admin-new-password").value,confirm=form.querySelector("#admin-confirm-password").value,feedback=form.querySelector("#admin-password-status"),button=form.querySelector("button[type=submit]");if(next.length<10||next!==confirm){feedback.textContent="Use at least 10 characters and make sure the new passwords match.";return;}button.disabled=true;feedback.textContent="Verifying current password…";try{const verify=await supabaseClient.auth.signInWithPassword({email:user.email,password:current});if(verify.error)throw new Error("Current password is incorrect.");const changed=await supabaseClient.auth.updateUser({password:next});if(changed.error)throw changed.error;await recordSecurityEvent("password_changed");form.reset();feedback.textContent="Password updated successfully.";}catch(error){feedback.textContent=error.message||"Password update failed.";}finally{button.disabled=false;}};
+    signout.onclick=async()=>{if(!window.confirm("Sign out this administrator account from all devices?"))return;await recordSecurityEvent("logout");const result=await supabaseClient.auth.signOut({scope:"global"});if(result.error){status.textContent="Could not sign out: "+result.error.message;return;}window.location.reload();};
     actions.append(signout);security.append(heading,note,form,actions,status);section.append(security);panelContent.append(section);
   }
 
@@ -3551,6 +3561,7 @@ async function init() {
       logoutButton.disabled = true;
       logoutButton.textContent = 'Signing out…';
       try {
+        await recordSecurityEvent("logout");
         const { error } = await supabaseClient.auth.signOut();
         if (error) throw error;
         currentPortal = null;
