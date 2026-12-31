@@ -770,14 +770,13 @@
         empty.textContent = "You have not selected subjects for this session yet. Open Subject Selection to choose exactly eight subjects after your payment is confirmed.";
         panelContent.append(empty);
       } else {
-        const list = document.createElement("div"); list.className = "student-subject-grid";
-        records.forEach((record,index) => {
+        const list = document.createElement("div"); list.className = "admin-record-card";
+        records.forEach(record => {
           const offering = record.subject_offerings || {}; const subject = offering.subjects || {};
-          const card = document.createElement("article"); card.className = "admin-record-card";
-          const number = document.createElement("span"); number.className = "overview-eyebrow"; number.textContent = "SUBJECT " + String(index+1).padStart(2,"0");
-          const name = document.createElement("h3"); name.textContent = subject.name || "Subject";
-          const code = document.createElement("p"); code.textContent = (subject.code || "No subject code") + " · " + (offering.class_level || "Class not set") + (offering.department ? " · " + offering.department : "");
-          card.append(number,name,code); list.append(card);
+          const line = document.createElement("p");
+          line.style.margin = "7px 0";
+          line.textContent = (subject.name || "Subject") + " =";
+          list.append(line);
         });
         panelContent.append(list);
       }
@@ -3799,7 +3798,8 @@ function addPanelGuidance(panel) {
         }
       });
       const avg=arr=>arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:null;
-      return {assignment:avg(groups.assignment),test:avg(groups.test),examination:avg(groups.examination),course:avg(groups.course),groups};
+      // Courses contribute the fixed 5% automatically to every student's score.
+      return {assignment:avg(groups.assignment),test:avg(groups.test),examination:avg(groups.examination),course:100,groups};
     }
     function ratingFor(value){
       if(value>=95)return "Pro Gold";if(value>=91)return "Super Gold";if(value>=86)return "Gold";
@@ -3839,11 +3839,11 @@ function addPanelGuidance(panel) {
             queuePreview=categoryPreview(queueRows);
             queuePendingCount=queueRows.filter(x=>{
               const t=x.activity.activity_type,sub=x.submission;
-              return (t==="assignment"||t==="course")&&sub&&(sub.status!=="graded"||sub.score===null||sub.score===undefined);
+              return t==="assignment"&&sub&&(sub.status!=="graded"||sub.score===null||sub.score===undefined);
             }).length;
           }catch(error){queueReviewError=error.message||"Review unavailable";}
         }
-        const queueMissing=queuePreview?["assignment","test","examination","course"].filter(k=>queuePreview[k]===null):["assignment","test","examination","course"];
+        const queueMissing=queuePreview?["assignment","test","examination"].filter(k=>queuePreview[k]===null):["assignment","test","examination"];
         const queueOverall=queuePreview&&queueMissing.length===0?Number((queuePreview.assignment*.15+queuePreview.test*.20+queuePreview.examination*.60+queuePreview.course*.05).toFixed(2)):null;
         const card=node("section","admin-record-card admin-result-student-card");
         const toggle=node("button","admin-result-student-toggle");
@@ -3883,9 +3883,9 @@ function addPanelGuidance(panel) {
           const preview=categoryPreview(rows);
           const pending=rows.filter(x=>{
             const t=x.activity.activity_type,s=x.submission;
-            return (t==="assignment"||t==="course")&&s&& (s.status!=="graded"||s.score===null||s.score===undefined);
+            return t==="assignment"&&s&&(s.status!=="graded"||s.score===null||s.score===undefined);
           });
-          const missing=["assignment","test","examination","course"].filter(k=>preview[k]===null);
+          const missing=["assignment","test","examination"].filter(k=>preview[k]===null);
           const overall=missing.length===0?Number((preview.assignment*.15+preview.test*.20+preview.examination*.60+preview.course*.05).toFixed(2)):null;
           metrics.innerHTML="";
           metric(metrics,"Assignments",preview.assignment,15);metric(metrics,"Tests",preview.test,20);
@@ -3910,7 +3910,7 @@ function addPanelGuidance(panel) {
               line.append(node("strong","",activity.title),node("p","",earned+" · "+statusText));
               if(sub?.response_text)line.append(node("p","","Written response: "+sub.response_text.slice(0,1200)));
               if(sub?.attachment_url){const link=node("a","","Open attachment");link.href=sub.attachment_url;link.target="_blank";link.rel="noopener noreferrer";line.append(link);}
-              if((type==="assignment"||type==="course")&&sub&&(sub.status!=="graded"||sub.score===null||sub.score===undefined)){
+              if(type==="assignment"&&sub&&(sub.status!=="graded"||sub.score===null||sub.score===undefined)){
                 const markInput=node("input","form-control");markInput.type="number";markInput.min="0";markInput.max=String(activity.max_score);markInput.step="0.01";markInput.placeholder="Score out of "+activity.max_score;markInput.value=sub.score??"";
                 const feedback=node("textarea","form-control");feedback.placeholder="Feedback (optional)";feedback.value=sub.examiner_feedback||"";
                 const save=node("button","btn btn-secondary","Save Mark");save.type="button";
@@ -3931,7 +3931,7 @@ function addPanelGuidance(panel) {
             });
           }
           const ready=missing.length===0&&pending.length===0&&overall!==null;
-          reviewStatus.textContent=ready?"Review complete. All four categories have scored work and no assignment/course marks are pending.":"Needs review: "+(pending.length?pending.length+" assignment/course item(s) need manual marking. ":"")+(missing.length?"Missing scored category: "+missing.map(k=>typeLabels[k]).join(", ")+".":"");
+          reviewStatus.textContent=ready?"Review complete. Assignments, tests and examinations are scored. The 5% course contribution is automatically applied.":"Needs review: "+(pending.length?pending.length+" assignment item(s) need manual marking. ":"")+(missing.length?"Missing scored category: "+missing.map(k=>typeLabels[k]).join(", ")+".":"");
           publishOne.disabled=!ready;
           publishOne.onclick=async()=>{
             if(!window.confirm("Publish and permanently lock "+(profile.full_name||"this student's")+" result at "+overall.toFixed(2)+"%?"))return;
