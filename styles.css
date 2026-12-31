@@ -3128,7 +3128,7 @@ html,body{min-height:100%;background:#f3f8f5}
 
 
 /* RSEEN Lite: reduce visual payload and motion on entry-level phones and slow networks. */
-.rseen-lite-toggle{min-height:38px;padding:8px 11px;border:1px solid #b9d8c4;border-radius:9px;background:#f2faf5;color:#075b39;font:700 .78rem/1.2 inherit;cursor:pointer;white-space:nowrap}
+.rseen-lite-toggle{min-height:38px;padding:8px 11px;border:1px solid #b9d8c4;border-radius:9px;background:#f2faf5;color:#075b39;font-family:inherit;font-weight:700;font-size:.78rem;line-height:1.2;cursor:pointer;white-space:nowrap}
 .rseen-lite-toggle[aria-pressed="true"]{background:#075b39;color:#fff;border-color:#075b39}
 body.rseen-lite-mode{scroll-behavior:auto}
 body.rseen-lite-mode *,body.rseen-lite-mode *::before,body.rseen-lite-mode *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
