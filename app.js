@@ -1448,6 +1448,27 @@
       btn.addEventListener("click",()=>activate(panel));
       sidebarNav.appendChild(btn);
     });
+
+    // Search the existing navigation without changing panel IDs or permissions.
+    const panelSearch = document.getElementById("dashboard-panel-search");
+    if (panelSearch) {
+      panelSearch.value = "";
+      panelSearch.oninput = () => {
+        const query = panelSearch.value.trim().toLowerCase();
+        sidebarNav.querySelectorAll(".nav-item").forEach(item => {
+          item.hidden = !!query && !item.textContent.toLowerCase().includes(query);
+        });
+        sidebarNav.querySelectorAll(".nav-group-heading").forEach(heading => {
+          let sibling = heading.nextElementSibling;
+          let hasVisibleItem = false;
+          while (sibling && !sibling.classList.contains("nav-group-heading")) {
+            if (sibling.classList.contains("nav-item") && !sibling.hidden) hasVisibleItem = true;
+            sibling = sibling.nextElementSibling;
+          }
+          heading.hidden = !!query && !hasVisibleItem;
+        });
+      };
+    }
   }
 
   const PANEL_GUIDANCE = {
