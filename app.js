@@ -4374,6 +4374,7 @@ async function renderStudentNotificationsPanel() {
       else if (panel.id === "certificates") {if(await getPlatformSetting("certificates_enabled",true)===false)renderMessage("The certificate service is temporarily paused.");else await renderStudentCertificatesPanel();}
       else if (panel.id === "help") await renderStudentSupportPanel();
       else if (panel.id === "faq") await renderRseenFAQPanel();
+      else if (panel.id === "settings") await renderStudentSettingsPanel();
       else if (panel.id === "learning-community") await renderRseenLearningChat(false);
       else if (panel.id === "announcements") await renderCommunityPublisher("student", "announcement");
       else if (panel.id === "celebrations-promotions") await renderCommunityPublisher("student", null);
@@ -4427,6 +4428,95 @@ async function renderStudentNotificationsPanel() {
         btn.classList.toggle('is-active', btn.textContent === panel.label);
       });
     }
+  }
+
+  async function renderStudentSettingsPanel() {
+    panelContent.innerHTML = "";
+    const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+    if (sessionError || !session?.user) {
+      renderMessage("Please sign in to manage your account security.");
+      return;
+    }
+    const intro = document.createElement("p");
+    intro.textContent = "Manage your RSEEN account security and personal details. Your student dashboard remains available while optional profile and payout details are completed.";
+    const security = document.createElement("section");
+    security.className = "admin-record-card";
+    const heading = document.createElement("h3");
+    heading.textContent = "Change account password";
+    const note = document.createElement("p");
+    note.textContent = "Choose a strong password with at least 8 characters. Do not share your password with anyone.";
+    const form = document.createElement("form");
+    form.className = "auth-form";
+    const makeField = (labelText, name, autocomplete) => {
+      const wrap = document.createElement("div");
+      wrap.className = "form-field";
+      const label = document.createElement("label");
+      label.textContent = labelText;
+      const input = document.createElement("input");
+      input.type = "password";
+      input.name = name;
+      input.autocomplete = autocomplete;
+      input.required = true;
+      input.minLength = 8;
+      input.placeholder = "At least 8 characters";
+      wrap.append(label, input);
+      form.append(wrap);
+      return input;
+    };
+    const password = makeField("New password", "new_password", "new-password");
+    const confirm = makeField("Confirm new password", "confirm_password", "new-password");
+    const submit = document.createElement("button");
+    submit.type = "submit";
+    submit.className = "btn btn-primary";
+    submit.textContent = "Update password";
+    const status = document.createElement("p");
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    form.append(submit, status);
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      status.textContent = "";
+      if (password.value.length < 8) {
+        status.textContent = "Your password must contain at least 8 characters.";
+        return;
+      }
+      if (password.value !== confirm.value) {
+        status.textContent = "The passwords do not match.";
+        return;
+      }
+      submit.disabled = true;
+      submit.textContent = "Updating…";
+      try {
+        const result = await supabaseClient.auth.updateUser({ password: password.value });
+        if (result.error) throw result.error;
+        form.reset();
+        status.textContent = "Your password has been updated successfully.";
+      } catch (error) {
+        status.textContent = "Password update failed: " + (error.message || "Please sign in again and retry.");
+      } finally {
+        submit.disabled = false;
+        submit.textContent = "Update password";
+      }
+    });
+    security.append(heading, note, form);
+    const quick = document.createElement("section");
+    quick.className = "admin-record-card";
+    const quickHeading = document.createElement("h3");
+    quickHeading.textContent = "Profile and sign-in";
+    const quickCopy = document.createElement("p");
+    quickCopy.textContent = "Update your name, phone number, school and profile picture from My Profile. Sign out when using a shared device.";
+    const profileButton = document.createElement("button");
+    profileButton.type = "button";
+    profileButton.className = "btn btn-secondary";
+    profileButton.textContent = "Open My Profile";
+    profileButton.addEventListener("click", () => selectPanel(PORTALS.student.panels.find(panel => panel.id === "profile")));
+    const logoutButton = document.createElement("button");
+    logoutButton.type = "button";
+    logoutButton.className = "btn btn-secondary";
+    logoutButton.textContent = "Sign out";
+    logoutButton.addEventListener("click", () => selectPanel(PORTALS.student.panels.find(panel => panel.id === "logout")));
+    quick.append(quickHeading, quickCopy, profileButton, logoutButton);
+    panelContent.append(intro, security, quick);
   }
 
   async function renderProfilePanel(isAdmin = false) {
@@ -4562,12 +4652,13 @@ async function renderStudentNotificationsPanel() {
         actions.append(download,copy);
 
         const completeness=document.createElement("div");completeness.className="student-profile-completeness";
-        const required=[Boolean(profile.full_name),Boolean(user.email),Boolean(student.student_code),Boolean(student.class_level),Boolean(profile.phone),Boolean(student.school_name),Boolean(avatarUrl),Boolean(bank.bank_name),Boolean(bank.account_name),Boolean(bank.account_number),!student.class_level?.startsWith("SSS")||Boolean(student.department)];
+        const required=[Boolean(profile.full_name),Boolean(user.email),Boolean(student.student_code),Boolean(student.class_level),Boolean(profile.phone),Boolean(student.school_name),!student.class_level?.startsWith("SSS")||Boolean(student.department)];
         const percent=Math.round(required.filter(Boolean).length/required.length*100);
+        const payoutComplete=Boolean(bank.bank_name&&bank.account_name&&bank.account_number);
         const completeTitle=document.createElement("strong");completeTitle.textContent="Profile completeness · "+percent+"%";
         const track=document.createElement("div");track.className="student-profile-progress";
         const fill=document.createElement("span");fill.style.width=percent+"%";track.appendChild(fill);
-        const completeNote=document.createElement("p");completeNote.textContent=percent===100?"Your required profile and payout details are complete.":"Complete your name, phone number, school, profile photo and bank payout details. Student dashboard panels remain locked until all required fields are saved.";
+        const completeNote=document.createElement("p");completeNote.textContent=percent===100?"Your essential student profile is complete. "+(payoutComplete?"Your reward payout details are also saved.":"You can add bank payout details later if you become eligible for a cash reward."):"Add your name, phone number, school and class details to complete your student identity. Profile photo and bank payout details are optional and do not lock your dashboard.";
         completeness.append(completeTitle,track,completeNote);
         identity.append(identityHeading,idCard,actions,downloadStatus,completeness);
         panelContent.appendChild(identity);
