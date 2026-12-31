@@ -1159,7 +1159,7 @@
       if(!studentSelect.value||!sessionSelect.value){eligibility.textContent="Select a student and monthly session.";return;}
       const [result,count]=await Promise.all([
         supabaseClient.from("student_results").select("overall_percent,rating_band,position,finalized").eq("student_id",studentSelect.value).eq("session_id",sessionSelect.value).eq("finalized",true).maybeSingle(),
-        supabaseClient.from("certificates").select("id",{count:"exact",head:true}).eq("student_id",studentSelect.value).eq("session_id",sessionSelect.value).is("revoked_at",null)
+        supabaseClient.from("certificates").select("id",{count:"exact",head:true}).eq("student_id",studentSelect.value).eq("session_id",sessionSelect.value)
       ]);
       if(result.error||count.error){eligibility.textContent="Could not verify eligibility: "+(result.error||count.error).message;return;}
       if(!result.data){eligibility.textContent="Not eligible yet: the student's result has not been finalised.";return;}
@@ -1177,11 +1177,10 @@
       if(current.error||!current.data||Number(current.data.overall_percent)<60){status.textContent="The approved result changed or is no longer eligible. Please check again.";await checkEligibility();return;}
       const count=await supabaseClient.from("certificates").select("id",{count:"exact",head:true}).eq("student_id",studentSelect.value).eq("session_id",sessionSelect.value).is("revoked_at",null);
       if(count.error||(count.count||0)>=2){status.textContent=count.error?.message||"The two-certificate limit has been reached.";await checkEligibility();return;}
-      const code="RSEEN-CERT-"+new Date().toISOString().slice(0,7).replace("-","")+"-"+crypto.randomUUID().replace(/-/g,"").slice(0,10).toUpperCase();
-      const verification=crypto.randomUUID().replace(/-/g,"").slice(0,16).toUpperCase();
-      const saved=await supabaseClient.from("certificates").insert({student_id:studentSelect.value,session_id:sessionSelect.value,certificate_number:code,verification_code:verification,score_percent:current.data.overall_percent});
+      const saved=await supabaseClient.rpc("admin_generate_rseen_certificate",{p_student_id:studentSelect.value,p_session_id:sessionSelect.value});
       if(saved.error){status.textContent="Certificate could not be issued: "+saved.error.message;await checkEligibility();return;}
-      status.textContent="Certificate issued using the official finalised score.";await renderAdminCertificatesPanel();
+      status.textContent="Certificate issued using the official finalised score. Certificate number: "+saved.data.certificate_number;
+      await renderAdminCertificatesPanel();
     };
     const listTitle=document.createElement("h3");listTitle.textContent="Issued certificates";panelContent.append(listTitle);
     const names=new Map((students.data||[]).map(x=>[x.user_id,x]));
