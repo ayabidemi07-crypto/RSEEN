@@ -2398,41 +2398,119 @@ function addPanelGuidance(panel) {
   }
 
   async function renderAuditCentre() {
-    panelContent.innerHTML="";
-    const heading=document.createElement("h3");heading.textContent="System Activity & Audit Centre";
-    const intro=document.createElement("p");intro.textContent="A read-only register of important database changes and security events. Sensitive answers, account numbers and private complaint content are not copied into audit details.";
-    const tools=document.createElement("div");tools.className="admin-table-tools";
-    const search=document.createElement("input");search.type="search";search.placeholder="Search actions, records or event types…";search.style.width="100%";
-    const kind=document.createElement("select");["all","audit","security"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v==="all"?"All events":v==="audit"?"Audit activity":"Security events";kind.append(o);});
-    tools.append(search,kind);
-    const status=document.createElement("p");status.setAttribute("role","status");
-    const list=document.createElement("div");list.className="admin-results-queue";
-    panelContent.append(heading,intro,tools,status,list);
-    status.textContent="Loading audit records…";
-    const [auditRes,securityRes]=await Promise.all([
-      supabaseClient.from("audit_logs").select("id,actor_id,action,entity_type,entity_id,details,created_at").order("created_at",{ascending:false}).limit(300),
-      supabaseClient.from("security_events").select("id,user_id,event_type,severity,details,created_at").order("created_at",{ascending:false}).limit(300)
-    ]);
-    if(auditRes.error||securityRes.error){status.textContent="Audit records could not load: "+(auditRes.error||securityRes.error).message;return;}
-    const records=[
-      ...(auditRes.data||[]).map(x=>({...x,event_kind:"audit",actor:x.actor_id,description:x.action+" · "+x.entity_type+" · "+(x.entity_id||"record"),severity:"info"})),
-      ...(securityRes.data||[]).map(x=>({...x,event_kind:"security",actor:x.user_id,description:x.event_type,severity:x.severity}))
-    ].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
-    function render(){
-      list.innerHTML="";
-      const term=search.value.trim().toLowerCase(),type=kind.value;
-      const rows=records.filter(x=>(type==="all"||x.event_kind===type)&&[x.description,x.actor,x.severity,JSON.stringify(x.details||{})].join(" ").toLowerCase().includes(term));
-      status.textContent=rows.length+" event(s) shown · "+records.length+" loaded.";
-      if(!rows.length){list.textContent="No matching events.";return;}
-      rows.slice(0,250).forEach(x=>{
-        const card=document.createElement("article");card.className="admin-record-card";
-        const title=document.createElement("h4");title.textContent=x.event_kind.toUpperCase()+" · "+x.description;
-        const meta=document.createElement("p");meta.textContent=new Date(x.created_at).toLocaleString()+" · "+x.severity+" · Actor: "+(x.actor||"system");
-        const details=document.createElement("pre");details.className="rseen-answer-preview";details.textContent=JSON.stringify(x.details||{},null,2);
-        card.append(title,meta,details);list.append(card);
+    panelContent.innerHTML = "";
+    const heading = document.createElement("h3");
+    heading.textContent = "System Activity & Audit Centre";
+    const intro = document.createElement("p");
+    intro.textContent = "A protected, read-only monitoring centre for administrator actions, important database changes and recorded security events. Private complaint text, passwords, student answers and payment account details are not displayed here.";
+
+    const summary = document.createElement("div");
+    summary.className = "admin-table-tools";
+    summary.style.display = "grid";
+    summary.style.gridTemplateColumns = "repeat(auto-fit,minmax(145px,1fr))";
+    summary.style.gap = "10px";
+    const makeMetric = (label) => {
+      const card = document.createElement("article");
+      card.className = "admin-record-card";
+      card.style.margin = "0";
+      const name = document.createElement("small"); name.textContent = label;
+      const value = document.createElement("h3"); value.textContent = "—"; value.style.margin = "6px 0";
+      card.append(name, value); summary.append(card);
+      return value;
+    };
+    const totalMetric = makeMetric("Loaded events");
+    const securityMetric = makeMetric("Security events");
+    const urgentMetric = makeMetric("High / critical");
+    const recentMetric = makeMetric("Events · last 24 hours");
+    const actorMetric = makeMetric("Distinct actors");
+
+    const controls = document.createElement("div");
+    controls.className = "admin-table-tools";
+    controls.style.display = "grid";
+    controls.style.gridTemplateColumns = "repeat(auto-fit,minmax(150px,1fr))";
+    controls.style.gap = "10px";
+    const search = document.createElement("input");
+    search.type = "search"; search.placeholder = "Search action, record, actor…"; search.setAttribute("aria-label","Search audit records");
+    const kind = document.createElement("select");
+    [["all","All event types"],["audit","Audit activity"],["security","Security events"]].forEach(([v,l]) => { const o=document.createElement("option");o.value=v;o.textContent=l;kind.append(o); });
+    const severity = document.createElement("select");
+    [["all","All severity levels"],["info","Info"],["low","Low"],["medium","Medium"],["high","High"],["critical","Critical"]].forEach(([v,l]) => { const o=document.createElement("option");o.value=v;o.textContent=l;severity.append(o); });
+    const period = document.createElement("select");
+    [["all","Any time"],["24","Last 24 hours"],["7","Last 7 days"],["30","Last 30 days"]].forEach(([v,l]) => { const o=document.createElement("option");o.value=v;o.textContent=l;period.append(o); });
+    const refresh = document.createElement("button"); refresh.type="button"; refresh.className="btn btn-secondary"; refresh.textContent="↻ Refresh";
+    const exportBtn = document.createElement("button"); exportBtn.type="button"; exportBtn.className="btn btn-primary"; exportBtn.textContent="↓ Export CSV";
+    controls.append(search,kind,severity,period,refresh,exportBtn);
+    const status = document.createElement("p"); status.setAttribute("role","status"); status.setAttribute("aria-live","polite");
+    const list = document.createElement("div"); list.className="admin-results-queue";
+    panelContent.append(heading,intro,summary,controls,status,list);
+
+    let records = [];
+    let loadedAt = null;
+    const safe = value => value == null || value === "" ? "—" : String(value);
+    const csvCell = value => '"' + String(value ?? "").replace(/"/g,'""').replace(/[\r\n]+/g," ") + '"';
+    function render() {
+      list.innerHTML = "";
+      const now = Date.now();
+      const term = search.value.trim().toLowerCase();
+      const type = kind.value, level = severity.value, days = period.value;
+      const rows = records.filter(x => {
+        const age = now - new Date(x.created_at).getTime();
+        const haystack = [x.description,x.actor,x.severity,x.entity_type,x.entity_id,JSON.stringify(x.details||{})].join(" ").toLowerCase();
+        return (type==="all"||x.event_kind===type) &&
+          (level==="all"||String(x.severity||"info").toLowerCase()===level) &&
+          (days==="all"||age<=Number(days)*86400000) && haystack.includes(term);
       });
+      status.textContent = rows.length + " matching event(s) · " + records.length + " loaded · refreshed " + (loadedAt ? loadedAt.toLocaleTimeString() : "—") + ".";
+      if (!rows.length) { list.textContent = "No events match these filters. Try widening the date range or clearing the search."; return; }
+      rows.slice(0,300).forEach(x => {
+        const card = document.createElement("article"); card.className="admin-record-card";
+        const top = document.createElement("div"); top.style.display="flex";top.style.flexWrap="wrap";top.style.justifyContent="space-between";top.style.gap="8px";
+        const title = document.createElement("h4"); title.textContent=(x.event_kind==="security"?"SECURITY":"AUDIT")+" · "+x.description;
+        const pill = document.createElement("span"); pill.className="status-pill"; pill.textContent=safe(x.severity).toUpperCase();
+        top.append(title,pill);
+        const meta = document.createElement("p"); meta.textContent=new Date(x.created_at).toLocaleString()+" · Actor: "+safe(x.actor)+" · Record: "+safe(x.entity_id);
+        const detailBtn = document.createElement("button"); detailBtn.type="button";detailBtn.className="btn btn-secondary";detailBtn.textContent="View event details";
+        const detail = document.createElement("pre");detail.className="rseen-answer-preview";detail.hidden=true;detail.style.whiteSpace="pre-wrap";detail.textContent=JSON.stringify(x.details||{},null,2);
+        detailBtn.addEventListener("click",()=>{detail.hidden=!detail.hidden;detailBtn.textContent=detail.hidden?"View event details":"Hide event details";});
+        card.append(top,meta,detailBtn,detail);list.append(card);
+      });
+      if (rows.length > 300) { const more=document.createElement("p");more.textContent="Showing the latest 300 matching records. Use Export CSV to download all matching records loaded in this view.";list.append(more); }
     }
-    search.addEventListener("input",render);kind.addEventListener("change",render);render();
+    async function load() {
+      refresh.disabled=true; exportBtn.disabled=true; status.textContent="Loading protected audit and security records…";
+      const [auditRes,securityRes] = await Promise.all([
+        supabaseClient.from("audit_logs").select("id,actor_id,action,entity_type,entity_id,details,created_at").order("created_at",{ascending:false}).limit(1000),
+        supabaseClient.from("security_events").select("id,user_id,event_type,severity,details,created_at").order("created_at",{ascending:false}).limit(1000)
+      ]);
+      if (auditRes.error || securityRes.error) {
+        const err = auditRes.error || securityRes.error;
+        status.textContent="Could not load protected records: "+err.message+". Confirm that this account has active administrator access.";
+        refresh.disabled=false; return;
+      }
+      records = [
+        ...(auditRes.data||[]).map(x=>({...x,event_kind:"audit",actor:x.actor_id,description:[x.action,x.entity_type,x.entity_id].filter(Boolean).join(" · "),severity:"info"})),
+        ...(securityRes.data||[]).map(x=>({...x,event_kind:"security",actor:x.user_id,description:x.event_type,severity:String(x.severity||"info").toLowerCase(),entity_type:"security_event",entity_id:x.id}))
+      ].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+      loadedAt = new Date();
+      const lastDay = Date.now()-86400000;
+      totalMetric.textContent=String(records.length);
+      securityMetric.textContent=String(records.filter(x=>x.event_kind==="security").length);
+      urgentMetric.textContent=String(records.filter(x=>["high","critical"].includes(String(x.severity).toLowerCase())).length);
+      recentMetric.textContent=String(records.filter(x=>new Date(x.created_at).getTime()>=lastDay).length);
+      actorMetric.textContent=String(new Set(records.map(x=>x.actor).filter(Boolean)).size);
+      refresh.disabled=false;exportBtn.disabled=false;render();
+    }
+    [search,kind,severity,period].forEach(el=>el.addEventListener(el===search?"input":"change",render));
+    refresh.addEventListener("click",load);
+    exportBtn.addEventListener("click",()=>{
+      const now=Date.now(),term=search.value.trim().toLowerCase(),type=kind.value,level=severity.value,days=period.value;
+      const rows=records.filter(x=>(type==="all"||x.event_kind===type)&&(level==="all"||String(x.severity||"info").toLowerCase()===level)&&(days==="all"||now-new Date(x.created_at).getTime()<=Number(days)*86400000)&&[x.description,x.actor,x.severity,x.entity_type,x.entity_id,JSON.stringify(x.details||{})].join(" ").toLowerCase().includes(term));
+      const header=["timestamp","event_type","severity","actor_id","action_or_event","entity_type","entity_id","details_json"];
+      const csv=[header,...rows.map(x=>[x.created_at,x.event_kind,x.severity,x.actor,x.description,x.entity_type,x.entity_id,JSON.stringify(x.details||{})])].map(row=>row.map(csvCell).join(",")).join("\r\n");
+      const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+      const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="RSEEN-audit-export-"+new Date().toISOString().slice(0,10)+".csv";document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+    });
+    await load();
   }
 
   async function renderAdminActivitiesPanel(kind) {
