@@ -4828,3 +4828,19 @@ html,body{max-width:100%;overflow-x:hidden}
   #dashboard-shell .panel-content :where(.panel-guidance,.admin-panel-banner,.admin-action-row,.rseen-student-panel-actions){min-width:0;flex-wrap:wrap}
   #dashboard-shell .panel-content :where(input,select,textarea){width:100%;max-width:100%}
 }
+
+
+/* RSEEN v61: restore natural welcome-page scrolling on touch screens. */
+html,body{overflow-x:clip;overflow-y:auto!important;overscroll-behavior-y:auto!important}
+#home-screen{position:relative!important;display:block!important;height:auto!important;min-height:100vh;min-height:100svh;overflow:visible!important;overscroll-behavior: auto!important}
+#home-screen>.welcome-wrap{position:relative!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;overscroll-behavior:auto!important;padding-bottom:24px!important}
+#home-screen .welcome-nav{position:relative!important;top:auto!important;bottom:auto!important}
+#home-screen .welcome-wrap,#home-screen .welcome-nav,#home-screen .welcome-links{touch-action:pan-y!important}
+#home-screen .welcome-links{max-width:100%;min-width:0}
+@media(max-width:760px){
+  #home-screen .welcome-wrap{padding-left:12px!important;padding-right:12px!important;padding-bottom:20px!important}
+  #home-screen .welcome-nav{flex-wrap:wrap!important}
+  #home-screen .welcome-links{display:flex!important;order:3;flex:1 1 100%;width:100%;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  #home-screen .welcome-links a{flex:0 0 auto}
+  #home-screen .graduation-hero{margin-left:-12px!important;margin-right:-12px!important}
+}
