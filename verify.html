@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#075b39">
+<title>Verify RSEEN Certificate</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px;font-family:Arial,sans-serif;background:#f3f7f4;color:#193b2b}.wrap{max-width:720px;margin:7vh auto;background:#fff;border:1px solid #d9e7dd;border-radius:18px;padding:28px;box-shadow:0 8px 30px #12352212}.brand{font-weight:900;letter-spacing:3px;color:#075b39}.sub{color:#63786a;line-height:1.6}h1{font-size:1.6rem}.row{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}input{flex:1;min-width:210px;padding:13px;border:1px solid #cadbd0;border-radius:10px;font:inherit}button{padding:13px 18px;border:0;border-radius:10px;background:#075b39;color:white;font-weight:700;cursor:pointer}.result{margin-top:18px;padding:18px;border-radius:12px;background:#f5f8f5;line-height:1.8}.valid{border:1px solid #a8d5b7}.invalid{border:1px solid #e5c1bb}.label{color:#6b7d70}.value{font-weight:700;color:#1b4832}.status{font-weight:800}.footer{margin-top:24px;color:#6d7e72;font-size:.82rem}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<main class="wrap">
+<div class="brand">RSEEN</div>
+<p class="sub">Rulconder Student Educational Examination Nation</p>
+<h1>Certificate Verification</h1>
+<p class="sub">Enter the verification code printed on a RSEEN certificate, or open this page using its QR code.</p>
+<form id="verify-form" class="row"><input id="code" name="code" autocomplete="off" placeholder="Enter certificate verification code" required><button type="submit">Verify Certificate</button></form>
+<section id="result" class="result" aria-live="polite">Enter a verification code to check certificate authenticity.</section>
+<div class="footer">Official RSEEN verification service · Learn • Prepare • Excel</div>
+</main>
+<script>
+const client=window.supabase.createClient("https://mwqqvkrbbwedavmajgyx.supabase.co","sb_publishable_MzvT25ngpj7oU-MybUO1bw_fGskjaR-");
+const form=document.getElementById("verify-form"),input=document.getElementById("code"),box=document.getElementById("result");
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function verify(code){
+ box.className="result";box.textContent="Checking certificate with RSEEN…";
+ const {data,error}=await client.rpc("verify_rseen_certificate",{p_verification_code:code});
+ if(error){box.classList.add("invalid");box.textContent="Verification service is temporarily unavailable. Please try again.";return;}
+ if(!data?.valid){box.classList.add("invalid");box.innerHTML='<div class="status">NOT VERIFIED</div><p>'+esc(data?.message||"No matching valid certificate was found.")+'</p>';return;}
+ box.classList.add("valid");
+ const rows=[["Certificate number",data.certificate_number],["Student",data.full_name],["Class",data.class_level],["Department",data.department||"—"],["Monthly session",data.session_title],["Final score",Number(data.score_percent).toFixed(2)+"%"],["Grade",data.rating_band||"—"],["Date issued",new Date(data.issued_at).toLocaleDateString("en-NG")]];
+ box.innerHTML='<div class="status">✓ VALID RSEEN CERTIFICATE</div>'+rows.map(([k,v])=>'<div><span class="label">'+esc(k)+': </span><span class="value">'+esc(v)+'</span></div>').join("");
+}
+form.addEventListener("submit",e=>{e.preventDefault();verify(input.value.trim());});
+const params=new URLSearchParams(location.search);const initial=params.get("code");if(initial){input.value=initial;verify(initial);}
+</script>
+</body>
+</html>
