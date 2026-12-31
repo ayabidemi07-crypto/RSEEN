@@ -2178,7 +2178,7 @@ function addPanelGuidance(panel) {
     status.textContent="Loading submissions awaiting marking…";
     const [subRes,activityRes,studentRes]=await Promise.all([
       supabaseClient.from("activity_submissions").select("id,activity_id,student_id,response_text,answers,score,status,submitted_at,examiner_feedback").in("status",["submitted","pending_review"]).order("submitted_at",{ascending:true}).limit(250),
-      supabase.from("academic_activities").select("id,title,activity_type,max_score,subject_offering_id").limit(1000),
+      supabaseClient.from("academic_activities").select("id,title,activity_type,max_score,subject_offering_id").limit(1000),
       supabaseClient.rpc("admin_list_rseen_students")
     ]);
     if(subRes.error||activityRes.error||studentRes.error){status.textContent="Marking queue could not load: "+(subRes.error||activityRes.error||studentRes.error).message;return;}
