@@ -1644,7 +1644,7 @@ function addPanelGuidance(panel) {
       summary.textContent="Checking approved questions across the selected monthly session…";
       const allQuestions=[];
       for(let from=0;from<10000;from+=1000){
-        let query=supabaseClient.from("question_bank_items").select("id,session_id,subject_offering_id,activity_type,marks").eq("session_id",sessionSelect.value).eq("is_active",true).eq("is_approved",true).in("activity_type",onlyKind?[onlyKind]:["assignment","test","examination"]).order("created_at",{ascending:true}).range(from,from+999);
+        let query=supabaseClient.from("question_bank_items").select("id,session_id,subject_offering_id,activity_type,marks").eq("session_id",sessionSelect.value).eq("is_active",true).eq("is_approved",true).not("subject_offering_id","is",null).in("activity_type",onlyKind?[onlyKind]:["assignment","test","examination"]).order("created_at",{ascending:true}).range(from,from+999);
         if(respectOffering&&offeringSelect.value!=="all")query=query.eq("subject_offering_id",offeringSelect.value);
         const page=await query;
         if(page.error){summary.textContent="Could not verify the approved question bank: "+page.error.message;publishApproved.disabled=false;publishAll.disabled=false;return;}
