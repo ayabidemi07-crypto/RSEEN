@@ -1879,6 +1879,7 @@ function addPanelGuidance(panel) {
         let questionCards=[];
         let questionNavigator=null;
         let currentQuestionIndex=0;
+        let renderQuestionStep=()=>{};
         if(questions.length){
           questions.forEach((q,index)=>{
             const group=document.createElement("fieldset");group.className="question-answer-card rseen-question-step";
@@ -1902,8 +1903,8 @@ function addPanelGuidance(panel) {
           const previous=document.createElement("button");previous.type="button";previous.className="btn btn-secondary";previous.textContent="Previous";
           const next=document.createElement("button");next.type="button";next.className="btn btn-primary";next.textContent="Next";
           const numberGrid=document.createElement("div");numberGrid.className="rseen-question-number-grid";
-          const numberButtons=questionCards.map((_,index)=>{const b=document.createElement("button");b.type="button";b.className="rseen-question-number";b.textContent=String(index+1);b.setAttribute("aria-label","Go to question "+(index+1));b.addEventListener("click",()=>showQuestion(index));numberGrid.append(b);return b;});
-          function showQuestion(index){
+          const numberButtons=questionCards.map((_,index)=>{const b=document.createElement("button");b.type="button";b.className="rseen-question-number";b.textContent=String(index+1);b.setAttribute("aria-label","Go to question "+(index+1));b.addEventListener("click",()=>renderQuestionStep(index));numberGrid.append(b);return b;});
+          renderQuestionStep=function(index){
             currentQuestionIndex=Math.max(0,Math.min(questionCards.length-1,index));
             questionCards.forEach((item,i)=>item.hidden=i!==currentQuestionIndex);
             progress.textContent="Question "+(currentQuestionIndex+1)+" of "+questionCards.length+" · "+answerFields.filter(field=>field.read()).length+" answered";
@@ -1911,15 +1912,16 @@ function addPanelGuidance(panel) {
             button.hidden=currentQuestionIndex!==questionCards.length-1;
             numberButtons.forEach((b,i)=>{b.classList.toggle("is-current",i===currentQuestionIndex);b.classList.toggle("is-answered",!!answerFields[i]?.read());});
           }
-          previous.addEventListener("click",()=>showQuestion(currentQuestionIndex-1));
-          next.addEventListener("click",()=>showQuestion(currentQuestionIndex+1));
+          previous.addEventListener("click",()=>renderQuestionStep(currentQuestionIndex-1));
+          next.addEventListener("click",()=>renderQuestionStep(currentQuestionIndex+1));
           controls.append(previous,next);navigator.append(progress,numberGrid,controls);questionNavigator=navigator;form.append(navigator);
-          form.addEventListener("input",()=>{if(questionNavigator)showQuestion(currentQuestionIndex);});
+          form.addEventListener("input",()=>{if(questionNavigator)renderQuestionStep(currentQuestionIndex);});
         }else{
           const answer=document.createElement("textarea");answer.required=true;answer.rows=5;answer.maxLength=20000;answer.placeholder="Type your completed course work here…";form.append(answer);answerFields.push({id:"course",read:()=>answer.value.trim(),write:value=>{answer.value=value||"";}});
         }
         const button=document.createElement("button");button.type="submit";button.className="btn btn-primary";button.textContent="Submit activity";button.hidden=!!questions.length;
         const status=document.createElement("p");status.setAttribute("role","status");form.append(button,status);
+        if(questionCards.length)renderQuestionStep(0);
         const buildResponse=()=>{
           const answers={};answerFields.forEach(field=>{answers[field.id]=field.read();});
           const readable=answerFields.map((field,index)=>({index,value:field.read()})).filter(item=>item.value).map(item=>"Q"+(item.index+1)+": "+item.value).join("\n\n");
