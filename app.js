@@ -3501,7 +3501,6 @@ async function renderStudentNotificationsPanel() {
       else if (panel.id === "subscription") await renderStudentPaymentPanel();
       else if (panel.id === "certificates") {if(await getPlatformSetting("certificates_enabled",true)===false)renderMessage("The certificate service is temporarily paused.");else await renderStudentCertificatesPanel();}
       else if (panel.id === "help") await renderStudentSupportPanel();
-      else if (panel.id === "faq") await renderRseenFAQPanel();
       else if (panel.id === "faq") await renderRseenFaqPanel(false);
       else if (panel.id === "announcements") await renderCommunityPublisher("student", "announcement");
       else if (panel.id === "celebrations-promotions") await renderCommunityPublisher("student", null);
@@ -3520,6 +3519,33 @@ async function renderStudentNotificationsPanel() {
     if (portalKey === "admin" && adminAccessVerified) decorateAdminPanel(panel);
     if (portalKey === "admin" && ["results","sessions"].includes(panel.id)) renderMonthlyMarkingGuide("admin");
     if (portalKey === "student" && panel.id === "results") renderMonthlyMarkingGuide("student");
+    if (portalKey === "student" && panel.id !== "logout" && panelContent && panelContent.childElementCount) {
+      const toolsBar = document.createElement("div");
+      toolsBar.className = "rseen-student-panel-tools";
+      toolsBar.setAttribute("aria-label", "Student panel tools");
+      const toolsInfo = document.createElement("span");
+      toolsInfo.textContent = "Your information is securely loaded from RSEEN.";
+      const toolsActions = document.createElement("div");
+      toolsActions.className = "rseen-student-panel-actions";
+      const refreshPanel = document.createElement("button");
+      refreshPanel.type = "button";
+      refreshPanel.className = "btn btn-secondary";
+      refreshPanel.textContent = "↻ Refresh";
+      refreshPanel.addEventListener("click", async () => {
+        refreshPanel.disabled = true;
+        refreshPanel.textContent = "Refreshing…";
+        try { await selectPanel(panel); }
+        finally { refreshPanel.disabled = false; }
+      });
+      const printPanel = document.createElement("button");
+      printPanel.type = "button";
+      printPanel.className = "btn btn-secondary";
+      printPanel.textContent = "Print / Save";
+      printPanel.addEventListener("click", () => window.print());
+      toolsActions.append(refreshPanel, printPanel);
+      toolsBar.append(toolsInfo, toolsActions);
+      panelContent.appendChild(toolsBar);
+    }
     addPanelGuidance(panel);
     if (sidebarNav) {
       Array.from(sidebarNav.children).forEach(btn => {
