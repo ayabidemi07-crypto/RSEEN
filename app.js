@@ -26,7 +26,7 @@
     student: {
       label: "Student Portal",
       panels: [
-        { id: "overview", label: "Student Overview Dashboard", title: "Student Overview Dashboard", content: "Your academic command centre." },
+        { id: "overview", label: "Dashboard", title: "Dashboard", content: "Your academic command centre." },
         { id: "profile", label: "My Profile & Student ID", title: "My Profile & Student ID", content: "Your student identity and ID card." },
         { id: "subject-selection", label: "Subject Selection", title: "Subject Selection", content: "Choose exactly eight approved subjects." },
         { id: "my-subjects", label: "My Subjects", title: "My Subjects", content: "Your eight selected subjects and learning progress." },
@@ -58,7 +58,7 @@
     admin: {
       label: "RSEEN ADMINISTRATION",
       panels: [
-        { id: "overview", label: "Admin Overview", title: "Admin Overview", content: "Your main view of student activity, payments, sessions and platform status." },
+        { id: "overview", label: "Dashboard", title: "Dashboard", content: "Your main view of student activity, payments, sessions and platform status." },
         { id: "profile", label: "Admin Profile", title: "Admin Profile", content: "Manage your administrator details and profile picture." },
         { id: "students", label: "Student Management", title: "Student Management", content: "Manage student accounts, profiles, class placement and account status." },
         { id: "question-bank", label: "Assessment Management Centre", title: "Assessment Management Centre", content: "Create, review, approve and publish tests, assignments and examinations from the existing question bank." },
@@ -5265,8 +5265,12 @@ async function renderStudentNotificationsPanel() {
     const panelsBtn = document.getElementById('panels-btn');
     if (panelsBtn) {
       panelsBtn.onclick = () => {
-        document.getElementById('sidebar').classList.toggle('is-open');
-        document.getElementById('sidebar-backdrop').hidden = !document.getElementById('sidebar-backdrop').hidden;
+        const sidebar = document.getElementById("sidebar");
+        const backdrop = document.getElementById("sidebar-backdrop");
+        const open = !sidebar?.classList.contains("is-open");
+        sidebar?.classList.toggle("is-open", open);
+        if (backdrop) backdrop.hidden = !open;
+        panelsBtn.setAttribute("aria-expanded", String(open));
       };
     }
     const closeSidebarBtn = document.getElementById('sidebar-close-btn');
