@@ -4809,3 +4809,22 @@ body{overscroll-behavior-y:contain}
   padding-bottom: 0 !important;
   min-height: 0 !important;
 }
+
+
+/* RSEEN v60: restore the straightforward dashboard menu and keep all content within the viewport. */
+#dashboard-shell .sidebar-nav{display:flex!important;flex-direction:column;align-items:stretch;gap:4px;min-width:0;max-width:100%;overflow-x:hidden;overflow-y:auto}
+#dashboard-shell .sidebar-nav .nav-item{display:flex;align-items:center;width:100%;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal;text-align:left;line-height:1.35;transform:none!important}
+#dashboard-shell,#dashboard-shell *{box-sizing:border-box}
+#dashboard-shell .dashboard-content,#dashboard-shell .main-content,#dashboard-shell .panel-content{min-width:0;max-width:100%}
+#dashboard-shell .panel-content :where(*):not(svg):not(path){max-width:100%}
+#dashboard-shell .panel-content :where(h1,h2,h3,h4,p,span,label,a,button,th,td,small,strong,em){overflow-wrap:anywhere;word-break:normal}
+#dashboard-shell .panel-content :where(input,select,textarea,button){min-width:0}
+#dashboard-shell .panel-content img,#dashboard-shell .panel-content video,#dashboard-shell .panel-content canvas{max-width:100%;height:auto}
+#dashboard-shell .panel-content table{max-width:100%}
+html,body{max-width:100%;overflow-x:hidden}
+@media(max-width:700px){
+  #dashboard-shell .main-content{min-width:0;max-width:100%;overflow-x:hidden}
+  #dashboard-shell .panel-content{width:100%;overflow-x:hidden}
+  #dashboard-shell .panel-content :where(.panel-guidance,.admin-panel-banner,.admin-action-row,.rseen-student-panel-actions){min-width:0;flex-wrap:wrap}
+  #dashboard-shell .panel-content :where(input,select,textarea){width:100%;max-width:100%}
+}
