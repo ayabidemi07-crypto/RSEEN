@@ -3132,7 +3132,6 @@ html,body{min-height:100%;background:#f3f8f5}
 .rseen-lite-toggle[aria-pressed="true"]{background:#075b39;color:#fff;border-color:#075b39}
 body.rseen-lite-mode{scroll-behavior:auto}
 body.rseen-lite-mode *,body.rseen-lite-mode *::before,body.rseen-lite-mode *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-body.rseen-lite-mode .graduation-hero-image,
 body.rseen-lite-mode .leadership-public-section::before{display:none!important}
 body.rseen-lite-mode .graduation-hero,
 body.rseen-lite-mode .leadership-public-section,
@@ -3189,4 +3188,28 @@ body.rseen-lite-mode img:not(.dashboard-brand img):not(.brand-lockup img):not(.r
   .overview-hero-copy { max-width:100%; padding-right:6px; }
   .overview-hero h2 { max-width:95%; font-size:1.48rem; }
   .overview-hero p { max-width:92%; font-size:.84rem; }
+}
+
+
+/* Final welcome-page asset visibility and official crest refresh (all display modes). */
+#home-screen .graduation-hero{position:relative!important;isolation:isolate!important;overflow:hidden!important;background:#dce8eb!important;}
+#home-screen .graduation-hero-image{
+ display:block!important;visibility:visible!important;opacity:1!important;
+ position:absolute!important;inset:0!important;z-index:0!important;
+ width:100%!important;height:100%!important;max-width:none!important;
+ object-fit:cover!important;object-position:center 46%!important;
+ filter:saturate(1.04)!important;content-visibility:visible!important;
+}
+#home-screen .graduation-hero-shade{z-index:1!important;pointer-events:none!important;}
+#home-screen .graduation-hero-copy,#home-screen .hero-motto{z-index:2!important;}
+#home-screen .brand-lockup img{
+ display:block!important;visibility:visible!important;opacity:1!important;
+ width:64px!important;height:64px!important;min-width:64px!important;
+ object-fit:contain!important;content-visibility:visible!important;
+}
+body.rseen-lite-mode #home-screen .graduation-hero-image{display:block!important;visibility:visible!important;opacity:1!important;}
+@media(max-width:760px){
+ #home-screen .graduation-hero{min-height:500px!important;height:500px!important;}
+ #home-screen .graduation-hero-image{object-position:58% center!important;}
+ #home-screen .brand-lockup img{width:48px!important;height:48px!important;min-width:48px!important;}
 }
