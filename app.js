@@ -1214,7 +1214,7 @@
       { title: "RSEEN ADMINISTRATION", ids: ["overview","profile","faq"] },
       { title: "STUDENTS & ACADEMICS", ids: ["students","assignments","tests","examinations","question-bank","courses","external-exam-preparation"] },
       { title: "RESULTS & RECOGNITION", ids: ["results","gift-awards","certificates"] },
-      { title: "OPERATIONS & SUPPORT", ids: ["subscription","sessions","announcements","complaints"] },
+      { title: "OPERATIONS & SUPPORT", ids: ["subscription","sessions","announcements","celebrations-promotions","complaints"] },
       { title: "APPLICATION SETTINGS", ids: ["settings"] },
       { title: "LEADERSHIP", ids: ["add-leader","edit-leader"] }
     ] : [
@@ -1222,7 +1222,7 @@
       { title: "MY LEARNING", ids: ["profile","subject-selection","my-subjects","assignments","tests","examinations","learning-centre","learning-resources","external-exam-preparation"] },
       { title: "PERFORMANCE", ids: ["results","monthly-progress","leaderboard"] },
       { title: "REWARDS & RECOGNITION", ids: ["rewards","certificates","achievements"] },
-      { title: "ACCOUNT & SUPPORT", ids: ["announcements","subscription","help","faq","settings","logout"] }
+      { title: "ACCOUNT & SUPPORT", ids: ["announcements","celebrations-promotions","subscription","help","faq","settings","logout"] }
     ];
     const groupedIds = new Set();
     navigationGroups.forEach(group => {
