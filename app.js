@@ -2394,6 +2394,8 @@ function addPanelGuidance(panel) {
                 const letter=document.createElement("span");letter.className="rseen-option-letter";letter.textContent=optionLabel;
                 const answerText=document.createElement("span");answerText.className="rseen-option-text";answerText.textContent=String(optionText);
                 label.append(input,letter,answerText);optionList.append(label);
+                input.setAttribute("aria-label","Option "+optionLabel+": "+String(optionText));
+                input.addEventListener("change",()=>{optionList.querySelectorAll(".rseen-jamb-option").forEach(item=>{const selected=!!item.querySelector("input")?.checked;item.classList.toggle("is-selected",selected);item.setAttribute("aria-checked",String(selected));});});
                 if(optionIndex===0)answerFields.push({id:q.id,read:()=>form.querySelector('input[name="answer_'+q.id+'"]:checked')?.value||"",write:value=>{const target=Array.from(form.querySelectorAll('input[name="answer_'+q.id+'"]')).find(el=>el.value===value);if(target)target.checked=true;}});
               });
               group.append(optionList);
