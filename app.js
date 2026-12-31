@@ -3391,7 +3391,23 @@ async function renderStudentNotificationsPanel() {
         const target = PORTALS.admin.panels.find(item => item.id === "overview");
         if (target) selectPanel(target);
       });
-      actions.append(overview);
+      const refresh = document.createElement("button");
+      refresh.type = "button";
+      refresh.className = "btn btn-secondary";
+      refresh.textContent = "Refresh panel";
+      refresh.setAttribute("aria-label", "Reload " + panel.title + " from the RSEEN database");
+      refresh.addEventListener("click", async () => {
+        refresh.disabled = true;
+        refresh.textContent = "Refreshing…";
+        try { await selectPanel(panel); }
+        finally { refresh.disabled = false; refresh.textContent = "Refresh panel"; }
+      });
+      const print = document.createElement("button");
+      print.type = "button";
+      print.className = "btn btn-secondary";
+      print.textContent = "Print";
+      print.addEventListener("click", () => window.print());
+      actions.append(overview, refresh, print);
     }
     banner.append(copy, actions);
     panelContent.insertBefore(banner, panelContent.firstChild);
