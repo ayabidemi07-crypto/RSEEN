@@ -4162,3 +4162,46 @@ a { color: var(--rseen-forest); }
   opacity:1!important;
   color:#173b2d!important;
 }
+
+
+/* RSEEN SECURE CBT — global full-screen-safe answer card colours.
+   Do not scope these rules to #dashboard-shell: secure assessment can be
+   rendered outside that container in full-screen mode. */
+html body .rseen-secure-assessment button.rseen-jamb-option,
+html body .rseen-secure-assessment button.question-option.rseen-jamb-option,
+html body form.rseen-secure-assessment .rseen-option-list button{
+  appearance:none!important;
+  -webkit-appearance:none!important;
+  background:#ffffff!important;
+  background-color:#ffffff!important;
+  background-image:none!important;
+  color:#087443!important;
+  border:2px solid #16845b!important;
+  border-radius:12px!important;
+  box-shadow:none!important;
+  text-align:left!important;
+}
+html body .rseen-secure-assessment button.rseen-jamb-option .rseen-option-text,
+html body .rseen-secure-assessment button.rseen-jamb-option .rseen-option-letter{
+  color:#087443!important;
+  background:#ffffff!important;
+  background-color:#ffffff!important;
+  border-color:#16845b!important;
+}
+html body .rseen-secure-assessment button.rseen-jamb-option.is-selected,
+html body .rseen-secure-assessment button.rseen-jamb-option[aria-checked="true"]{
+  background:#ffffff!important;
+  background-color:#ffffff!important;
+  background-image:none!important;
+  color:#087443!important;
+  border:2px solid #087443!important;
+  box-shadow:0 0 0 2px rgba(8,116,67,.12)!important;
+}
+html body .rseen-secure-assessment button.rseen-jamb-option.is-selected .rseen-option-text,
+html body .rseen-secure-assessment button.rseen-jamb-option.is-selected .rseen-option-letter,
+html body .rseen-secure-assessment button.rseen-jamb-option[aria-checked="true"] .rseen-option-text,
+html body .rseen-secure-assessment button.rseen-jamb-option[aria-checked="true"] .rseen-option-letter{
+  color:#087443!important;
+  background:#ffffff!important;
+  background-color:#ffffff!important;
+}
