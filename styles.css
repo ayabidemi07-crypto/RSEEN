@@ -5543,3 +5543,44 @@ body.rseen-assessment-focus-active{position:fixed!important;inset:0!important;wi
    grid-column:1!important;position:static!important;margin-top:10px!important;
  }
 }
+
+
+/* Definitive mobile CBT layout: use normal vertical flow instead of the desktop grid. */
+@media (max-width:760px){
+  .rseen-assessment-focus-mode form.rseen-secure-assessment{
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;
+    gap:14px!important;width:100%!important;min-width:0!important;
+    overflow:visible!important;position:relative!important;
+  }
+  .rseen-assessment-focus-mode form.rseen-secure-assessment>.rseen-exam-toolbar,
+  .rseen-assessment-focus-mode form.rseen-secure-assessment>.rseen-question-step,
+  .rseen-assessment-focus-mode form.rseen-secure-assessment>.rseen-question-controls,
+  .rseen-assessment-focus-mode form.rseen-secure-assessment>.rseen-question-navigation,
+  .rseen-assessment-focus-mode form.rseen-secure-assessment>.rseen-attempt-review{
+    position:static!important;inset:auto!important;float:none!important;
+    grid-column:auto!important;grid-row:auto!important;transform:none!important;
+    width:100%!important;max-width:none!important;flex:0 0 auto!important;
+    box-sizing:border-box!important;
+  }
+  .rseen-assessment-focus-mode form.rseen-secure-assessment>.rseen-question-step{
+    min-height:0!important;margin:0!important;overflow:visible!important;
+  }
+  .rseen-assessment-focus-mode form.rseen-secure-assessment>.rseen-question-controls{
+    display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    gap:9px!important;margin:0!important;padding:0 0 4px!important;
+    background:transparent!important;box-shadow:none!important;z-index:auto!important;
+  }
+  .rseen-assessment-focus-mode form.rseen-secure-assessment>.rseen-question-controls button{
+    position:static!important;min-width:0!important;width:100%!important;
+    min-height:48px!important;margin:0!important;
+  }
+  .rseen-assessment-focus-mode form.rseen-secure-assessment>.rseen-question-controls button[type="submit"]{
+    grid-column:1/-1!important;grid-row:1!important;
+  }
+  .rseen-assessment-focus-mode form.rseen-secure-assessment>.rseen-question-navigation{
+    margin:0 0 20px!important;padding:14px!important;
+  }
+  .rseen-assessment-focus-mode form.rseen-secure-assessment .rseen-question-number-grid{
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  }
+}
