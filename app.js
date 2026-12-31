@@ -2598,7 +2598,7 @@ function addPanelGuidance(panel) {
           top.append(brand,warning,focusHeaderTimer);focusOverlay.append(top,card);
           document.body.append(focusOverlay);document.body.classList.add("rseen-assessment-focus-active");
           try{history.pushState({rseenAssessment:true},"","#rseen-assessment");focusHistoryPushed=true;}catch(error){}
-          const request=document.documentElement.requestFullscreen?.();if(request&&typeof request.catch==="function")request.catch(()=>{});
+          if(!document.fullscreenElement){const request=document.documentElement.requestFullscreen?.();if(request&&typeof request.catch==="function")request.catch(()=>{});}
         };
         const submitAssessment=async(reason="manual",allowEmpty=false)=>{
           if(assessmentSubmissionInProgress)return;
@@ -2645,6 +2645,10 @@ function addPanelGuidance(panel) {
           const timer=document.createElement("p");timer.className="assessment-countdown";timer.setAttribute("role","timer");
           startButton.addEventListener("click",async()=>{
             startButton.disabled=true;startButton.textContent="Starting securely…";
+            // Request native browser fullscreen directly inside the tap gesture.
+            // The fixed full-screen RSEEN overlay remains the fallback when denied.
+            const fullscreenRequest=document.documentElement.requestFullscreen?.();
+            if(fullscreenRequest&&typeof fullscreenRequest.catch==="function")fullscreenRequest.catch(()=>{});
             try{
               const attempt=await startAttempt();
               if(attempt.submitted){timer.textContent="This activity has already been submitted.";return;}
