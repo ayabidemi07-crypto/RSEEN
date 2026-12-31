@@ -2607,7 +2607,7 @@ function addPanelGuidance(panel) {
     const start=field("Voting opens","datetime-local","start");
     const end=field("Voting closes","datetime-local","end");
     const descriptionWrap=document.createElement("label");descriptionWrap.className="leadership-form-field";descriptionWrap.textContent="Election description";const description=document.createElement("textarea");description.rows=3;descriptionWrap.append(description);form.append(descriptionWrap);
-    const create=document.createElement("button");create.type="submit";create.className="btn btn-primary";create.textContent="Create annual election";form.append(create);panelContent.append(form);
+    const create=document.createElement("button");create.type="submit";create.className="btn btn-primary";create.textContent="Save election setup";form.append(create);panelContent.append(form);
     const list=document.createElement("div");panelContent.append(list);
 
     const reviewWrap=document.createElement("section");reviewWrap.className="leadership-admin-card";
@@ -2735,9 +2735,13 @@ function addPanelGuidance(panel) {
             };card.append(add);
           }
         }
-        if(election.status==="draft"||election.status==="scheduled"){
-          const publish=document.createElement("button");publish.type="button";publish.className="btn btn-secondary";publish.textContent="Publish election & positions";
-          publish.onclick=async()=>{for(const [i,pos] of ["Student President","Vice President","Administrative Secretary","Financial Secretary","Public Relations Officer"].entries()){const ins=await supabaseClient.from("rseen_election_positions").insert({election_id:election.id,position_title:pos,display_order:i});if(ins.error&&ins.error.code!=="23505"){status.textContent=ins.error.message;return;}}const upd=await supabaseClient.from("rseen_elections").update({status:"scheduled",updated_at:new Date().toISOString()}).eq("id",election.id);status.textContent=upd.error?upd.error.message:"Election published. Add candidates to each position.";await load();};card.append(publish);
+        if(election.status==="draft"){
+          const publish=document.createElement("button");publish.type="button";publish.className="btn btn-primary";publish.textContent="Publish election";
+          publish.onclick=async()=>{if(!positions.data?.length){status.textContent="Add election positions before publishing.";return;}if(!window.confirm("Publish this election schedule? Students will be able to view the election and submit applications."))return;publish.disabled=true;const upd=await supabaseClient.from("rseen_elections").update({status:"scheduled",updated_at:new Date().toISOString()}).eq("id",election.id).eq("status","draft");status.textContent=upd.error?"Could not publish election: "+upd.error.message:"Election published successfully. You can continue managing candidates, applications and election settings.";await load();};
+          const setup=document.createElement("p");setup.textContent="Setup is saved as a draft. You can add candidates directly or review student applications before publishing.";card.append(setup,publish);
+        }
+        if(election.status==="scheduled"){
+          const editHint=document.createElement("p");editHint.textContent="Election setup is saved. You can continue adding or removing candidates and reviewing applications until voting begins.";card.append(editHint);
         }
         if(election.status==="scheduled"&&new Date(election.starts_at)<=new Date()&&new Date(election.ends_at)>new Date()){
           const open=document.createElement("button");open.type="button";open.className="btn btn-primary";open.textContent="Open voting";open.onclick=async()=>{const upd=await supabaseClient.from("rseen_elections").update({status:"open",updated_at:new Date().toISOString()}).eq("id",election.id);status.textContent=upd.error?upd.error.message:"Voting is now open.";await load();};card.append(open);
@@ -2755,12 +2759,25 @@ function addPanelGuidance(panel) {
     form.onsubmit=async e=>{
       e.preventDefault();
       const starts_at=new Date(start.value),ends_at=new Date(end.value);
-      if(!start.value||!end.value||!(ends_at>starts_at)){status.textContent="Choose a valid opening and closing time.";return;}
+      if(!title.value.trim()){status.textContent="Enter an election title.";title.focus();return;}
+      if(!start.value||!end.value||Number.isNaN(starts_at.getTime())||Number.isNaN(ends_at.getTime())||!(ends_at>starts_at)){status.textContent="Choose valid opening and closing dates. The closing date must be after the opening date.";return;}
       if(Number(year.value)!==starts_at.getFullYear()){status.textContent="The election year must match the opening date.";return;}
-      create.disabled=true;
-      const inserted=await supabaseClient.from("rseen_elections").insert({title:title.value.trim(),description:description.value.trim(),election_year:Number(year.value),starts_at:starts_at.toISOString(),ends_at:ends_at.toISOString(),status:"draft"}).select("id").single();
-      if(inserted.error){status.textContent="Election could not be created: "+inserted.error.message;create.disabled=false;return;}
-      status.textContent="Annual election created. Publish it and add candidates below.";form.reset();await load();create.disabled=false;
+      const session=await supabaseClient.auth.getUser();
+      if(session.error||!session.data?.user){status.textContent="Your admin session has expired. Sign in again before creating an election.";return;}
+      create.disabled=true;create.textContent="Saving election setup…";
+      const inserted=await supabaseClient.from("rseen_elections").insert({title:title.value.trim(),description:description.value.trim(),election_year:Number(year.value),starts_at:starts_at.toISOString(),ends_at:ends_at.toISOString(),status:"draft",created_by:session.data.user.id,updated_at:new Date().toISOString()}).select("id").single();
+      if(inserted.error){status.textContent="Election could not be saved: "+inserted.error.message;create.disabled=false;create.textContent="Save election setup";return;}
+      const defaults=["Student President","Vice President","Administrative Secretary","Financial Secretary","Public Relations Officer"];
+      const positionRows=defaults.map((position_title,index)=>({election_id:inserted.data.id,position_title,display_order:index}));
+      const positionsSaved=await supabaseClient.from("rseen_election_positions").insert(positionRows);
+      if(positionsSaved.error){
+        await supabaseClient.from("rseen_elections").delete().eq("id",inserted.data.id);
+        status.textContent="Election setup could not be completed because its positions could not be created: "+positionsSaved.error.message+". Please try again.";
+        create.disabled=false;create.textContent="Save election setup";return;
+      }
+      status.textContent="Election setup saved successfully with five leadership positions. The draft is now available below: add candidates, review student applications, manage campaign profiles, then publish when ready.";
+      form.reset();year.value=String(new Date().getFullYear());title.value="RSEEN Annual Leadership Election";
+      create.disabled=false;create.textContent="Save election setup";await load();await refreshMetrics();
     };
     await load();
     await refreshMetrics();
