@@ -3749,47 +3749,94 @@ function addPanelGuidance(panel) {
   }
 
   async function renderAdminResultsPanel() {
-    panelContent.innerHTML="<p>Loading monthly sessions and submitted work…</p>";
+    panelContent.innerHTML="<p>Loading student results…</p>";
     const sessions=await supabaseClient.from("monthly_sessions").select("id,title,starts_on,ends_on,status").order("starts_on",{ascending:false}).limit(24);
     if(sessions.error){renderMessage("Unable to load monthly sessions: "+sessions.error.message);return;}
     panelContent.innerHTML="";
-    const title=document.createElement("h3");title.textContent="Monthly marking and result approval";panelContent.append(title);
-    const intro=document.createElement("p");intro.textContent="Objective-only assessments are marked automatically on submission. Review and mark written submissions in the marking queue. You can release results as soon as a student has at least one graded activity, even if only one subject is complete. RSEEN calculates from the graded work available at release time. Once published, a student result is locked and administrators cannot edit or overwrite it.";panelContent.append(intro);
+    const title=document.createElement("h3");title.textContent="Student Results";panelContent.append(title);
+    const intro=document.createElement("p");intro.textContent="Review each student's official performance, then send a result notification. Published results are locked and cannot be edited or remade.";panelContent.append(intro);
+    if(!sessions.data?.length){panelContent.append(document.createTextNode("No monthly sessions are available."));return;}
     const select=document.createElement("select");select.className="form-control";
-    sessions.data.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.title+" · "+s.status+" · closes "+s.ends_on;select.append(o);});
-    if(!sessions.data.length){panelContent.append(document.createTextNode("No monthly sessions are available."));return;}
-    const queue=document.createElement("div");queue.className="admin-results-queue";
+    sessions.data.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.title+" · "+s.status;select.append(o);});
+    const publish=document.createElement("button");publish.type="button";publish.className="btn btn-primary";publish.textContent="Calculate & Publish Results";
+    const refresh=document.createElement("button");refresh.type="button";refresh.className="btn btn-secondary";refresh.textContent="Refresh Results";
+    const controls=document.createElement("div");controls.className="admin-action-row";controls.append(refresh,publish);
     const status=document.createElement("p");status.setAttribute("role","status");
-    const finalize=document.createElement("button");finalize.type="button";finalize.className="btn btn-primary";finalize.textContent="Calculate & Release Results Now";
-    const refresh=document.createElement("button");refresh.type="button";refresh.className="btn btn-secondary";refresh.textContent="Refresh submissions";
-    const controls=document.createElement("div");controls.className="admin-action-row";controls.append(refresh,finalize);
-    panelContent.append(select,controls,status,queue);
-    async function loadQueue(){
-      queue.innerHTML="<p>Loading submissions…</p>";
-      const response=await supabaseClient.from("activity_submissions").select("id,student_id,score,status,submitted_at,academic_activities!inner(id,title,activity_type,max_score,session_id,subject_offering_id)").eq("academic_activities.session_id",select.value).order("submitted_at",{ascending:false}).limit(500);
-      if(response.error){queue.textContent="Unable to load submissions: "+response.error.message;return;}
-      queue.innerHTML="";const rows=response.data||[];
-      if(!rows.length){queue.textContent="No student submissions have been received for this session yet.";return;}
-      const grouped=new Map();rows.forEach(row=>{const kind=row.academic_activities?.activity_type||"other";if(!grouped.has(kind))grouped.set(kind,[]);grouped.get(kind).push(row);});
-      ["assignment","test","examination","course"].forEach(kind=>{
-        const group=grouped.get(kind)||[];const section=document.createElement("section");section.className="admin-record-card";
-        const h=document.createElement("h4");h.textContent=kind.charAt(0).toUpperCase()+kind.slice(1)+" · "+group.length+" submission(s)";section.append(h);
-        group.forEach(row=>{
-          const item=document.createElement("div");item.className="admin-submission-row";
-          const detail=document.createElement("p");detail.textContent=row.academic_activities.title+" · Student "+row.student_id+" · "+row.status+" · "+(row.score===null?"Not marked":row.score+" / "+row.academic_activities.max_score);
-          const score=document.createElement("input");score.type="number";score.min="0";score.max=String(row.academic_activities.max_score);score.step="0.01";score.value=row.score===null?"":String(row.score);score.placeholder="Score / "+row.academic_activities.max_score;
-          const grade=document.createElement("button");grade.type="button";grade.className="btn btn-secondary";grade.textContent="Save mark";
-          const result=document.createElement("small");result.setAttribute("role","status");
-          grade.onclick=async()=>{const value=Number(score.value);if(score.value.trim()===""||!Number.isFinite(value)||value<0||value>Number(row.academic_activities.max_score)){result.textContent="Enter a mark from 0 to "+row.academic_activities.max_score+".";return;}grade.disabled=true;result.textContent="Saving…";const saved=await supabaseClient.rpc("admin_grade_rseen_submission",{p_submission_id:row.id,p_score:value,p_status:"graded"});if(saved.error){result.textContent="Not saved: "+saved.error.message;grade.disabled=false;}else{row.score=value;row.status="graded";detail.textContent=row.academic_activities.title+" · Student "+row.student_id+" · graded · "+value+" / "+row.academic_activities.max_score;result.textContent="Mark saved.";grade.disabled=false;}};
-          item.append(detail,score,grade,result);section.append(item);
-        });queue.append(section);
+    const list=document.createElement("div");list.className="admin-results-queue";
+    panelContent.append(select,controls,status,list);
+
+    function addMetric(parent,label,value,weight){
+      const tile=document.createElement("div");tile.className="admin-record-card";
+      const name=document.createElement("strong");name.textContent=label;
+      const score=document.createElement("p");score.textContent=(value===null||value===undefined?"—":Number(value).toFixed(2)+"%")+(weight?" · weight "+weight+"%":"");
+      tile.append(name,score);parent.append(tile);
+    }
+    async function loadResults(){
+      list.innerHTML="<p>Loading published student results…</p>";
+      const response=await supabaseClient.from("student_results").select("id,student_id,session_id,assignment_percent,test_percent,examination_percent,course_percent,overall_percent,position,level_position,rating_band,finalized,finalized_at").eq("session_id",select.value).eq("finalized",true).order("overall_percent",{ascending:false}).limit(1000);
+      if(response.error){list.textContent="Unable to load results: "+response.error.message;return;}
+      const rows=response.data||[];
+      if(!rows.length){list.textContent="No published results for this month yet. When results are ready, press Calculate & Publish Results. Published results cannot be changed.";return;}
+      const ids=[...new Set(rows.map(x=>x.student_id))];
+      const [profiles,students]=await Promise.all([
+        supabaseClient.from("profiles").select("id,full_name").in("id",ids),
+        supabaseClient.from("student_profiles").select("user_id,class_level,department,student_code").in("user_id",ids)
+      ]);
+      if(profiles.error){list.textContent="Student names could not be loaded: "+profiles.error.message;return;}
+      if(students.error){list.textContent="Student class details could not be loaded: "+students.error.message;return;}
+      const profileMap=new Map((profiles.data||[]).map(x=>[x.id,x]));
+      const studentMap=new Map((students.data||[]).map(x=>[x.user_id,x]));
+      list.innerHTML="";
+      const count=document.createElement("p");count.textContent=rows.length+" student result(s)";list.append(count);
+      rows.forEach(row=>{
+        const profile=profileMap.get(row.student_id)||{};
+        const student=studentMap.get(row.student_id)||{};
+        const card=document.createElement("section");card.className="admin-record-card";
+        const head=document.createElement("div");head.className="student-result-head";
+        const identity=document.createElement("div");
+        const name=document.createElement("h3");name.textContent=profile.full_name||"Student";
+        const meta=document.createElement("p");meta.textContent=(student.class_level||"Class not set")+(student.department?" · "+student.department:"")+(student.student_code?" · "+student.student_code:"");
+        identity.append(name,meta);
+        const scoreBox=document.createElement("div");scoreBox.className="student-result-score";
+        const score=document.createElement("strong");score.textContent=Number(row.overall_percent||0).toFixed(2)+"%";
+        const scoreLabel=document.createElement("small");scoreLabel.textContent="Overall performance";
+        scoreBox.append(score,scoreLabel);head.append(identity,scoreBox);
+        const rating=document.createElement("p");rating.textContent="Performance level: "+(row.rating_band||"Not assigned")+" · Overall position: "+(row.position?"#"+row.position:"—")+" · Class position: "+(row.level_position?"#"+row.level_position:"—");
+        const metrics=document.createElement("div");metrics.className="student-result-categories";
+        addMetric(metrics,"Assignments · 15%",row.assignment_percent,15);
+        addMetric(metrics,"Tests · 20%",row.test_percent,20);
+        addMetric(metrics,"Examinations · 60%",row.examination_percent,60);
+        addMetric(metrics,"Courses · 5%",row.course_percent,5);
+        const actions=document.createElement("div");actions.className="admin-action-row";
+        const send=document.createElement("button");send.type="button";send.className="btn btn-primary";send.textContent="Send Results";
+        const sent=document.createElement("small");sent.setAttribute("role","status");
+        send.onclick=async()=>{
+          send.disabled=true;sent.textContent="Sending result notification…";
+          const noticeTitle="Your RSEEN monthly result is ready";
+          const noticeMessage="Your "+(sessions.data.find(x=>x.id===row.session_id)?.title||"monthly")+" result has been published. Open the Results panel in your Student Dashboard to view your full performance.";
+          const existing=await supabaseClient.from("notifications").select("id").eq("recipient_id",row.student_id).eq("title",noticeTitle).eq("message",noticeMessage).limit(1);
+          if(existing.error){sent.textContent="Could not check previous notification: "+existing.error.message;send.disabled=false;return;}
+          if(existing.data?.length){sent.textContent="Already sent to this student.";send.textContent="Sent";return;}
+          const inserted=await supabaseClient.from("notifications").insert({recipient_id:row.student_id,title:noticeTitle,message:noticeMessage,category:"results"});
+          if(inserted.error){sent.textContent="Not sent: "+inserted.error.message;send.disabled=false;return;}
+          sent.textContent="Result notification sent successfully.";send.textContent="Sent";
+        };
+        actions.append(send,sent);
+        const locked=document.createElement("small");locked.textContent="Published and locked · "+(row.finalized_at?new Date(row.finalized_at).toLocaleString():"date unavailable");
+        card.append(head,rating,metrics,actions,locked);list.append(card);
       });
     }
-    refresh.onclick=loadQueue;select.onchange=loadQueue;
-    finalize.onclick=async()=>{finalize.disabled=true;status.textContent="Checking available graded work, calculating partial scores and releasing locked results…";const result=await supabaseClient.rpc("admin_finalize_rseen_monthly_results",{p_session_id:select.value});if(result.error){status.textContent="Results not published: "+result.error.message;finalize.disabled=false;return;}status.textContent="Results published.  "+(result.data?.results_finalised??"")+" result record(s) updated.";finalize.disabled=false;await renderAdminResultsPanel();};
-    await loadQueue();
+    publish.onclick=async()=>{
+      if(!window.confirm("Publish the calculated results for this entire monthly session? Published results are permanent and cannot be edited or remade."))return;
+      publish.disabled=true;status.textContent="Calculating and locking results…";
+      const result=await supabaseClient.rpc("admin_finalize_rseen_monthly_results",{p_session_id:select.value});
+      if(result.error){status.textContent="Results were not published: "+result.error.message;publish.disabled=false;return;}
+      status.textContent="Results published and locked. "+(result.data?.results_finalised??"")+" result record(s) finalized.";
+      publish.disabled=false;await loadResults();
+    };
+    refresh.onclick=loadResults;select.onchange=loadResults;
+    await loadResults();
   }
-
 
   async function getMonthlyActivityMarkRows(studentId,sessionId){
     const activities=await supabaseClient.from("academic_activities").select("id,title,activity_type,max_score").eq("session_id",sessionId).eq("is_published",true).limit(1000);
