@@ -2029,7 +2029,7 @@ function addPanelGuidance(panel) {
         applyFilters(supabaseClient.from("question_bank_items").select("id,question_text,activity_type,question_type,options,answer_key,explanation,difficulty,marks,is_approved,is_active,created_at,subject_offering_id,subject_offerings(class_level,department,subjects(name))").order("created_at",{ascending:false}).limit(1000)),
         applyFilters(supabaseClient.from("question_bank_items").select("id",{count:"exact",head:true}).eq("is_active",true).eq("is_approved",false))
       ]);
-      if(result.error||pendingCount.error){cards.textContent="Could not load questions: "+(result.error?.message||pendingCount.error?.message);summary.textContent="";return;}
+      if(result.error||pendingCount.error){cards.textContent="Could not load questions: "+(result.error?.message||pendingCount.error?.message);summary.textContent="Question-bank loading failed. Check your administrator connection and tap Refresh question bank.";publishAll.disabled=false;publishSelected.disabled=false;return;}
       const rows=result.data||[];currentRows=rows;const pending=pendingCount.count||0;pendingCountCache=pending;const approved=rows.filter(x=>x.is_active&&x.is_approved).length;const inactive=rows.filter(x=>!x.is_active).length;
       publishAll.disabled=!sessionSelect.value;
       summary.textContent=rows.length+" question(s) shown · "+pending+" pending in the full selection · "+approved+" approved shown · "+inactive+" inactive shown"+(rows.length===1000?" · Showing the latest 1,000; narrow the filters for a complete review.":"");
