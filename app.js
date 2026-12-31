@@ -2380,7 +2380,7 @@ function addPanelGuidance(panel) {
           examToolbar.append(examLabel,examInstruction,examProgress,examProgressText);form.append(examToolbar);
           questions.forEach((q,index)=>{
             const group=document.createElement("fieldset");group.className="question-answer-card rseen-question-step";
-            const legend=document.createElement("legend");legend.textContent="QUESTION "+(index+1);
+            const legend=document.createElement("div");legend.className="rseen-question-index";legend.textContent="QUESTION "+(index+1);
             const prompt=document.createElement("div");prompt.className="rseen-question-prompt";prompt.textContent=q.question_text;
             const marks=document.createElement("span");marks.className="rseen-question-marks";marks.textContent=String(q.marks)+" mark"+(Number(q.marks)===1?"":"s");
             const questionMeta=document.createElement("div");questionMeta.className="rseen-question-meta";questionMeta.append(legend,marks);
