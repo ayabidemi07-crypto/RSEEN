@@ -555,8 +555,19 @@
           if (!savedResult.data?.success || savedResult.data?.selected_count !== 8) {
             throw new Error(savedResult.data?.error || "The server did not confirm all eight subject selections.");
           }
-          status.textContent = "Your 8 subjects have been saved.";
-          await renderSubjectSelectionPanel();
+          panelContent.innerHTML = "";
+          const successCard = document.createElement("section"); successCard.className = "admin-record-card";
+          const successTitle = document.createElement("h3"); successTitle.textContent = "Your 8 subjects are saved successfully";
+          const successText = document.createElement("p"); successText.textContent = "Your monthly learning activities are now linked to these subjects. Open any section below to see the work published for you.";
+          successCard.append(successTitle,successText);
+          const activityActions = document.createElement("div"); activityActions.className = "overview-plan-actions";
+          [["Assignments","assignments"],["Tests","tests"],["Examinations","examinations"],["Courses & Lessons","learning-centre"]].forEach(([label,panelId])=>{
+            const action=document.createElement("button");action.type="button";action.textContent="Open "+label;
+            action.addEventListener("click",()=>panelId==="learning-centre"?renderStudentLearningCentrePanel():renderStudentAiContentPanel(panelId));
+            activityActions.append(action);
+          });
+          const note=document.createElement("p");note.textContent="Each of the four sections will show activities for your eight selected subjects as soon as the administrator has published the required content.";
+          successCard.append(activityActions,note);panelContent.append(successCard);
         } catch (err) { status.textContent = err.message || "Unable to save subjects."; button.disabled = false; }
       };
     } catch (err) { renderMessage(err.message || "Unable to load subject selection."); }
