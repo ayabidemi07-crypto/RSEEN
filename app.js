@@ -103,7 +103,7 @@
         { id: "results", label: "Results", title: "My Published Results", content: "View your official published monthly results, category scores, weighted calculations, overall percentage, achievement level and detailed score sheet." },
         { id: "monthly-progress", label: "Monthly Progress Tracker", title: "Monthly Progress Tracker", content: "Track your monthly activities and deadline." },
         { id: "student-leadership", label: "Student Leadership & Elections", title: "Student Leadership & Elections", content: "Apply to serve, explore campaigns, vote, view the election calendar and Student Council, and share leadership feedback." },
-        { id: "rewards", label: "Rewards & Prizes", title: "Rewards & Prizes", content: "Your approved awards, prizes and payout details." },
+        { id: "rewards", label: "Gift & Prize", title: "RSEEN Gift & Prize Hall", content: "View published gifts, prizes, winners and official scores across RSEEN." },
         { id: "certificates", label: "My Certificates", title: "My Certificates", content: "Your published and verifiable certificates." },
         { id: "achievements", label: "My Achievements", title: "My Achievements", content: "Your academic milestones and badges." },
         { id: "announcements", label: "Notifications & Announcements", title: "Notifications & Announcements", content: "Important RSEEN notices, media and voice notes." },
