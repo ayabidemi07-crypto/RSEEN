@@ -3976,11 +3976,19 @@ function addPanelGuidance(panel) {
       status.textContent=message.includes("No published daily course")
         ?"No course has been published for your class yet. RSEEN Administration must publish a daily lesson."
         :"Today's course could not load: "+(message||"Please refresh and try again.");
+      const retry=document.createElement("button");
+      retry.type="button";retry.className="btn btn-secondary";retry.textContent="Try again";
+      retry.addEventListener("click",async()=>{retry.disabled=true;retry.textContent="Refreshing…";section.remove();await renderStudentDailyCourse();});
+      section.append(retry);
       return;
     }
     const course=result.data?.[0];
     if(!course){
       status.textContent="No daily course is available yet. Please check again later.";
+      const retry=document.createElement("button");
+      retry.type="button";retry.className="btn btn-secondary";retry.textContent="Refresh course";
+      retry.addEventListener("click",async()=>{retry.disabled=true;retry.textContent="Refreshing…";section.remove();await renderStudentDailyCourse();});
+      section.append(retry);
       return;
     }
     status.textContent=(course.course_date||"Today's lesson")+" · "+(course.estimated_minutes||20)+" minutes";
