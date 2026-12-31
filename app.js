@@ -2432,18 +2432,22 @@ function addPanelGuidance(panel) {
         for(const position of positions.data||[]){
           const section=document.createElement("section");section.className="leadership-admin-card";
           const h=document.createElement("h4");h.textContent=position.position_title;section.append(h);
-          const candidates=await supabaseClient.from("rseen_election_candidates").select("id,full_name,biography,manifesto,photo_url").eq("position_id",position.id).order("full_name");
+          const candidates=await supabaseClient.from("rseen_election_candidates").select("id,full_name,biography,manifesto,photo_url,campaign_poster_url,campaign_video_url,campaign_slogan,qualifications,class_level").eq("position_id",position.id).order("full_name");
           if(candidates.error){const p=document.createElement("p");p.textContent="Candidates unavailable.";section.append(p);}
           else if(!candidates.data?.length){const p=document.createElement("p");p.textContent="Candidates will be announced by the election administrator.";section.append(p);}
           else {
             const hasVoted=myVotedPositions.includes(position.id);
             (candidates.data||[]).forEach(candidate=>{
               const candidateCard=document.createElement("div");candidateCard.className="leadership-admin-card";
-              if(candidate.photo_url){const img=document.createElement("img");img.src=candidate.photo_url;img.alt=candidate.full_name;img.loading="lazy";img.style.maxWidth="110px";img.style.borderRadius="12px";candidateCard.append(img);}
-              const name=document.createElement("strong");name.textContent=candidate.full_name;
+              if(candidate.photo_url){const img=document.createElement("img");img.src=candidate.photo_url;img.alt=candidate.full_name;img.loading="lazy";img.style.width="116px";img.style.height="116px";img.style.objectFit="cover";img.style.borderRadius="16px";candidateCard.append(img);}
+              const name=document.createElement("h3");name.textContent=candidate.full_name;
+              const meta=document.createElement("p");meta.textContent=[candidate.class_level,candidate.qualifications].filter(Boolean).join(" · ");
+              const slogan=document.createElement("h4");slogan.textContent=candidate.campaign_slogan||"";
               const bio=document.createElement("p");bio.textContent=candidate.biography||"";
               const manifesto=document.createElement("p");manifesto.textContent=candidate.manifesto||"";
-              candidateCard.append(name,bio,manifesto);
+              candidateCard.append(name,meta,slogan,bio,manifesto);
+              if(candidate.campaign_poster_url){const poster=document.createElement("img");poster.src=candidate.campaign_poster_url;poster.alt="Campaign poster for "+candidate.full_name;poster.loading="lazy";poster.style.width="100%";poster.style.maxWidth="420px";poster.style.borderRadius="14px";candidateCard.append(poster);}
+              if(candidate.campaign_video_url){const video=document.createElement("video");video.src=candidate.campaign_video_url;video.controls=true;video.preload="metadata";video.playsInline=true;video.style.width="100%";video.style.maxWidth="520px";video.style.borderRadius="14px";candidateCard.append(video);}
               if(election.status==="open"&&new Date(election.starts_at)<=new Date()&&new Date(election.ends_at)>new Date()){
                 const vote=document.createElement("button");vote.type="button";vote.className="btn btn-primary";vote.textContent=hasVoted?"Vote already submitted":"Vote for "+candidate.full_name;vote.disabled=hasVoted;
                 vote.onclick=async()=>{if(!window.confirm("Confirm your secret vote for "+candidate.full_name+" for "+position.position_title+"? You cannot change it later."))return;vote.disabled=true;const cast=await supabaseClient.rpc("cast_rseen_election_vote",{p_election_id:election.id,p_position_id:position.id,p_candidate_id:candidate.id});if(cast.error){status.textContent=cast.error.message;vote.disabled=false;}else{status.textContent="Your vote has been recorded.";await renderStudentElectionsPanel();}};
@@ -2487,13 +2491,39 @@ function addPanelGuidance(panel) {
           (candidates.data||[]).forEach(c=>{const p=document.createElement("p");p.textContent=c.full_name+" — "+(c.manifesto||"No manifesto yet");card.append(p);});
           if(election.status!=="closed"&&election.status!=="cancelled"){
             const add=document.createElement("button");add.type="button";add.className="btn btn-secondary";add.textContent="Add candidate to "+pos.position_title;
-            add.onclick=async()=>{
-              const full_name=window.prompt("Candidate full name:");if(!full_name?.trim())return;
-              const biography=window.prompt("Short candidate biography:")||"";
-              const manifesto=window.prompt("Candidate manifesto / vision:")||"";
-              const photo_url=window.prompt("Candidate photo URL (optional):")||null;
-              const saved=await supabaseClient.from("rseen_election_candidates").insert({election_id:election.id,position_id:pos.id,full_name:full_name.trim(),biography,manifesto,photo_url});
-              if(saved.error)status.textContent="Candidate could not be added: "+saved.error.message;else{status.textContent="Candidate added.";await load();}
+            add.onclick=()=>{
+              const editor=document.createElement("form");editor.className="leadership-admin-form";
+              const heading=document.createElement("h4");heading.textContent="Candidate registration · "+pos.position_title;editor.append(heading);
+              const makeInput=(label,type,required=false)=>{const wrap=document.createElement("label");wrap.className="leadership-form-field";wrap.textContent=label;const input=document.createElement("input");input.type=type;input.required=required;wrap.append(input);editor.append(wrap);return input;};
+              const makeArea=(label,required=false)=>{const wrap=document.createElement("label");wrap.className="leadership-form-field";wrap.textContent=label;const input=document.createElement("textarea");input.rows=3;input.required=required;wrap.append(input);editor.append(wrap);return input;};
+              const nameInput=makeInput("Candidate full name","text",true);
+              const classInput=makeInput("Class / level (optional)","text");
+              const qualification=makeInput("Qualifications or experience (optional)","text");
+              const slogan=makeInput("Campaign slogan (optional)","text");
+              const biography=makeArea("Short biography",true);
+              const manifesto=makeArea("Manifesto — plans and promises for students",true);
+              const portrait=makeInput("Candidate portrait photograph","file");portrait.accept="image/*";
+              const poster=makeInput("Campaign poster / banner (optional)","file");poster.accept="image/*";
+              const video=makeInput("Campaign video (optional)","file");video.accept="video/mp4,video/webm,video/quicktime";
+              const help=document.createElement("small");help.textContent="Images up to 8 MB; campaign video up to 30 MB. Use clear, authorised media.";editor.append(help);
+              const save=document.createElement("button");save.type="submit";save.className="btn btn-primary";save.textContent="Save candidate";editor.append(save);
+              const cancel=document.createElement("button");cancel.type="button";cancel.className="btn btn-secondary";cancel.textContent="Cancel";cancel.onclick=()=>editor.remove();editor.append(cancel);
+              card.insertBefore(editor,add.nextSibling);
+              editor.onsubmit=async ev=>{
+                ev.preventDefault();if(!nameInput.value.trim())return;
+                const files=[portrait.files[0],poster.files[0],video.files[0]].filter(Boolean);
+                if(portrait.files[0]&&(!portrait.files[0].type.startsWith("image/")||portrait.files[0].size>8*1024*1024)){status.textContent="Portrait must be an image no larger than 8 MB.";return;}
+                if(poster.files[0]&&(!poster.files[0].type.startsWith("image/")||poster.files[0].size>8*1024*1024)){status.textContent="Campaign poster must be an image no larger than 8 MB.";return;}
+                if(video.files[0]&&(!video.files[0].type.startsWith("video/")||video.files[0].size>30*1024*1024)){status.textContent="Campaign video must be a video no larger than 30 MB.";return;}
+                save.disabled=true;save.textContent="Uploading media…";
+                try{
+                  const upload=async(file,label)=>{if(!file)return null;const ext=(file.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");const path="elections/"+election.id+"/"+pos.id+"/"+crypto.randomUUID()+"-"+label+"."+ext;const result=await supabaseClient.storage.from("rseen-leadership").upload(path,file,{upsert:false,contentType:file.type});if(result.error)throw result.error;return supabaseClient.storage.from("rseen-leadership").getPublicUrl(result.data.path).data.publicUrl;};
+                  const [photo_url,campaign_poster_url,campaign_video_url]=await Promise.all([upload(portrait.files[0],"portrait"),upload(poster.files[0],"poster"),upload(video.files[0],"campaign-video")]);
+                  const saved=await supabaseClient.from("rseen_election_candidates").insert({election_id:election.id,position_id:pos.id,full_name:nameInput.value.trim(),class_level:classInput.value.trim()||null,qualifications:qualification.value.trim()||null,campaign_slogan:slogan.value.trim()||null,biography:biography.value.trim(),manifesto:manifesto.value.trim(),photo_url,campaign_poster_url,campaign_video_url});
+                  if(saved.error)throw saved.error;
+                  status.textContent="Candidate profile and campaign media saved.";editor.remove();await load();
+                }catch(error){status.textContent="Candidate could not be saved: "+(error.message||"Please try again.");save.disabled=false;save.textContent="Save candidate";}
+              };
             };card.append(add);
           }
         }
