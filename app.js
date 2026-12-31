@@ -3668,13 +3668,13 @@ function addPanelGuidance(panel) {
     if(sessions.error){renderMessage("Unable to load monthly sessions: "+sessions.error.message);return;}
     panelContent.innerHTML="";
     const title=document.createElement("h3");title.textContent="Monthly marking and result approval";panelContent.append(title);
-    const intro=document.createElement("p");intro.textContent="Grade submitted work. Marks are checked against the activity maximum. Results can only be published after the deadline and after each enrolled student has exactly eight subjects and 32 graded activities.";panelContent.append(intro);
+    const intro=document.createElement("p");intro.textContent="Objective-only assessments are marked automatically on submission. Theory and written answers remain in the manual marking queue. Release results whenever you are ready; RSEEN checks that each eligible student has exactly eight subjects and all 32 activities graded before publishing.";panelContent.append(intro);
     const select=document.createElement("select");select.className="form-control";
     sessions.data.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.title+" · "+s.status+" · closes "+s.ends_on;select.append(o);});
     if(!sessions.data.length){panelContent.append(document.createTextNode("No monthly sessions are available."));return;}
     const queue=document.createElement("div");queue.className="admin-results-queue";
     const status=document.createElement("p");status.setAttribute("role","status");
-    const finalize=document.createElement("button");finalize.type="button";finalize.className="btn btn-primary";finalize.textContent="Approve & Publish Monthly Results";
+    const finalize=document.createElement("button");finalize.type="button";finalize.className="btn btn-primary";finalize.textContent="Calculate & Release Results Now";
     const refresh=document.createElement("button");refresh.type="button";refresh.className="btn btn-secondary";refresh.textContent="Refresh submissions";
     const controls=document.createElement("div");controls.className="admin-action-row";controls.append(refresh,finalize);
     panelContent.append(select,controls,status,queue);
@@ -3700,7 +3700,7 @@ function addPanelGuidance(panel) {
       });
     }
     refresh.onclick=loadQueue;select.onchange=loadQueue;
-    finalize.onclick=async()=>{finalize.disabled=true;status.textContent="Checking marks and calculating results…";const result=await supabaseClient.rpc("admin_finalize_rseen_monthly_results",{p_session_id:select.value});if(result.error){status.textContent="Results not published: "+result.error.message;finalize.disabled=false;return;}status.textContent="Results published. "+(result.data?.results_finalised??"")+" result record(s) updated.";finalize.disabled=false;await renderAdminResultsPanel();};
+    finalize.onclick=async()=>{finalize.disabled=true;status.textContent="Checking all 32 activity marks, calculating scores and releasing results…";const result=await supabaseClient.rpc("admin_finalize_rseen_monthly_results",{p_session_id:select.value});if(result.error){status.textContent="Results not published: "+result.error.message;finalize.disabled=false;return;}status.textContent="Results published. "+(result.data?.results_finalised??"")+" result record(s) updated.";finalize.disabled=false;await renderAdminResultsPanel();};
     await loadQueue();
   }
 
