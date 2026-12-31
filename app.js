@@ -375,10 +375,11 @@
     const form = document.createElement("form");
     form.className = "auth-form";
     const levelOptions = ["JSS 1","JSS 2","JSS 3","SSS 1","SSS 2","SSS 3"];
+  const africanNationalityOptions = "<option value=\"Algeria\">Algeria</option><option value=\"Angola\">Angola</option><option value=\"Benin\">Benin</option><option value=\"Botswana\">Botswana</option><option value=\"Burkina Faso\">Burkina Faso</option><option value=\"Burundi\">Burundi</option><option value=\"Cabo Verde\">Cabo Verde</option><option value=\"Cameroon\">Cameroon</option><option value=\"Central African Republic\">Central African Republic</option><option value=\"Chad\">Chad</option><option value=\"Comoros\">Comoros</option><option value=\"Republic of the Congo\">Republic of the Congo</option><option value=\"Democratic Republic of the Congo\">Democratic Republic of the Congo</option><option value=\"Côte d’Ivoire\">Côte d’Ivoire</option><option value=\"Djibouti\">Djibouti</option><option value=\"Egypt\">Egypt</option><option value=\"Equatorial Guinea\">Equatorial Guinea</option><option value=\"Eritrea\">Eritrea</option><option value=\"Eswatini\">Eswatini</option><option value=\"Ethiopia\">Ethiopia</option><option value=\"Gabon\">Gabon</option><option value=\"The Gambia\">The Gambia</option><option value=\"Ghana\">Ghana</option><option value=\"Guinea\">Guinea</option><option value=\"Guinea-Bissau\">Guinea-Bissau</option><option value=\"Kenya\">Kenya</option><option value=\"Lesotho\">Lesotho</option><option value=\"Liberia\">Liberia</option><option value=\"Libya\">Libya</option><option value=\"Madagascar\">Madagascar</option><option value=\"Malawi\">Malawi</option><option value=\"Mali\">Mali</option><option value=\"Mauritania\">Mauritania</option><option value=\"Mauritius\">Mauritius</option><option value=\"Morocco\">Morocco</option><option value=\"Mozambique\">Mozambique</option><option value=\"Namibia\">Namibia</option><option value=\"Niger\">Niger</option><option value=\"Nigeria\">Nigeria</option><option value=\"Rwanda\">Rwanda</option><option value=\"São Tomé and Príncipe\">São Tomé and Príncipe</option><option value=\"Senegal\">Senegal</option><option value=\"Seychelles\">Seychelles</option><option value=\"Sierra Leone\">Sierra Leone</option><option value=\"Somalia\">Somalia</option><option value=\"South Africa\">South Africa</option><option value=\"South Sudan\">South Sudan</option><option value=\"Sudan\">Sudan</option><option value=\"Tanzania\">Tanzania</option><option value=\"Togo\">Togo</option><option value=\"Tunisia\">Tunisia</option><option value=\"Uganda\">Uganda</option><option value=\"Zambia\">Zambia</option><option value=\"Zimbabwe\">Zimbabwe</option>";
     form.innerHTML = `
       <div class="form-field"><label for="rseen-email">Gmail address</label><input id="rseen-email" name="email" type="email" autocomplete="username" required></div>
       <div class="form-field"><label for="rseen-password">${isAdmin ? "Administrator password" : "Student login code"}</label><input id="rseen-password" name="password" type="password" autocomplete="current-password" required placeholder="${isAdmin ? "Enter administrator password" : "Enter the code you created during registration"}"></div>
-      ${!isAdmin ? '<div id="rseen-register-fields" hidden><div class="form-field"><label for="rseen-fullname">Full name</label><input id="rseen-fullname" name="full_name" maxlength="120" autocomplete="name" placeholder="Enter your full name"></div><div class="form-field"><label for="rseen-level">Academic level</label><select id="rseen-level" name="class_level"><option value="">Select your class</option>'+levelOptions.map(x=>'<option value="'+x+'">'+x+'</option>').join("")+'</select></div><div class="form-field" id="rseen-dept-wrap" hidden><label for="rseen-dept">SSS department</label><select id="rseen-dept" name="department"><option value="">Select department</option><option>Science</option><option>Arts</option><option>Commercial</option></select></div></div>' : ""}
+      ${!isAdmin ? '<div id="rseen-register-fields" hidden><div class="form-field"><label for="rseen-fullname">Full name</label><input id="rseen-fullname" name="full_name" maxlength="120" autocomplete="name" placeholder="Enter your full name"></div><div class="form-field"><label for="rseen-nationality">Nationality</label><select id="rseen-nationality" name="nationality"><option value="">Select your African country</option><option value="Algeria">Algeria</option><option value="Angola">Angola</option><option value="Benin">Benin</option><option value="Botswana">Botswana</option><option value="Burkina Faso">Burkina Faso</option><option value="Burundi">Burundi</option><option value="Cabo Verde">Cabo Verde</option><option value="Cameroon">Cameroon</option><option value="Central African Republic">Central African Republic</option><option value="Chad">Chad</option><option value="Comoros">Comoros</option><option value="Republic of the Congo">Republic of the Congo</option><option value="Democratic Republic of the Congo">Democratic Republic of the Congo</option><option value="Côte d’Ivoire">Côte d’Ivoire</option><option value="Djibouti">Djibouti</option><option value="Egypt">Egypt</option><option value="Equatorial Guinea">Equatorial Guinea</option><option value="Eritrea">Eritrea</option><option value="Eswatini">Eswatini</option><option value="Ethiopia">Ethiopia</option><option value="Gabon">Gabon</option><option value="The Gambia">The Gambia</option><option value="Ghana">Ghana</option><option value="Guinea">Guinea</option><option value="Guinea-Bissau">Guinea-Bissau</option><option value="Kenya">Kenya</option><option value="Lesotho">Lesotho</option><option value="Liberia">Liberia</option><option value="Libya">Libya</option><option value="Madagascar">Madagascar</option><option value="Malawi">Malawi</option><option value="Mali">Mali</option><option value="Mauritania">Mauritania</option><option value="Mauritius">Mauritius</option><option value="Morocco">Morocco</option><option value="Mozambique">Mozambique</option><option value="Namibia">Namibia</option><option value="Niger">Niger</option><option value="Nigeria">Nigeria</option><option value="Rwanda">Rwanda</option><option value="São Tomé and Príncipe">São Tomé and Príncipe</option><option value="Senegal">Senegal</option><option value="Seychelles">Seychelles</option><option value="Sierra Leone">Sierra Leone</option><option value="Somalia">Somalia</option><option value="South Africa">South Africa</option><option value="South Sudan">South Sudan</option><option value="Sudan">Sudan</option><option value="Tanzania">Tanzania</option><option value="Togo">Togo</option><option value="Tunisia">Tunisia</option><option value="Uganda">Uganda</option><option value="Zambia">Zambia</option><option value="Zimbabwe">Zimbabwe</option></select></div><div class="form-field"><label for="rseen-level">Academic level</label><select id="rseen-level" name="class_level"><option value="">Select your class</option>'+levelOptions.map(x=>'<option value="'+x+'">'+x+'</option>').join("")+'</select></div><div class="form-field" id="rseen-dept-wrap" hidden><label for="rseen-dept">SSS department</label><select id="rseen-dept" name="department"><option value="">Select department</option><option>Science</option><option>Arts</option><option>Commercial</option></select></div></div>' : ""}
       <button class="btn btn-primary" type="submit">Sign In</button>
       ${!isAdmin ? '<button class="btn btn-secondary" id="rseen-register" type="button">New student? Create an account</button>' : ""}
       <button class="btn btn-secondary" id="rseen-reset" type="button">Forgot ${isAdmin ? "password" : "login code"}?</button>`;
@@ -494,8 +495,9 @@
       const fullName = form.querySelector("#rseen-fullname").value.trim();
       const classLevel = level.value;
       const department = form.querySelector("#rseen-dept")?.value || "";
-      if (!fullName || !email.value.trim() || password.value.length < 8 || !classLevel || (classLevel.startsWith("SSS") && !department)) {
-        status.textContent = "Enter your full name, Gmail, login code (at least 8 characters), class and SSS department where applicable.";
+      const nationality = form.querySelector("#rseen-nationality")?.value || "";
+      if (!fullName || !email.value.trim() || password.value.length < 8 || !nationality || !classLevel || (classLevel.startsWith("SSS") && !department)) {
+        status.textContent = "Enter your full name, Gmail, login code (at least 8 characters), African nationality, class and SSS department where applicable.";
         status.style.color = "#b42318";
         return;
       }
@@ -511,7 +513,8 @@
               account_type: "student",
               full_name: fullName,
               class_level: classLevel,
-              department: classLevel.startsWith("SSS") ? department : null
+              department: classLevel.startsWith("SSS") ? department : null,
+              nationality
             }
           }
         });
@@ -4999,7 +5002,7 @@ async function renderStudentNotificationsPanel() {
     try {
       const [profileResult, studentResult, bankResult] = await Promise.all([
         supabaseClient.from("profiles").select("full_name,phone,avatar_url").eq("id", user.id).maybeSingle(),
-        isAdmin ? Promise.resolve({ data: null, error: null }) : supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name,admission_year").eq("user_id", user.id).maybeSingle(),
+        isAdmin ? Promise.resolve({ data: null, error: null }) : supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name,admission_year,nationality").eq("user_id", user.id).maybeSingle(),
         isAdmin ? Promise.resolve({ data: null, error: null }) : supabaseClient.from("student_bank_details").select("bank_name,account_name,account_number").eq("student_id", user.id).maybeSingle()
       ]);
       if (profileResult.error) throw profileResult.error;
@@ -5033,12 +5036,14 @@ async function renderStudentNotificationsPanel() {
         <form id="profile-form" class="auth-form">
           <div class="form-field"><label for="p-fullname">Full Name</label><input id="p-fullname" name="full_name" value="${safe(profile.full_name || user.user_metadata?.full_name || "")}" required maxlength="120"></div>
           <div class="form-field"><label for="p-phone">Phone Number</label><input id="p-phone" name="phone" type="tel" value="${safe(profile.phone || "")}" maxlength="30" required></div>
-          ${isAdmin ? "" : '<div class="form-field"><label>Class Level (protected)</label><input value="' + safe(student.class_level || "Not assigned") + '" readonly></div><div class="form-field"><label>Department (protected)</label><input value="' + safe(student.department || "Not applicable") + '" readonly></div><div class="form-field"><label for="p-school">School Name</label><input id="p-school" name="school_name" value="' + safe(student.school_name || "") + '" maxlength="160" required></div>'}
+          ${isAdmin ? "" : '<div class="form-field"><label for="p-nationality">Nationality (African country)</label><select id="p-nationality" name="nationality" required><option value="">Select your nationality</option>'+africanNationalityOptions+'</select></div><div class="form-field"><label>Class Level (protected)</label><input value="' + safe(student.class_level || "Not assigned") + '" readonly></div><div class="form-field"><label>Department (protected)</label><input value="' + safe(student.department || "Not applicable") + '" readonly></div><div class="form-field"><label for="p-school">School Name</label><input id="p-school" name="school_name" value="' + safe(student.school_name || "") + '" maxlength="160" required></div>'}
           <button type="submit" class="btn btn-primary">Save Profile Details</button>
           <p id="profile-status" role="status" aria-live="polite" hidden></p>
         </form>`;
 
       if (!isAdmin) {
+        const nationalityField=document.getElementById("p-nationality");
+        if(nationalityField) nationalityField.value=student.nationality||"";
         const bankSection=document.createElement("section");bankSection.className="admin-record-card";
         const bankHeading=document.createElement("h3");bankHeading.textContent="Bank / payout account details";
         const bankNote=document.createElement("p");bankNote.textContent="Enter the account where RSEEN should send approved rewards or prizes. Your details are visible to authorised RSEEN administrators only.";
@@ -5119,13 +5124,13 @@ async function renderStudentNotificationsPanel() {
         actions.append(download,copy);
 
         const completeness=document.createElement("div");completeness.className="student-profile-completeness";
-        const required=[Boolean(profile.full_name),Boolean(user.email),Boolean(student.student_code),Boolean(student.class_level),Boolean(profile.phone),Boolean(student.school_name),!student.class_level?.startsWith("SSS")||Boolean(student.department)];
+        const required=[Boolean(profile.full_name),Boolean(user.email),Boolean(student.student_code),Boolean(student.class_level),Boolean(profile.phone),Boolean(student.school_name),Boolean(student.nationality),!student.class_level?.startsWith("SSS")||Boolean(student.department)];
         const percent=Math.round(required.filter(Boolean).length/required.length*100);
         const payoutComplete=Boolean(bank.bank_name&&bank.account_name&&bank.account_number);
         const completeTitle=document.createElement("strong");completeTitle.textContent="Profile completeness · "+percent+"%";
         const track=document.createElement("div");track.className="student-profile-progress";
         const fill=document.createElement("span");fill.style.width=percent+"%";track.appendChild(fill);
-        const completeNote=document.createElement("p");completeNote.textContent=percent===100?"Your essential student profile is complete. "+(payoutComplete?"Your reward payout details are also saved.":"You can add bank payout details later if you become eligible for a cash reward."):"Add your name, phone number, school and class details to complete your student identity. Profile photo and bank payout details are optional and do not lock your dashboard.";
+        const completeNote=document.createElement("p");completeNote.textContent=percent===100?"Your essential student profile is complete. "+(payoutComplete?"Your reward payout details are also saved.":"You can add bank payout details later if you become eligible for a cash reward."):"Add your name, phone number, African nationality, school and class details to complete your student identity. Profile photo and bank payout details are optional and do not lock your dashboard.";
         completeness.append(completeTitle,track,completeNote);
         identity.append(identityHeading,idCard,actions,downloadStatus,completeness);
         panelContent.appendChild(identity);
@@ -5202,7 +5207,8 @@ async function renderStudentNotificationsPanel() {
           if (profileError) throw profileError;
           if (!isAdmin) {
             const { error: studentError } = await supabaseClient.from("student_profiles").update({
-              school_name: values.school_name.trim() || null
+              school_name: values.school_name.trim() || null,
+              nationality: values.nationality.trim()
             }).eq("user_id", user.id);
             if (studentError) throw studentError;
           }
