@@ -2555,7 +2555,7 @@ function addPanelGuidance(panel) {
   async function renderStudentSupportPanel(){
  const auth=await supabaseClient.auth.getSession(),user=auth.data.session?.user;if(!user)return renderAuthPanel("student");panelContent.innerHTML="";
  const h=document.createElement("h3");h.textContent="RSEEN Complaints & Support";const intro=document.createElement("p");intro.textContent="Report account, payment, learning, assessment or technical problems. Attach up to three screenshots or PDF files. Never send your password or banking PIN.";
- const contact=document.createElement("section");contact.className="admin-record-card rseen-support-contact";const ch=document.createElement("h4");ch.textContent="Contact RSEEN Administration";const email=document.createElement("a");email.href="mailto:Ayabidemi07@gmail.com";email.textContent="Email: Ayabidemi07@gmail.com";const wa=document.createElement("a");wa.href="https://wa.me/2349157204402";wa.target="_blank";wa.rel="noopener noreferrer";wa.className="btn btn-primary";wa.textContent="Chat with RSEEN Admin on WhatsApp";const group=document.createElement("a");group.href="https://chat.whatsapp.com/EWbAbzPNX9eKRUwsYlf4OW?s=cl&p=a&iam=2";group.target="_blank";group.rel="noopener noreferrer";group.textContent="Join official RSEEN WhatsApp community";contact.append(ch,email,wa,group);
+ const contact=document.createElement("section");contact.className="admin-record-card rseen-support-contact";const ch=document.createElement("h4");ch.textContent="Contact RSEEN Administration";const email=document.createElement("a");email.href="mailto:Ayabidemi07@gmail.com";email.textContent="Email: Ayabidemi07@gmail.com";const wa=document.createElement("a");wa.href="https://wa.me/2349157204402";wa.target="_blank";wa.rel="noopener noreferrer";wa.className="btn btn-primary";wa.textContent="Chat with RSEEN Admin on WhatsApp";contact.append(ch,email,wa);
  const form=document.createElement("form");form.className="auth-form admin-record-card";const category=document.createElement("select");category.required=true;[["academic","Academic / learning"],["account","Account / login"],["payment","Payment / subscription"],["technical","Website / technical issue"],["assessment","Test / examination"],["complaint","Formal complaint"],["suggestion","Suggestion"],["other","Other"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;category.append(o);});
  const priority=document.createElement("select");[["normal","Normal priority"],["high","High priority"],["urgent","Urgent"],["low","Low priority"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;priority.append(o);});
  const subject=document.createElement("input");subject.required=true;subject.maxLength=120;subject.placeholder="Complaint title / what do you need help with?";const message=document.createElement("textarea");message.required=true;message.maxLength=5000;message.rows=6;message.placeholder="Describe what happened, what you expected, and what you already tried…";
@@ -3066,16 +3066,6 @@ async function renderStudentNotificationsPanel() {
     panelContent.append(wrap);
   }
 
-  function installWhatsAppCommunityGate(){
- const key="rseen_whatsapp_community_join_confirmed_v1";try{if(localStorage.getItem(key)==="yes")return;}catch(_){}
- const overlay=document.createElement("div");overlay.className="rseen-community-gate";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-labelledby","rseen-community-title");
- const card=document.createElement("section");card.className="rseen-community-gate-card";const eyebrow=document.createElement("small");eyebrow.textContent="WELCOME TO RSEEN";const title=document.createElement("h2");title.id="rseen-community-title";title.textContent="Join the official RSEEN WhatsApp community";const copy=document.createElement("p");copy.textContent="Join our official community for important announcements, learning updates and student information before continuing to the website.";
- const join=document.createElement("a");join.href="https://chat.whatsapp.com/EWbAbzPNX9eKRUwsYlf4OW?s=cl&p=a&iam=2";join.target="_blank";join.rel="noopener noreferrer";join.className="btn btn-primary";join.textContent="1. Join RSEEN WhatsApp Group";
- const note=document.createElement("p");note.className="rseen-community-note";note.textContent="Return here after joining and confirm below. WhatsApp does not provide this website with a reliable way to independently verify group membership; confirmation is self-reported.";
- const label=document.createElement("label");label.className="rseen-community-confirm";const check=document.createElement("input");check.type="checkbox";const span=document.createElement("span");span.textContent="I have joined the official RSEEN WhatsApp community.";label.append(check,span);
- const proceed=document.createElement("button");proceed.type="button";proceed.className="btn btn-primary";proceed.textContent="2. Confirm & Continue";proceed.disabled=true;check.onchange=()=>{proceed.disabled=!check.checked;};const status=document.createElement("p");status.setAttribute("role","status");proceed.onclick=()=>{if(!check.checked){status.textContent="Please join the group first.";return;}try{localStorage.setItem(key,"yes");}catch(_){}overlay.remove();};
- card.append(eyebrow,title,copy,join,note,label,proceed,status);overlay.append(card);document.body.append(overlay);
-}
 async function init() {
     supabaseClient.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") {
@@ -3083,12 +3073,6 @@ async function init() {
       }
     });
     if (footerYear) footerYear.textContent = new Date().getFullYear();
-    installWhatsAppCommunityGate();
-    if (!sessionStorage.getItem("rseen_community_join_confirmed")) {
-      const gate=document.createElement("div");gate.className="rseen-community-gate";gate.setAttribute("role","dialog");gate.setAttribute("aria-modal","true");gate.setAttribute("aria-labelledby","rseen-community-title");
-      const box=document.createElement("section");box.className="rseen-community-gate-card";const title=document.createElement("h2");title.id="rseen-community-title";title.textContent="Join the RSEEN WhatsApp Community";const copy=document.createElement("p");copy.textContent="Join our official WhatsApp community before continuing to RSEEN. Get important announcements, learning updates and student information.";const join=document.createElement("a");join.href="https://chat.whatsapp.com/EWbAbzPNX9eKRUwsYlf4OW?s=cl&p=a&iam=2";join.target="_blank";join.rel="noopener noreferrer";join.className="btn btn-primary";join.textContent="Join the official WhatsApp group";const note=document.createElement("small");note.textContent="After joining, return and confirm. WhatsApp does not provide this website with a membership-verification result; confirmation is self-reported.";const confirm=document.createElement("button");confirm.type="button";confirm.className="btn btn-secondary";confirm.textContent="I have joined — Continue";confirm.disabled=true;join.addEventListener("click",()=>{confirm.disabled=false;});confirm.addEventListener("click",()=>{sessionStorage.setItem("rseen_community_join_confirmed","yes");gate.remove();});box.append(title,copy,join,note,confirm);gate.append(box);document.body.append(gate);
-    }
-
 
     // Register the offline-capable install service worker.
     if ("serviceWorker" in navigator && window.location.protocol === "https:") {
