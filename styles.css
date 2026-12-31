@@ -2999,3 +2999,14 @@ html,body{min-height:100%;background:#f3f8f5}
 
 /* RSEEN learning centre */
 .rseen-course-manager .form-field label{display:block;margin-bottom:6px;color:#24583c;font-weight:750}.rseen-course-manager input,.rseen-course-manager select,.rseen-course-manager textarea{width:100%;min-width:0}.rseen-course-list{display:grid;gap:12px;margin-top:18px}.rseen-course-list>input,.rseen-course-list>select,.rseen-library-tools input,.rseen-library-tools select{width:100%;min-width:0;padding:11px;border:1px solid #d5e5da;border-radius:10px;background:#fff}.rseen-course-row,.rseen-student-resource-card{padding:15px;border:1px solid #dcebe2;border-radius:13px;background:#fff;margin:10px 0}.rseen-course-row p,.rseen-student-resource-card p{line-height:1.6;overflow-wrap:anywhere}.rseen-library-tools{display:grid;grid-template-columns:2fr 1fr;gap:9px;margin-top:14px}.rseen-student-resource-card details{padding:10px;background:#f4f9f5;border-radius:9px}.rseen-student-resource-card summary{color:#087b50;font-weight:750;cursor:pointer}.rseen-resource-content{padding-top:10px;white-space:pre-wrap;line-height:1.7;overflow-wrap:anywhere}.rseen-student-resource-card a{display:inline-block;margin-top:8px;color:#087b50;font-weight:750}@media(max-width:620px){.rseen-library-tools{grid-template-columns:1fr}}
+
+/* RSEEN FAQ, support desk and WhatsApp community gate */
+.rseen-support-contact{display:grid;gap:12px;background:#f3faf5}.rseen-support-contact a:not(.btn){color:#075b39;font-weight:700;overflow-wrap:anywhere}
+.rseen-ticket-card{padding:15px;border:1px solid #dcebe2;border-radius:13px;background:#fff;margin:12px 0;min-width:0}.rseen-ticket-card p{overflow-wrap:anywhere;line-height:1.6}
+.rseen-support-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.rseen-support-stats strong{font-size:1.5rem;color:#075b39}
+.rseen-faq-item{padding:12px 0;border-bottom:1px solid #e0ece4}.rseen-faq-item summary{cursor:pointer;color:#075b39;font-weight:750;line-height:1.5}.rseen-faq-item p{line-height:1.7;white-space:pre-wrap}
+.rseen-community-gate{position:fixed;inset:0;z-index:100000;background:rgba(3,25,14,.88);display:grid;place-items:center;padding:18px}
+.rseen-community-gate-card{width:min(100%,460px);padding:25px;border-radius:20px;background:#fff;box-shadow:0 22px 80px rgba(0,0,0,.28);display:grid;gap:15px}
+.rseen-community-gate-card h2{margin:0;color:#075b39}.rseen-community-gate-card p{line-height:1.65}.rseen-community-gate-card small{line-height:1.55;color:#617467}
+.rseen-community-gate-card .btn{width:100%;text-align:center;justify-content:center;padding:13px}.rseen-community-gate-card button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:620px){.rseen-support-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
