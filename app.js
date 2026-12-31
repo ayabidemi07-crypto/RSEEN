@@ -4303,8 +4303,7 @@ async function renderStudentNotificationsPanel() {
     document.querySelectorAll('[data-open-student]').forEach(button => button.addEventListener('click', () => openStudentLogin(false)));
     const welcomeYear = document.getElementById('welcome-year');
     if (welcomeYear) welcomeYear.textContent = "2027";
-    const heroStudentImage=document.querySelector(".graduation-hero-image");
-    if(heroStudentImage){fetch("/assets/rseen-welcome-students.b64?v=2027").then(r=>{if(!r.ok)throw new Error("image unavailable");return r.text();}).then(encoded=>{if(heroStudentImage.isConnected&&encoded.trim())heroStudentImage.src="data:image/webp;base64,"+encoded.trim();}).catch(()=>{});}
+
     // The administrator shortcut stays discreetly hidden in the top-right of the welcome header.
     document.getElementById('admin-portal-btn')?.addEventListener('click', () => openPortal('admin'));
     const leadershipHome = document.querySelector('#home-screen .welcome-wrap');
