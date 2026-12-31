@@ -1605,7 +1605,7 @@ function addPanelGuidance(panel) {
         const title=document.createElement("strong");title.textContent=item.question_text;
         const meta=document.createElement("p");meta.textContent=subjectName+" · "+item.activity_type.toUpperCase()+" · "+item.question_type.replace(/_/g," ")+" · "+item.difficulty+" · "+item.marks+" mark(s) · "+(item.is_active?(item.is_approved?"Approved":"Pending approval"):"Inactive");
         card.append(title,meta);
-        if(item.question_type==="multiple_choice"&&Array.isArray(item.options)){const list=document.createElement("ol");item.options.forEach((option,i)=>{const li=document.createElement("li");li.textContent=String.fromCharCode(65+i)+". "+String(option);list.append(li);});card.append(list);}
+        if(item.question_type==="multiple_choice"&&Array.isArray(item.options)){const list=document.createElement("ol");item.options.forEach((option,i)=>{const li=document.createElement("li");const optionLabel=option&&typeof option==="object"?(option.label||String.fromCharCode(65+i)):String.fromCharCode(65+i);const optionText=option&&typeof option==="object"?(option.text??option.value??""):option;li.textContent=optionLabel+". "+String(optionText);list.append(li);});card.append(list);}
         const answer=document.createElement("p");answer.textContent="Answer / marking guide: "+(item.answer_key?.answer||JSON.stringify(item.answer_key||{}));card.append(answer);
         if(item.explanation){const explanation=document.createElement("p");explanation.textContent="Explanation: "+item.explanation;card.append(explanation);}
         const rowActions=document.createElement("div");rowActions.className="admin-action-row";
@@ -1734,8 +1734,8 @@ function addPanelGuidance(panel) {
             if(q.question_type==="multiple_choice"&&Array.isArray(q.options)&&q.options.length){
               q.options.forEach((option,optionIndex)=>{
                 const label=document.createElement("label");label.className="question-option";
-                const input=document.createElement("input");input.type="radio";input.name="answer_"+q.id;input.value=String(option);input.required=optionIndex===0;
-                label.append(input,document.createTextNode(String.fromCharCode(65+optionIndex)+". "+String(option)));group.append(label);
+                const input=document.createElement("input");input.type="radio";input.name="answer_"+q.id;const optionLabel=option&&typeof option==="object"?(option.label||String.fromCharCode(65+optionIndex)):String.fromCharCode(65+optionIndex);const optionText=option&&typeof option==="object"?(option.text??option.value??""):option;input.value=option&&typeof option==="object"?optionLabel:String(option);input.required=optionIndex===0;
+                label.append(input,document.createTextNode(optionLabel+". "+String(optionText)));group.append(label);
                 if(optionIndex===0)answerFields.push({id:q.id,read:()=>form.querySelector('input[name="answer_'+q.id+'"]:checked')?.value||"",write:value=>{const target=Array.from(form.querySelectorAll('input[name="answer_'+q.id+'"]')).find(el=>el.value===value);if(target)target.checked=true;}});
               });
             }else{
