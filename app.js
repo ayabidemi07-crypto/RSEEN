@@ -529,13 +529,16 @@
         label.append(input,document.createTextNode(name + code)); list.appendChild(label);
       });
       const button = document.createElement("button"); button.type = "submit"; button.className = "btn btn-primary"; button.textContent = "Save exactly 8 subjects";
-      const refreshCount = () => { const n = form.querySelectorAll("input[name=subject]:checked").length; count.textContent = n + " of 8 subjects selected."; form.querySelectorAll("input[name=subject]").forEach(x => { x.disabled = n >= 8 && !x.checked; }); };
+      const selectionLocked=selected.size===8;
+      const refreshCount = () => { const n = form.querySelectorAll("input[name=subject]:checked").length; count.textContent = n + " of 8 subjects selected."; form.querySelectorAll("input[name=subject]").forEach(x => { x.disabled = selectionLocked || (n >= 8 && !x.checked); }); };
+      if(selectionLocked){button.disabled=true;status.textContent="Your eight subjects are saved and locked for this monthly session. They remain unchanged until the session end date.";}
       list.addEventListener("change",refreshCount);
       form.append(count,list,button,status); panelContent.append(h,p,form); refreshCount();
       if (!paid.data || !paid.data.length) { status.textContent = "Your monthly payment must be confirmed by an administrator before saving subjects."; button.disabled = true; }
       if (!available.length) { status.textContent = "No subjects have been configured for your class in this session."; button.disabled = true; }
       form.onsubmit = async event => {
         event.preventDefault();
+        if(selectionLocked){status.textContent="Your subject selection is locked until this monthly session ends.";return;}
         const ids = Array.from(form.querySelectorAll("input[name=subject]:checked")).map(x => x.value);
         if (ids.length !== 8) { status.textContent = "Select exactly 8 subjects."; return; }
         if (!paid.data || !paid.data.length) { status.textContent = "Payment confirmation is required."; return; }
@@ -3815,8 +3818,8 @@ async function renderStudentNotificationsPanel() {
         </div>
         <form id="profile-form" class="auth-form">
           <div class="form-field"><label for="p-fullname">Full Name</label><input id="p-fullname" name="full_name" value="${safe(profile.full_name || user.user_metadata?.full_name || "")}" required maxlength="120"></div>
-          <div class="form-field"><label for="p-phone">Phone Number</label><input id="p-phone" name="phone" type="tel" value="${safe(profile.phone || "")}" maxlength="30"></div>
-          ${isAdmin ? "" : '<div class="form-field"><label>Class Level (protected)</label><input value="' + safe(student.class_level || "Not assigned") + '" readonly></div><div class="form-field"><label>Department (protected)</label><input value="' + safe(student.department || "Not applicable") + '" readonly></div><div class="form-field"><label for="p-school">School Name</label><input id="p-school" name="school_name" value="' + safe(student.school_name || "") + '" maxlength="160"></div>'}
+          <div class="form-field"><label for="p-phone">Phone Number</label><input id="p-phone" name="phone" type="tel" value="${safe(profile.phone || "")}" maxlength="30" required></div>
+          ${isAdmin ? "" : '<div class="form-field"><label>Class Level (protected)</label><input value="' + safe(student.class_level || "Not assigned") + '" readonly></div><div class="form-field"><label>Department (protected)</label><input value="' + safe(student.department || "Not applicable") + '" readonly></div><div class="form-field"><label for="p-school">School Name</label><input id="p-school" name="school_name" value="' + safe(student.school_name || "") + '" maxlength="160" required></div>'}
           <button type="submit" class="btn btn-primary">Save Profile Details</button>
           <p id="profile-status" role="status" aria-live="polite" hidden></p>
         </form>`;
