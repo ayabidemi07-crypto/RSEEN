@@ -2522,13 +2522,13 @@ function addPanelGuidance(panel) {
           const returnButton=document.createElement("button");returnButton.type="button";returnButton.className="btn btn-secondary";returnButton.textContent="Return to questions";
           const confirmSubmit=document.createElement("button");confirmSubmit.type="button";confirmSubmit.className="btn btn-primary";confirmSubmit.textContent="Submit final answers";
           returnButton.addEventListener("click",()=>{reviewPanel.hidden=true;reviewPanel.style.display="none";questionNavigator.hidden=false;questionNavigator.style.display="block";renderQuestionStep(currentQuestionIndex);});
-          confirmSubmit.addEventListener("click",()=>{const unanswered=answerFields.filter(field=>!String(field.read()||"").trim()).length;if(unanswered&&!window.confirm("You still have "+unanswered+" unanswered question(s). Submit your attempt anyway? You cannot change it after submission."))return;submitAssessment("manual",true);});
+          const updateConfirmSubmitLabel=()=>{const unanswered=answerFields.filter(field=>!String(field.read()||"").trim()).length;confirmSubmit.textContent=unanswered?"Submit with "+unanswered+" unanswered":"Submit final answers";};updateConfirmSubmitLabel();confirmSubmit.addEventListener("click",()=>{updateConfirmSubmitLabel();submitAssessment("manual",true);});
           reviewPanel.append(reviewHeading,reviewIntro,reviewSummary,reviewList,returnButton,confirmSubmit);form.append(reviewPanel);
           const showAttemptReview=()=>{
             questionCards.forEach(item=>{item.hidden=true;item.style.display="none";});questionNavigator.hidden=true;questionNavigator.style.display="none";reviewPanel.hidden=false;reviewPanel.style.display="block";
             const answered=answerFields.filter(field=>String(field.read()||"").trim()).length;
             const flagged=flaggedQuestions.size;const unanswered=answerFields.length-answered;
-            reviewSummary.textContent=answered+" answered · "+unanswered+" unanswered · "+flagged+" flagged for review";
+            reviewSummary.textContent=answered+" answered · "+unanswered+" unanswered · "+flagged+" flagged for review. You may submit now; unanswered questions will receive no marks.";confirmSubmit.textContent=unanswered?"Submit with "+unanswered+" unanswered":"Submit final answers";
             reviewList.innerHTML="";
             answerFields.forEach((field,index)=>{const row=document.createElement("button");row.type="button";row.className="rseen-review-row";const label=document.createElement("strong");label.textContent="Question "+(index+1);const state=document.createElement("span");state.textContent=String(field.read()||"").trim()?(flaggedQuestions.has(index)?"Answered · Flagged":"Answered"):(flaggedQuestions.has(index)?"Unanswered · Flagged":"Not answered");row.append(label,state);row.addEventListener("click",()=>{reviewPanel.hidden=true;questionNavigator.hidden=false;renderQuestionStep(index);});reviewList.append(row);});
           };
