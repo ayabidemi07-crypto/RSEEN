@@ -497,7 +497,7 @@
     try {
       const [studentRes, sessionRes] = await Promise.all([
         supabaseClient.from("student_profiles").select("class_level,department").eq("user_id",user.id).maybeSingle(),
-        supabaseClient.from("monthly_sessions").select("id,title,monthly_fee_ngn").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle()
+        supabaseClient.from("monthly_sessions").select("id,title,monthly_fee_ngn,starts_on,ends_on").lte("starts_on",new Date().toISOString().slice(0,10)).gte("ends_on",new Date().toISOString().slice(0,10)).order("starts_on",{ascending:false}).limit(1).maybeSingle()
       ]);
       if (studentRes.error) throw studentRes.error;
       if (sessionRes.error) throw sessionRes.error;
@@ -561,8 +561,9 @@
     if (!user) return renderAuthPanel("student");
     panelContent.textContent = "Loading your selected subjects…";
     try {
+      const today=new Date().toISOString().slice(0,10);
       const sessionResult = await supabaseClient.from("monthly_sessions")
-        .select("id,title,starts_on,ends_on").eq("status","active")
+        .select("id,title,starts_on,ends_on").lte("starts_on",today).gte("ends_on",today)
         .order("starts_on",{ascending:false}).limit(1).maybeSingle();
       if (sessionResult.error) throw sessionResult.error;
       if (!sessionResult.data) {
@@ -999,6 +1000,10 @@
     const result=await supabaseClient.rpc("admin_list_rseen_students");
     if(result.error){renderMessage("Unable to load complete student records: "+result.error.message);return;}
     const students=result.data||[];
+    const bankResult=students.length?await supabaseClient.from("student_bank_details").select("student_id,bank_name,account_name,account_number").in("student_id",students.map(s=>s.user_id)): {data:[],error:null};
+    if(bankResult.error){renderMessage("Student profiles loaded, but bank details could not be loaded: "+bankResult.error.message);return;}
+    const bankByStudent=new Map((bankResult.data||[]).map(b=>[b.student_id,b]));
+    students.forEach(student=>{student.bank_details=bankByStudent.get(student.user_id)||null;});
     panelContent.innerHTML="";
     const intro=document.createElement("p");
     intro.textContent=students.length+" student account(s). Select a student to review their full registration profile, update class/contact details, send a secure password-reset email, or open/suspend access.";
@@ -1008,7 +1013,7 @@
     panelContent.append(intro,search,status,list);
     function renderRows(){
       const term=search.value.trim().toLowerCase();list.innerHTML="";
-      const rows=students.filter(s=>[s.full_name,s.email,s.student_code,s.class_level,s.department,s.phone,s.school_name].join(" ").toLowerCase().includes(term));
+      const rows=students.filter(s=>[s.full_name,s.email,s.student_code,s.class_level,s.department,s.phone,s.school_name,s.bank_details?.bank_name,s.bank_details?.account_name,s.bank_details?.account_number].join(" ").toLowerCase().includes(term));
       const count=document.createElement("p");count.textContent=rows.length+" matching student(s)";list.append(count);
       rows.forEach(student=>{
         const card=document.createElement("article");card.className="admin-record-card admin-student-card";
@@ -1017,7 +1022,7 @@
         else{const avatar=document.createElement("div");avatar.className="admin-student-avatar admin-student-avatar-empty";avatar.textContent=(student.full_name||"S").trim().charAt(0).toUpperCase();head.append(avatar);}
         const identity=document.createElement("div");const name=document.createElement("strong");name.textContent=student.full_name||"Unnamed student";const code=document.createElement("p");code.textContent=(student.student_code||"No student code")+" · "+(student.class_level||"Class not set")+(student.department?" · "+student.department:"");identity.append(name,code);head.append(identity);card.append(head);
         const details=document.createElement("div");details.className="admin-student-details";
-        [["Email",student.email],["Phone",student.phone],["School",student.school_name],["Admission year",student.admission_year],["Registered",student.registered_at?new Date(student.registered_at).toLocaleString():"—"],["Email verified",student.email_confirmed_at?"Yes":"Not yet"],["Last sign-in",student.last_sign_in_at?new Date(student.last_sign_in_at).toLocaleString():"No sign-in recorded"],["Account status",student.account_status||"active"]].forEach(([label,value])=>{const p=document.createElement("p");const b=document.createElement("b");b.textContent=label+": ";p.append(b,document.createTextNode(value==null||value===""?"—":String(value)));details.append(p);});
+        [["Email",student.email],["Phone",student.phone],["School",student.school_name],["Bank",student.bank_details?.bank_name],["Account name",student.bank_details?.account_name],["Account number",student.bank_details?.account_number],["Admission year",student.admission_year],["Registered",student.registered_at?new Date(student.registered_at).toLocaleString():"—"],["Email verified",student.email_confirmed_at?"Yes":"Not yet"],["Last sign-in",student.last_sign_in_at?new Date(student.last_sign_in_at).toLocaleString():"No sign-in recorded"],["Account status",student.account_status||"active"]].forEach(([label,value])=>{const p=document.createElement("p");const b=document.createElement("b");b.textContent=label+": ";p.append(b,document.createTextNode(value==null||value===""?"—":String(value)));details.append(p);});
         card.append(details);
         const actions=document.createElement("div");actions.className="admin-action-row";
         const edit=document.createElement("button");edit.type="button";edit.className="btn btn-secondary";edit.textContent="Edit student details";
@@ -3583,7 +3588,8 @@ async function renderStudentNotificationsPanel() {
       print.className = "btn btn-secondary";
       print.textContent = "Print";
       print.addEventListener("click", () => window.print());
-      actions.append(overview, refresh, print);
+      actions.append(overview, refresh);
+      if (["profile","certificates"].includes(panel.id)) actions.append(print);
     }
     banner.append(copy, actions);
     panelContent.insertBefore(banner, panelContent.firstChild);
@@ -3600,6 +3606,22 @@ async function renderStudentNotificationsPanel() {
     const auth = await supabaseClient.auth.getSession();
     const session = auth.data && auth.data.session;
     let adminAccessVerified = false;
+    if (portalKey === "student" && session?.user && !["profile","logout"].includes(panel.id)) {
+      const uid=session.user.id;
+      const [p,sp,b]=await Promise.all([
+        supabaseClient.from("profiles").select("full_name,phone,avatar_url").eq("id",uid).maybeSingle(),
+        supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name").eq("user_id",uid).maybeSingle(),
+        supabaseClient.from("student_bank_details").select("bank_name,account_name,account_number").eq("student_id",uid).maybeSingle()
+      ]);
+      if(p.error||sp.error||b.error){renderMessage("RSEEN could not verify your profile details right now. Please refresh and try again.");return;}
+      const pr=p.data||{},st=sp.data||{},bk=b.data||{},missing=[];
+      if(!pr.full_name)missing.push("full name");if(!pr.phone)missing.push("phone number");if(!pr.avatar_url)missing.push("profile picture");
+      if(!st.student_code)missing.push("student code");if(!st.class_level)missing.push("class level");if(!st.school_name)missing.push("school name");
+      if(st.class_level?.startsWith("SSS")&&!st.department)missing.push("SSS department");
+      if(!bk.bank_name)missing.push("bank name");if(!bk.account_name)missing.push("account name");if(!bk.account_number)missing.push("10-digit bank account number");
+      if(missing.length){panelContent.innerHTML="";const card=document.createElement("section");card.className="admin-record-card";const h=document.createElement("h3");h.textContent="Complete your student profile first";const note=document.createElement("p");note.textContent="To identify you correctly and pay approved rewards, complete these details before using the student dashboard: "+missing.join(", ")+".";
+        const go=document.createElement("button");go.type="button";go.className="btn btn-primary";go.textContent="Complete My Profile";go.onclick=()=>selectPanel(PORTALS.student.panels.find(x=>x.id==="profile"));card.append(h,note,go);panelContent.append(card);return;}
+    }
     if (portalKey === "admin" && session?.user) {
       panelContent.textContent = "Checking administrator access…";
       const result = await supabaseClient.rpc("get_rseen_admin_overview");
@@ -3735,7 +3757,7 @@ async function renderStudentNotificationsPanel() {
       printPanel.textContent = "Print / Save";
       printPanel.addEventListener("click", () => window.print());
       toolsActions.append(refreshPanel);
-      if (!["profile","certificates"].includes(panel.id)) toolsActions.append(printPanel);
+      if (["profile","certificates"].includes(panel.id)) toolsActions.append(printPanel);
       toolsBar.append(toolsInfo, toolsActions);
       panelContent.appendChild(toolsBar);
     }
@@ -3758,14 +3780,17 @@ async function renderStudentNotificationsPanel() {
     const user = session.user;
     panelContent.textContent = "Loading your profile…";
     try {
-      const [profileResult, studentResult] = await Promise.all([
+      const [profileResult, studentResult, bankResult] = await Promise.all([
         supabaseClient.from("profiles").select("full_name,phone,avatar_url").eq("id", user.id).maybeSingle(),
-        isAdmin ? Promise.resolve({ data: null, error: null }) : supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name,admission_year").eq("user_id", user.id).maybeSingle()
+        isAdmin ? Promise.resolve({ data: null, error: null }) : supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name,admission_year").eq("user_id", user.id).maybeSingle(),
+        isAdmin ? Promise.resolve({ data: null, error: null }) : supabaseClient.from("student_bank_details").select("bank_name,account_name,account_number").eq("student_id", user.id).maybeSingle()
       ]);
       if (profileResult.error) throw profileResult.error;
       if (studentResult.error) throw studentResult.error;
+      if (bankResult.error) throw bankResult.error;
       const profile = profileResult.data || {};
       const student = studentResult.data || {};
+      const bank = bankResult.data || {};
       const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
       const avatarUrl = profile.avatar_url || "";
       const title = isAdmin ? "Administrator Profile" : "Student Profile";
@@ -3797,6 +3822,16 @@ async function renderStudentNotificationsPanel() {
         </form>`;
 
       if (!isAdmin) {
+        const bankSection=document.createElement("section");bankSection.className="admin-record-card";
+        const bankHeading=document.createElement("h3");bankHeading.textContent="Bank / payout account details";
+        const bankNote=document.createElement("p");bankNote.textContent="Enter the account where RSEEN should send approved rewards or prizes. Your details are visible to authorised RSEEN administrators only.";
+        const bankForm=document.createElement("form");bankForm.className="auth-form";bankForm.id="student-bank-details-form";
+        bankForm.innerHTML='<div class="form-field"><label for="student-bank-name">Bank name</label><input id="student-bank-name" name="bank_name" maxlength="100" required></div><div class="form-field"><label for="student-bank-account-name">Account name</label><input id="student-bank-account-name" name="account_name" maxlength="120" required></div><div class="form-field"><label for="student-bank-account-number">Account number</label><input id="student-bank-account-number" name="account_number" inputmode="numeric" autocomplete="off" maxlength="10" pattern="[0-9]{10}" required></div><button type="submit" class="btn btn-primary">Save Bank Details</button><p id="student-bank-status" role="status" aria-live="polite"></p>';
+        bankForm.querySelector('[name="bank_name"]').value=bank.bank_name||"";
+        bankForm.querySelector('[name="account_name"]').value=bank.account_name||"";
+        bankForm.querySelector('[name="account_number"]').value=bank.account_number||"";
+        bankSection.append(bankHeading,bankNote,bankForm);panelContent.append(bankSection);
+        bankForm.onsubmit=async event=>{event.preventDefault();const values=Object.fromEntries(new FormData(bankForm).entries());const saveButton=bankForm.querySelector('button[type="submit"]');const feedback=bankForm.querySelector('[role="status"]');const accountNumber=values.account_number.trim();if(!/^\d{10}$/.test(accountNumber)){feedback.textContent="Enter a valid 10-digit Nigerian bank account number.";return;}saveButton.disabled=true;feedback.textContent="Saving your payout details…";try{const saved=await supabaseClient.from("student_bank_details").upsert({student_id:user.id,bank_name:values.bank_name.trim(),account_name:values.account_name.trim(),account_number:accountNumber,updated_at:new Date().toISOString()},{onConflict:"student_id"});if(saved.error)throw saved.error;feedback.textContent="Your bank details have been saved securely.";feedback.style.color="green";}catch(error){feedback.textContent="Could not save bank details: "+(error.message||"Please retry.");feedback.style.color="#b42318";}finally{saveButton.disabled=false;}};
         const identity = document.createElement("section");
         identity.className = "student-identity-centre";
         const identityHeading = document.createElement("div");
@@ -3867,13 +3902,12 @@ async function renderStudentNotificationsPanel() {
         actions.append(download,copy);
 
         const completeness=document.createElement("div");completeness.className="student-profile-completeness";
-        const required=[Boolean(profile.full_name),Boolean(user.email),Boolean(student.student_code),Boolean(student.class_level)];
-        const optional=[Boolean(profile.phone),Boolean(student.school_name),Boolean(avatarUrl),Boolean(student.admission_year)];
-        const percent=Math.round((required.filter(Boolean).length+optional.filter(Boolean).length)/8*100);
+        const required=[Boolean(profile.full_name),Boolean(user.email),Boolean(student.student_code),Boolean(student.class_level),Boolean(profile.phone),Boolean(student.school_name),Boolean(avatarUrl),Boolean(bank.bank_name),Boolean(bank.account_name),Boolean(bank.account_number)];
+        const percent=Math.round(required.filter(Boolean).length/required.length*100);
         const completeTitle=document.createElement("strong");completeTitle.textContent="Profile completeness · "+percent+"%";
         const track=document.createElement("div");track.className="student-profile-progress";
         const fill=document.createElement("span");fill.style.width=percent+"%";track.appendChild(fill);
-        const completeNote=document.createElement("p");completeNote.textContent=percent===100?"Your profile has all currently available details.":"Add a phone number, school name and profile photo where available to complete your student profile.";
+        const completeNote=document.createElement("p");completeNote.textContent=percent===100?"Your required profile and payout details are complete.":"Complete your name, phone number, school, profile photo and bank payout details. Student dashboard panels remain locked until all required fields are saved.";
         completeness.append(completeTitle,track,completeNote);
         identity.append(identityHeading,idCard,actions,downloadStatus,completeness);
         panelContent.appendChild(identity);
