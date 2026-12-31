@@ -4844,3 +4844,29 @@ html,body{overflow-x:clip;overflow-y:auto!important;overscroll-behavior-y:auto!i
   #home-screen .welcome-links a{flex:0 0 auto}
   #home-screen .graduation-hero{margin-left:-12px!important;margin-right:-12px!important}
 }
+
+
+/* RSEEN v62: stable half-width navigation, full green menu surface and reduced motion. */
+#dashboard-shell .sidebar{background:#075b39!important;color:#fff!important;border:0!important;box-shadow:none!important;transition:none!important;}
+#dashboard-shell .sidebar-header{background:#075b39!important;color:#fff!important;border:0!important;}
+#dashboard-shell .sidebar-title,#dashboard-shell .sidebar-eyebrow,#dashboard-shell .sidebar-notice{color:#e2f4e8!important;}
+#dashboard-shell .sidebar-nav{background:#075b39!important;padding:12px 10px!important;gap:5px!important;scrollbar-width:thin;}
+#dashboard-shell .sidebar-nav .nav-item{background:transparent!important;color:#f4fff7!important;border:1px solid transparent!important;border-radius:9px!important;min-height:42px;}
+#dashboard-shell .sidebar-nav .nav-item:hover,#dashboard-shell .sidebar-nav .nav-item[aria-current="page"]{background:#e8f5ec!important;color:#075b39!important;border-color:#c5e2cf!important;}
+#dashboard-shell .sidebar-footer{background:#064b30!important;border:0!important;color:#e2f4e8!important;}
+#dashboard-shell .sidebar-footer .logout-btn{background:#fff!important;color:#075b39!important;}
+#dashboard-shell .main-content{min-width:0!important;}
+@media(max-width:760px){
+ #dashboard-shell .sidebar{position:fixed!important;top:60px!important;bottom:0!important;left:0!important;width:50vw!important;min-width:50vw!important;max-width:50vw!important;height:calc(100dvh - 60px)!important;max-height:calc(100dvh - 60px)!important;z-index:220!important;transform:none!important;transition:none!important;}
+ #dashboard-shell .sidebar-backdrop{background:transparent!important;backdrop-filter:none!important;}
+ #dashboard-shell .sidebar.is-open{visibility:visible!important;opacity:1!important;pointer-events:auto!important;}
+ #dashboard-shell .sidebar-header{padding:13px 10px!important;}
+ #dashboard-shell .sidebar-title{font-size:.9rem!important;}
+ #dashboard-shell .sidebar-nav{padding:8px 7px!important;}
+ #dashboard-shell .sidebar-nav .nav-item{padding:10px 8px!important;font-size:.78rem!important;}
+ #dashboard-shell .sidebar-footer{padding:8px!important;}
+ #dashboard-shell .sidebar-notice{display:none!important;}
+ #dashboard-shell .main-content{padding:13px 10px 20px!important;}
+}
+@media(max-width:390px){#dashboard-shell .sidebar{width:52vw!important;min-width:52vw!important;max-width:52vw!important;}#dashboard-shell .sidebar-nav .nav-item{font-size:.73rem!important;padding:9px 6px!important;}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}}
