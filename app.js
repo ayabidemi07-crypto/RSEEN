@@ -5069,28 +5069,54 @@ async function renderStudentNotificationsPanel() {
     if ("serviceWorker" in navigator && window.location.protocol === "https:") {
       window.addEventListener("load", () => navigator.serviceWorker.register("/service-worker.js").catch(err => console.warn("RSEEN offline support could not be enabled:", err)));
     }
+    const installSection = document.querySelector(".welcome-install-section");
     const installButton = document.getElementById("install-app-btn");
+    const installNotice = document.getElementById("install-notice");
+    const installNoticeButton = document.getElementById("install-notice-btn");
+    const installNoticeClose = document.getElementById("install-notice-close");
     const installHelp = document.getElementById("install-help");
+    const isInstalledApp = () => Boolean(
+      window.matchMedia?.("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true
+    );
+    const hideInstallUI = () => {
+      if (installSection) installSection.hidden = true;
+      if (installNotice) installNotice.hidden = true;
+      if (installHelp) installHelp.hidden = true;
+    };
+    const runInstallPrompt = async () => {
+      if (!deferredInstallPrompt) return;
+      const promptEvent = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      try {
+        await promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
+        if (choice?.outcome === "accepted") hideInstallUI();
+        else if (installNotice) installNotice.hidden = true;
+      } catch (error) {
+        console.warn("RSEEN installation prompt could not be opened:", error);
+        if (installNotice) installNotice.hidden = true;
+      }
+    };
+    // Only browsers that expose a real install prompt see this notification.
+    // Installed copies and browsers without install support never see a false prompt.
+    if (isInstalledApp()) hideInstallUI();
     window.addEventListener("beforeinstallprompt", event => {
+      if (isInstalledApp()) return;
       event.preventDefault();
       deferredInstallPrompt = event;
-      if (installButton) installButton.hidden = false;
+      if (installSection) installSection.hidden = false;
+      if (installNotice) installNotice.hidden = false;
       if (installHelp) installHelp.hidden = true;
     });
-    if (installButton) installButton.addEventListener("click", async () => {
-      if (!deferredInstallPrompt) {
-        if (installHelp) installHelp.hidden = false;
-        return;
-      }
-      deferredInstallPrompt.prompt();
-      await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      installButton.hidden = true;
+    installButton?.addEventListener("click", runInstallPrompt);
+    installNoticeButton?.addEventListener("click", runInstallPrompt);
+    installNoticeClose?.addEventListener("click", () => {
+      if (installNotice) installNotice.hidden = true;
     });
     window.addEventListener("appinstalled", () => {
       deferredInstallPrompt = null;
-      if (installButton) installButton.hidden = true;
-      if (installHelp) installHelp.hidden = true;
+      hideInstallUI();
     });
 
     // Temporary code-only demo access until backend implementation is complete.
@@ -5139,7 +5165,7 @@ async function renderStudentNotificationsPanel() {
     document.getElementById('open-leadership-dashboard')?.addEventListener('click', async () => {
       if (leadershipHome) leadershipHome.hidden = true;
       if (leadershipDashboard) leadershipDashboard.hidden = false;
-      await renderLeadershipCouncil();
+      renderLeadershipCouncil().catch(error => console.warn('RSEEN leadership preview could not be refreshed:', error));
       window.scrollTo({top:0,behavior:'instant'});
     });
     document.getElementById('leadership-back-home')?.addEventListener('click', () => {
