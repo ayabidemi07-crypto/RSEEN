@@ -2371,18 +2371,33 @@ function addPanelGuidance(panel) {
         let currentQuestionIndex=0;
         let renderQuestionStep=()=>{};
         if(questions.length){
+          const examToolbar=document.createElement("section");examToolbar.className="rseen-exam-toolbar";
+          const examLabel=document.createElement("div");examLabel.className="rseen-exam-toolbar-label";examLabel.textContent=kind==="examination"?"EXAMINATION":"ASSESSMENT";
+          const examInstruction=document.createElement("p");examInstruction.textContent="Choose the best answer for each question. You can move between questions and review your answers before submitting.";
+          const examProgress=document.createElement("div");examProgress.className="rseen-exam-progress-track";
+          const examProgressFill=document.createElement("span");examProgress.append(examProgressFill);
+          const examProgressText=document.createElement("strong");examProgressText.className="rseen-exam-progress-text";examProgressText.textContent="0 of "+questions.length+" answered";
+          examToolbar.append(examLabel,examInstruction,examProgress,examProgressText);form.append(examToolbar);
           questions.forEach((q,index)=>{
             const group=document.createElement("fieldset");group.className="question-answer-card rseen-question-step";
-            const legend=document.createElement("legend");legend.textContent=(index+1)+". "+q.question_text+" ("+q.marks+" mark"+(Number(q.marks)===1?"":"s")+")";group.append(legend);
+            const legend=document.createElement("legend");legend.textContent="QUESTION "+(index+1);
+            const prompt=document.createElement("div");prompt.className="rseen-question-prompt";prompt.textContent=q.question_text;
+            const marks=document.createElement("span");marks.className="rseen-question-marks";marks.textContent=String(q.marks)+" mark"+(Number(q.marks)===1?"":"s");
+            const questionMeta=document.createElement("div");questionMeta.className="rseen-question-meta";questionMeta.append(legend,marks);
+            group.append(questionMeta,prompt);
             if(q.question_type==="multiple_choice"&&Array.isArray(q.options)&&q.options.length){
+              const optionList=document.createElement("div");optionList.className="rseen-option-list";
               q.options.forEach((option,optionIndex)=>{
-                const label=document.createElement("label");label.className="question-option";
+                const label=document.createElement("label");label.className="question-option rseen-jamb-option";
                 const input=document.createElement("input");input.type="radio";input.name="answer_"+q.id;const optionLabel=option&&typeof option==="object"?(option.label||String.fromCharCode(65+optionIndex)):String.fromCharCode(65+optionIndex);const optionText=option&&typeof option==="object"?(option.text??option.value??""):option;input.value=option&&typeof option==="object"?optionLabel:String(option);input.required=false;
-                label.append(input,document.createTextNode(optionLabel+". "+String(optionText)));group.append(label);
+                const letter=document.createElement("span");letter.className="rseen-option-letter";letter.textContent=optionLabel;
+                const answerText=document.createElement("span");answerText.className="rseen-option-text";answerText.textContent=String(optionText);
+                label.append(input,letter,answerText);optionList.append(label);
                 if(optionIndex===0)answerFields.push({id:q.id,read:()=>form.querySelector('input[name="answer_'+q.id+'"]:checked')?.value||"",write:value=>{const target=Array.from(form.querySelectorAll('input[name="answer_'+q.id+'"]')).find(el=>el.value===value);if(target)target.checked=true;}});
               });
+              group.append(optionList);
             }else{
-              const answer=document.createElement("textarea");answer.required=false;answer.rows=q.question_type==="essay"?5:2;answer.maxLength=12000;answer.placeholder="Write your answer here…";group.append(answer);
+              const answer=document.createElement("textarea");answer.required=false;answer.rows=q.question_type==="essay"?5:2;answer.maxLength=12000;answer.placeholder="Type your answer here…";group.append(answer);
               answerFields.push({id:q.id,read:()=>answer.value.trim(),write:value=>{answer.value=value||"";}});
             }
             group.hidden=true;form.append(group);questionCards.push(group);
@@ -2392,19 +2407,25 @@ function addPanelGuidance(panel) {
           const controls=document.createElement("div");controls.className="rseen-question-controls";
           const previous=document.createElement("button");previous.type="button";previous.className="btn btn-secondary";previous.textContent="Previous";
           const next=document.createElement("button");next.type="button";next.className="btn btn-primary";next.textContent="Next";
+          const navigatorTitle=document.createElement("strong");navigatorTitle.className="rseen-navigator-title";navigatorTitle.textContent="QUESTION NAVIGATOR";
+          const navigatorHint=document.createElement("p");navigatorHint.className="rseen-navigator-hint";navigatorHint.textContent="Tap a number to move to that question.";
           const numberGrid=document.createElement("div");numberGrid.className="rseen-question-number-grid";
           const numberButtons=questionCards.map((_,index)=>{const b=document.createElement("button");b.type="button";b.className="rseen-question-number";b.textContent=String(index+1);b.setAttribute("aria-label","Go to question "+(index+1));b.addEventListener("click",()=>renderQuestionStep(index));numberGrid.append(b);return b;});
+          const navLegend=document.createElement("div");navLegend.className="rseen-nav-legend";navLegend.innerHTML='<span><i class="is-answered"></i> Answered</span><span><i class="is-current"></i> Current</span><span><i></i> Not answered</span>';
           renderQuestionStep=function(index){
             currentQuestionIndex=Math.max(0,Math.min(questionCards.length-1,index));
             questionCards.forEach((item,i)=>item.hidden=i!==currentQuestionIndex);
-            progress.textContent="Question "+(currentQuestionIndex+1)+" of "+questionCards.length+" · "+answerFields.filter(field=>field.read()).length+" answered";
+            const answeredCount=answerFields.filter(field=>field.read()).length;
+            progress.textContent="Question "+(currentQuestionIndex+1)+" of "+questionCards.length+" · "+answeredCount+" answered";
+            examProgressText.textContent=answeredCount+" of "+questionCards.length+" answered";
+            examProgressFill.style.width=(answeredCount/questionCards.length*100)+"%";
             previous.disabled=currentQuestionIndex===0;next.hidden=currentQuestionIndex===questionCards.length-1;
             button.hidden=currentQuestionIndex!==questionCards.length-1;
             numberButtons.forEach((b,i)=>{b.classList.toggle("is-current",i===currentQuestionIndex);b.classList.toggle("is-answered",!!answerFields[i]?.read());});
           }
           previous.addEventListener("click",()=>renderQuestionStep(currentQuestionIndex-1));
           next.addEventListener("click",()=>renderQuestionStep(currentQuestionIndex+1));
-          controls.append(previous,next);navigator.append(progress,numberGrid,controls);questionNavigator=navigator;form.append(navigator);
+          controls.append(previous,next);navigator.append(navigatorTitle,navigatorHint,numberGrid,navLegend,progress,controls);questionNavigator=navigator;form.append(navigator);
           form.addEventListener("input",()=>{if(questionNavigator)renderQuestionStep(currentQuestionIndex);});
         }else{
           const answer=document.createElement("textarea");answer.required=true;answer.rows=5;answer.maxLength=20000;answer.placeholder="Type your completed course work here…";form.append(answer);answerFields.push({id:"course",read:()=>answer.value.trim(),write:value=>{answer.value=value||"";}});
