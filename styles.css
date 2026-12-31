@@ -3034,3 +3034,8 @@ html,body{min-height:100%;background:#f3f8f5}
 .admin-table-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
 .admin-table-tools input,.admin-table-tools select{min-height:42px;padding:9px 11px;border:1px solid #cddfd2;border-radius:9px;background:#fff;color:#203b2b}
 @media(max-width:650px){.monthly-marking-grid{grid-template-columns:1fr 1fr}.admin-table-tools{align-items:stretch}.admin-table-tools input{width:100%}.rseen-answer-preview{font-size:.82rem}}
+
+.admin-marking-scheme{margin:12px 0;padding:12px;border:1px solid #d6e8dc;border-radius:10px;background:#f7fbf8}
+.admin-marking-scheme summary{cursor:pointer;font-weight:700;color:#075b39}
+.admin-marking-guide-item{padding:10px 0;border-top:1px solid #e0ece4;margin-top:10px}
+.admin-marking-guide-item p{font-weight:650;margin-bottom:8px}
