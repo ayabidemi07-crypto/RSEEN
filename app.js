@@ -5015,7 +5015,8 @@ async function renderStudentNotificationsPanel() {
     });
   }
 
-  async function init() {\n    initPlatformExperience();
+  async function init() {
+    initPlatformExperience();
     supabaseClient.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") {
         window.setTimeout(() => renderRecoveryForm(), 0);
