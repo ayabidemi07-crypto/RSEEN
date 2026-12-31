@@ -3019,3 +3019,18 @@ html,body{min-height:100%;background:#f3f8f5}
 .rseen-admin-ticket h3{font-size:1.02rem;color:#075b39;overflow-wrap:anywhere}.rseen-ticket-editor{display:grid;gap:9px;margin-top:14px;padding:13px;border-radius:12px;background:#f4f9f5}.rseen-ticket-editor textarea{min-height:100px}.rseen-ticket-files{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.rseen-previous-reply{padding:10px;background:#f4f9f5;border-radius:9px}
 .rseen-community-gate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(4,35,22,.88);overflow-y:auto}.rseen-community-gate-card{width:min(100%,480px);padding:26px;border-radius:20px;background:#fff;box-shadow:0 22px 70px rgba(0,0,0,.28);display:grid;gap:14px}.rseen-community-gate-card>small{font-weight:800;letter-spacing:.12em;color:#087b50}.rseen-community-gate-card h2{margin:0;color:#075b39;font-size:1.45rem;line-height:1.2}.rseen-community-gate-card p{line-height:1.6;margin:0;color:#40584a}.rseen-community-gate-card .btn{width:100%;text-align:center;justify-content:center}.rseen-community-note{font-size:.83rem;color:#667b6e!important}.rseen-community-confirm{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid #d8e9df;border-radius:10px}.rseen-community-confirm input{margin-top:4px;width:18px;height:18px;accent-color:#087b50}.rseen-community-gate-card button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:650px){.rseen-support-filters{grid-template-columns:1fr}.rseen-community-gate-card{padding:21px}}
+
+
+/* RSEEN assessment, academic calendar, appeals and audit workspaces */
+.rseen-answer-preview{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6faf7;border:1px solid #dcebe1;border-radius:10px;padding:13px;color:#244b37;font: .9rem/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;max-height:320px;overflow:auto}
+.monthly-marking-guide ul{padding-left:22px;display:grid;gap:8px;margin:14px 0}
+.monthly-marking-guide li{line-height:1.55;color:#385446}
+.monthly-marking-guide .panel-guidance-tip{display:block;padding:13px;border:1px solid #d7e9dc;border-radius:12px;background:#f4faf5;color:#28563d;line-height:1.55}
+.admin-results-queue{display:grid;gap:14px;margin-top:14px}
+.admin-results-queue .admin-record-card{margin:0}
+.admin-record-card .form-field{display:grid;gap:7px;margin:12px 0;font-weight:650;color:#294d39}
+.admin-record-card .form-field input,.admin-record-card .form-field textarea,.admin-record-card .form-field select{width:100%;min-width:0;padding:11px 12px;border:1px solid #cddfd2;border-radius:9px;background:#fff;color:#203b2b;font:inherit}
+.admin-record-card .form-field input:focus,.admin-record-card .form-field textarea:focus,.admin-record-card .form-field select:focus{outline:2px solid #83c59c;outline-offset:1px}
+.admin-table-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.admin-table-tools input,.admin-table-tools select{min-height:42px;padding:9px 11px;border:1px solid #cddfd2;border-radius:9px;background:#fff;color:#203b2b}
+@media(max-width:650px){.monthly-marking-grid{grid-template-columns:1fr 1fr}.admin-table-tools{align-items:stretch}.admin-table-tools input{width:100%}.rseen-answer-preview{font-size:.82rem}}
