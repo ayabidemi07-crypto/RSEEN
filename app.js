@@ -3507,8 +3507,9 @@ function addPanelGuidance(panel) {
       const studentPreview=document.createElement("div");studentPreview.className="leadership-student-preview";studentPreview.hidden=true;
       studentCodeLabel.append(studentCodeInput);studentLinkWrap.append(studentCodeLabel,studentLookupButton,studentLookupStatus,studentPreview);form.append(studentLinkWrap);
       let linkedStudent=leader?.student_user_id?{user_id:leader.student_user_id,student_code:leader.student_code||""}:null;
-      const toggleStudentLink=()=>{studentLinkWrap.hidden=category.value!=="excos";studentCodeInput.required=category.value==="excos";if(!leader&&category.value==="excos")published.checked=true;};
+      const toggleStudentLink=()=>{studentLinkWrap.hidden=category.value!=="excos";studentCodeInput.required=category.value==="excos";};
       category.addEventListener("change",toggleStudentLink);toggleStudentLink();
+      studentCodeInput.addEventListener("input",()=>{linkedStudent=null;studentPreview.hidden=true;studentLookupStatus.textContent="Registration number changed. Find the student again before saving.";});
       studentLookupButton.addEventListener("click",async()=>{
         const code=studentCodeInput.value.trim();if(!code){studentLookupStatus.textContent="Enter a student registration number first.";return;}
         studentLookupButton.disabled=true;studentLookupStatus.textContent="Searching registered RSEEN students…";
@@ -3544,7 +3545,7 @@ function addPanelGuidance(panel) {
       const featuredLabel=document.createElement("label");featuredLabel.className="leadership-check-field";
       const featured=document.createElement("input");featured.type="checkbox";featured.name="is_featured";featured.checked=!!leader?.is_featured;featuredLabel.append(featured,document.createTextNode(" Feature this leader (special large profile at the top)"));form.append(featuredLabel);
       const publishedLabel=document.createElement("label");publishedLabel.className="leadership-check-field";
-      const published=document.createElement("input");published.type="checkbox";published.name="is_published";published.checked=!!leader?.is_published;publishedLabel.append(published,document.createTextNode(" Publish this profile publicly"));form.append(publishedLabel);
+      const published=document.createElement("input");published.type="checkbox";published.name="is_published";published.checked=leader?!!leader.is_published:category.value==="excos";category.addEventListener("change",()=>{if(!leader&&category.value==="excos")published.checked=true;});publishedLabel.append(published,document.createTextNode(" Publish this profile publicly"));form.append(publishedLabel);
       
       const actions=document.createElement("div");actions.className="leadership-admin-actions";
       const save=document.createElement("button");save.type="submit";save.className="btn btn-primary";save.textContent=leader?"Save changes":"Add profile";
