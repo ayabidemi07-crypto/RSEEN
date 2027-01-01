@@ -5576,7 +5576,7 @@ async function renderStudentNotificationsPanel() {
     const row=document.createElement("label");row.className="rseen-setting-control";
     const copy=document.createElement("span");copy.className="rseen-setting-copy";
     const strong=document.createElement("strong");strong.textContent="Use ID to Login";
-    const small=document.createElement("small");small.textContent="When enabled, scanning your official ID may be used to sign in. Keep your ID and its QR code private.";
+    const small=document.createElement("small");small.textContent="When enabled, anyone holding a clear copy of your ID QR code may be able to sign in. Keep it private and switch this OFF immediately if the card is lost or shared.";
     copy.append(strong,small);
     const toggle=document.createElement("span");toggle.className="rseen-setting-toggle";
     const state=document.createElement("span");state.className="rseen-setting-state";
@@ -5591,7 +5591,7 @@ async function renderStudentNotificationsPanel() {
     const update=()=>{state.textContent=input.checked?"Enabled":"Disabled";state.classList.toggle("is-on",input.checked);};
     update();status.textContent=input.checked?"ID login preference is enabled.":"ID login preference is disabled.";
     input.addEventListener("change",async()=>{
-      const next=input.checked;input.disabled=true;status.textContent="Saving your preference…";
+      const next=input.checked;if(next&&!window.confirm("Enable ID login? Anyone with a clear copy of your ID QR code may be able to access your account. Only continue if you accept this risk and will keep the QR private.")){input.checked=false;update();return;}input.disabled=true;status.textContent="Saving your preference…";
       const saved=await supabaseClient.from("rseen_id_login_preferences").upsert({user_id:userId,enabled:next,updated_at:new Date().toISOString()},{onConflict:"user_id"});
       input.disabled=false;
       if(saved.error){input.checked=!next;update();status.textContent="Could not save this setting: "+saved.error.message;return;}
