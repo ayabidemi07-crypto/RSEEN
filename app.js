@@ -1297,7 +1297,7 @@
     };
     const text=(value,x,y,size,color="#80572d",weight="600",align="left",font="Georgia, serif")=>{ctx.fillStyle=color;ctx.font=weight+" "+size+"px "+font;ctx.textAlign=align;ctx.textBaseline="alphabetic";ctx.fillText(String(value??""),x,y);};
     const imageFromUrl=async(url)=>{if(!url)return null;try{const controller=new AbortController();const timer=window.setTimeout(()=>controller.abort(),4500);try{const response=await fetch(url,{mode:"cors",cache:"no-store",signal:controller.signal});if(!response.ok)return null;const blob=await response.blob();if(typeof createImageBitmap==="function")return await createImageBitmap(blob);return await new Promise(resolve=>{const image=new Image();const objectUrl=URL.createObjectURL(blob);image.onload=()=>{URL.revokeObjectURL(objectUrl);resolve(image);};image.onerror=()=>{URL.revokeObjectURL(objectUrl);resolve(null);};image.src=objectUrl;});}finally{window.clearTimeout(timer);}}catch(_){return null;}};
-    const qrTarget=isFounder?(location.origin+"/verify.html?type=founder&token="+encodeURIComponent(data.verification_token||"")):isLeaderId?(location.origin+"/verify.html?type=leader&token="+encodeURIComponent(data.verification_token||"")):isAdminId?(location.origin+"/verify.html?type=admin&token="+encodeURIComponent(data.verification_token||"")):isId?(location.origin+"/verify.html?type=id&code="+encodeURIComponent(data.identity_verification_token||data.verification_code||"")):(location.origin+"/verify.html?type=certificate&code="+encodeURIComponent(data.verification_code||""));
+    const qrTarget=isFounder?(location.origin+"/verify.html?type=founder&token="+encodeURIComponent(data.verification_token||"")):isLeaderId?(location.origin+"/verify.html?type=leader&token="+encodeURIComponent(data.verification_token||"")):isAdminId?(location.origin+"/verify.html?type=admin&token="+encodeURIComponent(data.verification_token||"")):isId?(location.origin+"/verify.html?type=id&code="+encodeURIComponent(data.identity_verification_token||data.verification_code||"")+"&token="+encodeURIComponent(data.identity_verification_token||"")):(location.origin+"/verify.html?type=certificate&code="+encodeURIComponent(data.verification_code||""));
     const qrUrl="https://api.qrserver.com/v1/create-qr-code/?size="+(isId?"260x260":"180x180")+"&margin=4&data="+encodeURIComponent(qrTarget);
     let qr=await imageFromUrl(qrUrl);
     // Use a second QR provider if the primary image service is temporarily unavailable.
@@ -1389,10 +1389,11 @@
       else if(band.includes("mini gold")||band==="gold"||band.includes(" gold")){category="Gold";accent="#c18b12";accent2="#ffe17a";dark="#765000";seal="#e4b72a";ribbon="#9b6a08";}
       else if(band.includes("mini silver")||band.includes("super silver")||band.includes("silver")){category="Silver";accent="#8b949e";accent2="#e5e9ed";dark="#39434d";seal="#c3cbd2";ribbon="#56616b";}
       else if(band.includes("bronze")){category="Bronze";}
-      const isPro=false; // Student identity cards always use the white RSEEN student design, regardless of achievement category. Admin/leadership cards keep their separate dark-green design.
+      const isPro=false; // Student cards use a clean white-and-green design. Admin/leadership cards retain their own design.
+      accent="#075b39";accent2="#b8d8c5";dark="#075b39";seal="#075b39";ribbon="#075b39";
       const bg=ctx.createLinearGradient(0,0,W,H);
       if(isPro){bg.addColorStop(0,"#063d2a");bg.addColorStop(.55,"#075b39");bg.addColorStop(1,"#022d20");}
-      else{bg.addColorStop(0,"#fffdf5");bg.addColorStop(.55,category==="Silver"?"#f2f4f6":"#fff6e4");bg.addColorStop(1,category==="Silver"?"#e2e6ea":"#f5e5c8");}
+      else{bg.addColorStop(0,"#ffffff");bg.addColorStop(.55,"#ffffff");bg.addColorStop(1,"#f7fbf8");}
       ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
       rounded(18,18,W-36,H-36,42,isPro?"#06432e":"#fffaf0",accent);
       rounded(34,34,W-68,H-68,34,null,accent2);
