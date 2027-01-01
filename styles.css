@@ -6271,3 +6271,15 @@ html{scroll-behavior:smooth}
  .home-screen .graduation-hero-copy{padding-left:17px!important;padding-right:17px!important}
  .home-screen .hero-start-btn span{margin-left:7px}
 }
+
+
+/* Account security details live inside the existing Account Settings panel. */
+.rseen-account-security-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.rseen-account-security-fact{min-width:0;padding:13px 14px;border:1px solid #dce9e0;border-radius:12px;background:#f7fbf8;display:flex;flex-direction:column;gap:7px}
+.rseen-account-security-fact>span{font-size:.76rem;color:#52675a;font-weight:700}
+.rseen-account-security-fact>strong{font-size:.92rem;color:#174b31;overflow-wrap:anywhere}
+.rseen-account-security-fact>strong[data-state="good"]{color:#147343}
+.rseen-account-security-fact>strong[data-state="warning"]{color:#a15b08}
+.rseen-account-security-tip{margin:10px 0 0;padding:11px 13px;border-left:3px solid #c8a64c;background:#f8f6ee;border-radius:7px;color:#405548;font-size:.86rem}
+.rseen-account-security-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+@media(max-width:650px){.rseen-account-security-grid{grid-template-columns:1fr}.rseen-account-security-fact{padding:11px 12px}.rseen-account-security-actions{display:grid;grid-template-columns:1fr}.rseen-account-security-actions .btn{width:100%}}
