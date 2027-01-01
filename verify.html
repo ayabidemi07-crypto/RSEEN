@@ -121,6 +121,8 @@ async function verify(code,kindOverride){
        '<div><span class="credential-status">✓ ACTIVE · VERIFIED IDENTITY</span></div>'+
        '<div class="credential-bottom"><span>ISSUED: '+esc(issued)+'</span><span>VERIFY REF: '+esc(ref)+'</span></div>'+
      '</article>'+
+     (data.class_level?'<div class="detail-row"><span class="label">Class:</span><span class="value">'+esc(data.class_level)+'</span></div>':'')+
+     (data.department?'<div class="detail-row"><span class="label">Department:</span><span class="value">'+esc(data.department)+'</span></div>':'')+
      '<div class="pillars"><div class="pillar"><strong>LEADERSHIP</strong><span>Service</span></div><div class="pillar"><strong>EDUCATION</strong><span>Student development</span></div><div class="pillar"><strong>EXCELLENCE</strong><span>Learn · Excel · Achieve</span></div></div>'+
      '<div style="margin-top:16px;font-size:13px;color:#64776b">This digital credential has been checked against the RSEEN identity registry. The status above reflects the current verified record.</div>';
  }else if(kind==="admin"){
