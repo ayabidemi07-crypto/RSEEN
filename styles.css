@@ -5646,4 +5646,7 @@ body.rseen-assessment-focus-active{position:fixed!important;inset:0!important;wi
 }
 .rseen-menu-search::placeholder,
 .rseen-universal-list-search::placeholder { color: #688575; opacity: 1; }
+.rseen-sidebar-name-search{display:grid;gap:6px;margin:0 0 12px;padding:0 0 12px;border-bottom:1px solid rgba(185,217,198,.35)}
+.rseen-sidebar-name-search .rseen-menu-search{margin:0}
+.rseen-sidebar-name-search .btn{width:100%;min-height:40px}
 .nav-item[hidden], .admin-record-card[hidden], .student-result-card[hidden] { display: none !important; }
