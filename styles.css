@@ -5684,3 +5684,27 @@ body.rseen-assessment-focus-active{position:fixed!important;inset:0!important;wi
 .rseen-sidebar-name-search .rseen-menu-search{margin:0}
 .rseen-sidebar-name-search .btn{width:100%;min-height:40px}
 .nav-item[hidden], .admin-record-card[hidden], .student-result-card[hidden] { display: none !important; }
+
+
+/* Final hero motto overflow correction: keep the complete slogan inside the hero on every width. */
+.graduation-hero{position:relative;overflow:hidden}
+.hero-motto{
+  box-sizing:border-box!important;
+  right:clamp(12px,2.5vw,28px)!important;
+  left:auto!important;
+  max-width:min(270px,calc(100% - 32px))!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+  line-height:1.55!important;
+  letter-spacing:.08em!important;
+  transform:none!important;
+  text-align:center!important;
+}
+@media(max-width:760px){
+  .hero-motto{
+    right:12px!important;bottom:12px!important;top:auto!important;
+    max-width:min(230px,calc(100% - 24px))!important;
+    font-size:.68rem!important;padding:9px 12px!important;
+  }
+}
