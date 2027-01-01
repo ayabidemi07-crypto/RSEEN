@@ -69,6 +69,8 @@ async function verify(code,kindOverride){
        ?await client.rpc("verify_rseen_founder_identity",{p_verification_token:params.get("token")||code})
        :kind==="leader"
          ?await client.rpc("verify_rseen_leadership_identity",{p_verification_token:params.get("token")||code})
+       :kind==="admin"
+         ?await client.rpc("verify_rseen_admin_identity",{p_verification_token:params.get("token")||code})
        :kind==="id"
          ?await client.rpc("verify_rseen_student_id",{p_student_code:code})
          :await client.rpc("verify_rseen_certificate",{p_verification_code:code});
@@ -90,6 +92,8 @@ async function verify(code,kindOverride){
  let rows=[];
  if(kind==="leader"){
    rows=[["Full name",data.full_name],["Leadership position",data.position_title],["Leadership category",data.profile_category==="excos"?"Student EXCOS":"RSEEN Leader"],["Biography",data.biography||"—"],["Vision",data.vision||"—"],["Responsibilities",data.responsibilities||"—"],["Message to students",data.student_message||"—"],["Identity status",data.identity_status],["ID issued",data.issued_at?new Date(data.issued_at).toLocaleDateString("en-NG"):"—"]];
+ }else if(kind==="admin"){
+   rows=[["Full name",data.full_name],["Official position",data.position_title],["Administrative role",String(data.role||"admin").toUpperCase()],["Identity status",data.identity_status],["ID issued",data.issued_at?new Date(data.issued_at).toLocaleDateString("en-NG"):"—"]];
  }else if(kind==="founder"){
    rows=[["Full name",data.full_name],["Official title",data.title],["RSEEN authority",data.role],["Identity status",data.identity_status],["ID issued",data.issued_at?new Date(data.issued_at).toLocaleDateString("en-NG"):"—"]];
  }else if(kind==="id"){
@@ -116,6 +120,15 @@ async function verify(code,kindOverride){
        try{const response=await fetch("https://mwqqvkrbbwedavmajgyx.supabase.co/functions/v1/rseen-leadership-account-activation",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_MzvT25ngpj7oU-MybO1bw_fGskjaR-"},body:JSON.stringify({activation_code:section.querySelector("#leader-activation-code").value,email:section.querySelector("#leader-email").value,class_level:section.querySelector("#leader-class").value,nationality:section.querySelector("#leader-country").value,country_of_study:section.querySelector("#leader-country").value})});const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||"Account activation could not be completed.");status.textContent=result.message+" Your student ID is "+result.student_code+". After accepting the email invitation, set your login password and sign in.";submit.textContent="Invitation sent";}catch(error){status.textContent=error.message||"Please try again.";submit.disabled=false;}
      };
    };
+ }else if(kind==="admin"){
+   box.innerHTML='<div class="status">✓ VERIFIED RSEEN ADMINISTRATOR IDENTITY</div>'+
+     (data.avatar_url?'<img src="'+esc(data.avatar_url)+'" alt="Verified RSEEN administrator profile photo" style="display:block;width:150px;height:150px;object-fit:cover;border-radius:22px;border:3px solid #c69b3c;margin:16px auto;box-shadow:0 8px 24px rgba(7,70,43,.18)">':'')+
+     '<article class="founder-credential"><div class="credential-top"><div class="credential-brand">RSEEN · OFFICIAL ADMINISTRATOR CREDENTIAL<br>RULCONDER STUDENT EDUCATIONAL EXAMINATION NATION</div><div class="seal">✦</div></div>'+
+     '<div class="credential-kicker">RSEEN ADMINISTRATIVE OFFICE</div><h2 class="founder-name">'+esc(data.full_name)+'</h2><div class="founder-title">'+esc(data.position_title||"RSEEN ADMINISTRATOR")+'</div>'+
+     '<div class="credential-divider"></div><div class="credential-kicker">ADMINISTRATIVE ROLE</div><div class="credential-authority">'+esc(String(data.role||"admin").toUpperCase())+'</div>'+
+     '<div><span class="credential-status">✓ '+esc(data.identity_status||"ACTIVE · VERIFIED")+'</span></div>'+
+     '<div class="credential-bottom"><span>ISSUED: '+esc(data.issued_at?new Date(data.issued_at).toLocaleDateString("en-NG"):"—")+'</span><span>INDIVIDUAL VERIFIED ID</span></div></article>'+
+     rows.map(([k,v])=>'<div class="detail-row"><span class="label">'+esc(k)+':</span><span class="value">'+esc(v)+'</span></div>').join("");
  }else if(kind==="founder"){
    const issued=data.issued_at?new Date(data.issued_at).toLocaleDateString("en-NG",{day:"2-digit",month:"long",year:"numeric"}):"—";
    const ref=String(params.get("token")||code).replace(/-/g,"").slice(-8).toUpperCase();
@@ -140,11 +153,12 @@ async function verify(code,kindOverride){
 }
 form.addEventListener("submit",e=>{e.preventDefault();verify(input.value.trim());});
 const params=new URLSearchParams(location.search),kind=params.get("type")||"certificate";
-if((kind==="founder"||kind==="leader")&&params.get("token")){form.hidden=true;verify(params.get("token"),kind);}
+if((kind==="founder"||kind==="leader"||kind==="admin")&&params.get("token")){form.hidden=true;verify(params.get("token"),kind);}
 else{const initial=params.get("code");if(initial){input.value=initial;verify(initial);}}
 if(kind==="founder")document.getElementById("page-title").textContent="Founder Identity Verification";
 else if(kind==="id")document.getElementById("page-title").textContent="Student Identity Verification";
 else if(kind==="leader")document.getElementById("page-title").textContent="RSEEN Leadership Identity Verification";
+else if(kind==="admin")document.getElementById("page-title").textContent="RSEEN Administrator Identity Verification";
 
 </script>
 </body>
