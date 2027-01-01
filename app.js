@@ -322,6 +322,7 @@
     if (error) return renderMessage("Unable to check your secure sign-in. Please refresh and try again.");
 
     if (session?.user) {
+      let initialPanel=currentPortal.panels[0];
       try {
         // Apply student restrictions only after authentication; login and registration
         // must remain available even during maintenance or when the portal is paused.
@@ -342,14 +343,19 @@
             .eq("user_id", session.user.id)
             .maybeSingle();
           if (profile.error) throw profile.error;
-          if (!profile.data) throw new Error("This account does not have a RSEEN student profile.");
+          if (!profile.data) {
+            const leaderAccount=await supabaseClient.from("leadership_identity_cards").select("id,leadership_profile_id").eq("account_user_id",session.user.id).eq("identity_status","active").in("account_status",["active","invited"]).limit(1).maybeSingle();
+            if(leaderAccount.error)throw leaderAccount.error;
+            if(!leaderAccount.data)throw new Error("This account does not have an active RSEEN student or leadership profile.");
+            initialPanel=currentPortal.panels.find(item=>item.id==="leadership-workspace")||currentPortal.panels[0];
+          }
           const accountState=await supabaseClient.from("profiles").select("account_status").eq("id",session.user.id).maybeSingle();
           if(accountState.error)throw accountState.error;
           if(accountState.data?.account_status==="suspended")throw new Error("This student account is suspended. Please contact RSEEN support.");
         }
         const notice = document.querySelector(".sidebar-notice");
         if (notice) notice.textContent = "Secure account access";
-        await selectPanel(currentPortal.panels[0]);
+        await selectPanel(initialPanel);
         return;
       } catch (accessError) {
         const message = String(accessError?.message || "");
