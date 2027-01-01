@@ -1283,7 +1283,7 @@
     };
     const text=(value,x,y,size,color="#80572d",weight="600",align="left",font="Georgia, serif")=>{ctx.fillStyle=color;ctx.font=weight+" "+size+"px "+font;ctx.textAlign=align;ctx.textBaseline="alphabetic";ctx.fillText(String(value??""),x,y);};
     const imageFromUrl=async(url)=>{if(!url)return null;try{const controller=new AbortController();const timer=window.setTimeout(()=>controller.abort(),4500);try{const response=await fetch(url,{mode:"cors",cache:"no-store",signal:controller.signal});if(!response.ok)return null;const blob=await response.blob();if(typeof createImageBitmap==="function")return await createImageBitmap(blob);return await new Promise(resolve=>{const image=new Image();const objectUrl=URL.createObjectURL(blob);image.onload=()=>{URL.revokeObjectURL(objectUrl);resolve(image);};image.onerror=()=>{URL.revokeObjectURL(objectUrl);resolve(null);};image.src=objectUrl;});}finally{window.clearTimeout(timer);}}catch(_){return null;}};
-    const qrTarget=isId?(location.origin+"/?rseen_student="+encodeURIComponent(data.student_code||"")):(location.origin+"/verify.html?type=certificate&code="+encodeURIComponent(data.verification_code||""));
+    const qrTarget=isId?(location.origin+"/verify.html?type=student&token="+encodeURIComponent(data.identity_verification_token||"")):(location.origin+"/verify.html?type=certificate&code="+encodeURIComponent(data.verification_code||""));
     const qrUrl="https://api.qrserver.com/v1/create-qr-code/?size="+(isId?"260x260":"180x180")+"&margin=4&data="+encodeURIComponent(qrTarget);
     let qr=await imageFromUrl(qrUrl);
     // Use a second QR provider if the primary image service is temporarily unavailable.
@@ -1342,6 +1342,7 @@
       field("CLASS",data.class_level,520,605,300);
       field("COUNTRY",data.country_of_study||data.nationality||"—",850,605,320);
       field("SESSION",data.session_title||"Current Session",520,715,650);
+      if(data.is_leader){rounded(520,735,640,48,14,isPro?"#0b6843":"#f7e7b2",accent2);text("RSEEN EXCOS • "+String(data.leadership_position||"STUDENT LEADER").toUpperCase(),540,768,23,isPro?"#ffe17a":"#674600","900","left","Arial, sans-serif");}
       // Show the student's latest officially finalized overall score; never invent a score.
       rounded(520,790,640,105,20,isPro?"#0b6843":"#fffdf6",accent2);
       text("LATEST APPROVED SCORE",550,825,21,isPro?"#f5d879":dark,"900","left","Arial, sans-serif");
@@ -1350,7 +1351,7 @@
       text(scoreLabel,550,875,43,ink,"900","left","Arial, sans-serif");
       if(data.result_finalized&&data.rating_band)text(String(data.rating_band).toUpperCase(),1120,865,20,isPro?"#f5d879":dark,"800","right","Arial, sans-serif");
       // Dashboard QR (authentication is still required when the student scans).
-      if(qr){rounded(1230,555,285,300,24,"#ffffff",accent);ctx.drawImage(qr,1255,580,235,205);text("Scan to view",1372,815,23,"#075b39","900","center","Arial, sans-serif");text("student dashboard",1372,842,21,"#075b39","800","center","Arial, sans-serif");}
+      if(qr){rounded(1230,555,285,300,24,"#ffffff",accent);ctx.drawImage(qr,1255,580,235,205);text("SCAN TO VERIFY",1372,815,23,"#075b39","900","center","Arial, sans-serif");text("official identity",1372,842,21,"#075b39","800","center","Arial, sans-serif");}
       text("A Leader in African Education",W/2,930,31,isPro?"#ffe17a":"#493a2c","italic 700","center");
       ctx.strokeStyle=accent2;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(100,950);ctx.lineTo(520,950);ctx.moveTo(1080,950);ctx.lineTo(1500,950);ctx.stroke();
       text("DIRECTOR GENERAL",W/2,980,17,isPro?"#ffffff":"#333333","800","center","Arial, sans-serif");
@@ -3468,6 +3469,29 @@ function addPanelGuidance(panel) {
       const category=document.createElement("select");category.name="profile_category";category.required=true;
       [["leader","Leader — existing Leadership panel"],["excos","EXCOS — student executive panel"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;category.append(option);});
       category.value=leader?.profile_category==="excos"?"excos":"leader";categoryWrap.append(category);form.append(categoryWrap);
+      const studentLinkWrap=document.createElement("div");studentLinkWrap.className="leadership-student-link";
+      const studentCodeLabel=document.createElement("label");studentCodeLabel.className="leadership-form-field";studentCodeLabel.textContent="Student registration number (required for EXCOS)";
+      const studentCodeInput=document.createElement("input");studentCodeInput.type="text";studentCodeInput.name="student_code_lookup";studentCodeInput.placeholder="Enter the student's RSEEN registration number";studentCodeInput.autocomplete="off";studentCodeInput.value=leader?.student_code||"";
+      const studentLookupButton=document.createElement("button");studentLookupButton.type="button";studentLookupButton.className="btn btn-secondary";studentLookupButton.textContent="Find student";
+      const studentLookupStatus=document.createElement("p");studentLookupStatus.setAttribute("role","status");studentLookupStatus.textContent=leader?.student_user_id?"Linked student: "+(leader.student_code||"Registration number saved"):"Enter the registration number to retrieve the registered student profile.";
+      studentCodeLabel.append(studentCodeInput);studentLinkWrap.append(studentCodeLabel,studentLookupButton,studentLookupStatus);form.append(studentLinkWrap);
+      let linkedStudent=leader?.student_user_id?{user_id:leader.student_user_id,student_code:leader.student_code||""}:null;
+      const toggleStudentLink=()=>{studentLinkWrap.hidden=category.value!=="excos";studentCodeInput.required=category.value==="excos";};
+      category.addEventListener("change",toggleStudentLink);toggleStudentLink();
+      studentLookupButton.addEventListener("click",async()=>{
+        const code=studentCodeInput.value.trim();if(!code){studentLookupStatus.textContent="Enter a student registration number first.";return;}
+        studentLookupButton.disabled=true;studentLookupStatus.textContent="Searching registered RSEEN students…";
+        try{
+          const found=await supabaseClient.rpc("admin_list_rseen_students");
+          if(found.error)throw found.error;
+          const match=(found.data||[]).find(x=>String(x.student_code||"").trim().toLowerCase()===code.toLowerCase());
+          if(!match)throw new Error("No registered student was found with that registration number.");
+          linkedStudent={user_id:match.user_id,student_code:match.student_code};
+          const nameInput=form.elements.namedItem("full_name");if(nameInput)nameInput.value=match.full_name||"";
+          studentLookupStatus.textContent="Student found: "+(match.full_name||"Student")+" · "+(match.class_level||"Class not set")+" · "+(match.student_code||"");
+        }catch(error){linkedStudent=null;studentLookupStatus.textContent=error.message||"Student lookup failed.";}
+        finally{studentLookupButton.disabled=false;}
+      });
       fields.forEach(([key,label,type,required])=>{
         const wrap=document.createElement("label");wrap.className="leadership-form-field";wrap.textContent=label;
         let input;
@@ -3496,6 +3520,11 @@ function addPanelGuidance(panel) {
         const payload={};
         fields.forEach(([key])=>{const input=form.elements.namedItem(key);let value=input.value.trim();if(value==="")value=null;payload[key]=value;});
         payload.profile_category=form.elements.namedItem("profile_category").value;payload.is_featured=form.elements.namedItem("is_featured").checked;payload.is_published=form.elements.namedItem("is_published").checked;
+        if(payload.profile_category==="excos"){
+          if(!linkedStudent?.user_id)throw new Error("Find and link the student using their RSEEN registration number before saving an EXCOS appointment.");
+          payload.student_user_id=linkedStudent.user_id;payload.student_code=linkedStudent.student_code;
+          payload.full_name=form.elements.namedItem("full_name").value.trim();
+        }else{payload.student_user_id=null;payload.student_code=null;}
         const session=(await supabaseClient.auth.getSession()).data.session;if(!session?.user)throw new Error("Please sign in again as an administrator.");
         const uploadFile=async(inputName,kind)=>{
           const file=form.elements.namedItem(inputName)?.files?.[0];if(!file)return null;
@@ -4216,7 +4245,7 @@ function addPanelGuidance(panel) {
     (sessions.data||[]).forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.title||x.session_code||"Monthly session";select.append(o);});wrap.append(label,select);panelContent.append(wrap);
     const list=document.createElement("div");list.className="admin-student-list";panelContent.append(list);
     addRseenListSearch(list,"Search results by student's full registered name or student ID…");
-    async function load(){list.innerHTML="<p>Loading published results…</p>";const result=await supabaseClient.rpc("get_rseen_class_results",{p_session_id:select.value||null});if(result.error){list.textContent="Class results could not be loaded: "+result.error.message;return;}list.innerHTML="";const rows=result.data||[];if(!rows.length){const empty=document.createElement("section");empty.className="admin-record-card";empty.textContent="No published results are available for this class in the selected session.";list.append(empty);return;}const count=document.createElement("p");count.textContent=rows.length+" published result(s) for "+className+".";list.append(count);rows.forEach(row=>{const card=document.createElement("article");card.className="admin-record-card rseen-class-result-card";const name=document.createElement("h4");name.className="rseen-class-result-name";name.textContent="#"+row.class_position+" · "+(row.full_name||row.student_name||"RSEEN Student");card.append(name);const meta=document.createElement("p");meta.textContent=[row.student_code?"Student ID: "+row.student_code:null,row.class_level,row.session_title].filter(Boolean).join(" · ");card.append(meta);const score=document.createElement("p");score.textContent="Overall score: "+Number(row.overall_percent).toFixed(2)+"%";card.append(score);if(row.rating_band){const rating=document.createElement("p");rating.textContent="Achievement level: "+row.rating_band;card.append(rating);}if(row.student_id===identity.user.id){const own=document.createElement("p");own.textContent="This is your class position.";own.style.fontWeight="700";card.append(own);}list.append(card);});}
+    async function load(){list.innerHTML="<p>Loading published results…</p>";const result=await supabaseClient.rpc("get_rseen_class_results",{p_session_id:select.value||null});if(result.error){list.textContent="Class results could not be loaded: "+result.error.message;return;}list.innerHTML="";const rows=result.data||[];if(!rows.length){const empty=document.createElement("section");empty.className="admin-record-card";empty.textContent="No published results are available for this class in the selected session.";list.append(empty);return;}const count=document.createElement("p");count.textContent=rows.length+" published result(s) for "+className+".";list.append(count);rows.forEach(row=>{const card=document.createElement("article");card.className="admin-record-card rseen-class-result-card";const name=document.createElement("h4");name.className="rseen-class-result-name";name.textContent="#"+row.class_position+" · "+(row.full_name||row.student_name||"RSEEN Student");card.append(name);const meta=document.createElement("p");meta.textContent=[row.student_code?"Student ID: "+row.student_code:null,row.class_level,row.session_title].filter(Boolean).join(" · ");card.append(meta);if(row.is_leader){const leaderBadge=document.createElement("p");leaderBadge.className="rseen-leader-status-badge";leaderBadge.textContent="★ RSEEN STUDENT LEADER · "+(row.leadership_position||"EXCOS");card.append(leaderBadge);}const score=document.createElement("p");score.textContent="Overall score: "+Number(row.overall_percent).toFixed(2)+"%";card.append(score);if(row.rating_band){const rating=document.createElement("p");rating.textContent="Achievement level: "+row.rating_band;card.append(rating);}if(row.student_id===identity.user.id){const own=document.createElement("p");own.textContent="This is your class position.";own.style.fontWeight="700";card.append(own);}list.append(card);});}
     select.addEventListener("change",load);await load();
   }
 
@@ -5453,12 +5482,15 @@ async function renderStudentNotificationsPanel() {
           if(resultQuery.error)throw resultQuery.error;
           idResult=resultQuery.data;
         }
+        const leadershipQuery=await supabaseClient.from("leadership_profiles").select("position_title,appointed_on").eq("student_user_id",user.id).eq("profile_category","excos").eq("is_published",true).order("appointed_on",{ascending:false}).limit(1).maybeSingle();
+        if(leadershipQuery.error)throw leadershipQuery.error;
         const idData={
+          is_leader:!!leadershipQuery.data,leadership_position:leadershipQuery.data?.position_title||null,appointed_on:leadershipQuery.data?.appointed_on||null,
           full_name:profile.full_name||user.user_metadata?.full_name||"RSEEN Student",
           avatar_url:avatarUrl,student_code:student.student_code,class_level:student.class_level,
           department:student.department,school_name:student.school_name,admission_year:student.admission_year,
           session_title:idSession?.title||"Current monthly session",
-          result_finalized:Boolean(idResult),score_percent:idResult?.overall_percent,
+          result_finalized:Boolean(idResult),score_percent:idResult?.overall_percent,is_leader:idData.is_leader,leadership_position:idData.leadership_position,appointed_on:idData.appointed_on,
           rating_band:idResult?.rating_band,position:idResult?.position,level_position:idResult?.level_position
         };
         const idCard = document.createElement("article");
@@ -5481,7 +5513,7 @@ async function renderStudentNotificationsPanel() {
             if(generated.error)throw generated.error;
             const payload=Array.isArray(generated.data)?generated.data[0]:generated.data;
             if(!payload||payload.document_type!=="student_id"||!payload.verification_code)throw new Error("RSEEN did not return a complete student ID record. Please refresh and try again.");
-            const cardData={...payload,full_name:idData.full_name,avatar_url:idData.avatar_url,student_code:idData.student_code,class_level:idData.class_level,department:idData.department,school_name:idData.school_name,admission_year:idData.admission_year,country_of_study:student.country_of_study||student.nationality,nationality:student.nationality,session_title:idSession?.title||payload.session_title,score_percent:idResult?.overall_percent,rating_band:idResult?.rating_band||payload.rating_band,result_finalized:Boolean(idResult)};
+            const cardData={...payload,full_name:idData.full_name,avatar_url:idData.avatar_url,student_code:idData.student_code,class_level:idData.class_level,department:idData.department,school_name:idData.school_name,admission_year:idData.admission_year,country_of_study:student.country_of_study||student.nationality,nationality:student.nationality,session_title:idSession?.title||payload.session_title,score_percent:idResult?.overall_percent,rating_band:idResult?.rating_band||payload.rating_band,result_finalized:Boolean(idResult),is_leader:idData.is_leader,leadership_position:idData.leadership_position,appointed_on:idData.appointed_on};
             await downloadRseenDocument("student_id",cardData,download,downloadStatus);
           }catch(error){downloadStatus.textContent=error.message||"Student ID generation failed. Please try again.";download.disabled=false;download.textContent="Download Student ID Card";}
         });
