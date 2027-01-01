@@ -1137,6 +1137,7 @@
     const publishWrap=document.createElement("label");publishWrap.className="form-field";const publish=document.createElement("input");publish.type="checkbox";publish.checked=true;publish.defaultChecked=true;publish.style.width="auto";publish.style.marginRight="8px";publishWrap.append(publish,document.createTextNode("Publish this award in the Gift & Prize panel for all students to see"));
     field("Monthly session",session);field("Find winning student",studentSearch);field("Winning student",student);field("Winning position (optional)",position);field("Gift / award name",giftName);field("Gift amount / value in naira (optional)",amount);field("Description or congratulatory message (optional)",details);form.append(publishWrap);
     const submit=document.createElement("button");submit.type="submit";submit.className="btn btn-primary";submit.textContent="Create gift award";
+    const departmentSelect=document.createElement("select");departmentSelect.style.cssText="width:100%;margin-top:10px";departmentSelect.setAttribute("aria-label","Select SSS department");departmentSelect.hidden=true; const departmentBlank=document.createElement("option");departmentBlank.value="";departmentBlank.textContent="Select SSS department";departmentSelect.append(departmentBlank); ["Science","Arts","Commercial"].forEach(name=>{const option=document.createElement("option");option.value=name;option.textContent=name;departmentSelect.append(option);}); classSelect.addEventListener("change",()=>{departmentSelect.hidden=!classSelect.value.startsWith("SSS");if(departmentSelect.hidden)departmentSelect.value="";});
     const status=document.createElement("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
     form.prepend(title);form.append(submit,status);panelContent.append(form);
     form.onsubmit=async e=>{
@@ -3659,11 +3660,12 @@ function addPanelGuidance(panel) {
       const leader=leaders.find(x=>x.id===select.value);
       if(!leader){status.textContent="Select a published Leader or EXCOS member first.";return;}
       if(!classSelect.value){status.textContent="Select the leader's class / level (JSS 1–3 or SSS 1–3) before generating the ID.";classSelect.focus();return;}
+      if(classSelect.value.startsWith("SSS")&&!departmentSelect.value){status.textContent="Select the SSS department before generating this ID.";departmentSelect.focus();return;}
       issue.disabled=true;codeBox.hidden=true;preview.removeAttribute("src");status.textContent="Creating the official identity record…";
       try{
         const result=await supabaseClient.rpc("generate_rseen_leadership_identity",{p_leadership_profile_id:leader.id});
         if(result.error)throw result.error;
-        const data={...result.data,avatar_url:leader.photo_url||null,class_level:classSelect.value};
+        const data={...result.data,avatar_url:leader.photo_url||null,class_level:classSelect.value,department:classSelect.value.startsWith('SSS')?departmentSelect.value:null};
         const blob=await buildRseenDownloadBlob("leader_id",data);
         const url=URL.createObjectURL(blob);preview.src=url;preview.onload=()=>URL.revokeObjectURL(url);
         const a=document.createElement("a");a.href=url;a.download="RSEEN-"+String(leader.full_name).replace(/[^a-z0-9]+/gi,"-")+"-Leadership-ID.png";document.body.append(a);a.click();a.remove();
