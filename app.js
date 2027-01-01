@@ -1389,7 +1389,7 @@
       else if(band.includes("mini gold")||band==="gold"||band.includes(" gold")){category="Gold";accent="#c18b12";accent2="#ffe17a";dark="#765000";seal="#e4b72a";ribbon="#9b6a08";}
       else if(band.includes("mini silver")||band.includes("super silver")||band.includes("silver")){category="Silver";accent="#8b949e";accent2="#e5e9ed";dark="#39434d";seal="#c3cbd2";ribbon="#56616b";}
       else if(band.includes("bronze")){category="Bronze";}
-      const isPro=category==="Pro Gold";
+      const isPro=false; // Student identity cards always use the white RSEEN student design, regardless of achievement category. Admin/leadership cards keep their separate dark-green design.
       const bg=ctx.createLinearGradient(0,0,W,H);
       if(isPro){bg.addColorStop(0,"#063d2a");bg.addColorStop(.55,"#075b39");bg.addColorStop(1,"#022d20");}
       else{bg.addColorStop(0,"#fffdf5");bg.addColorStop(.55,category==="Silver"?"#f2f4f6":"#fff6e4");bg.addColorStop(1,category==="Silver"?"#e2e6ea":"#f5e5c8");}
