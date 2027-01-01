@@ -6105,8 +6105,10 @@ async function renderStudentNotificationsPanel() {
     // QR links always open the student portal first. A signed-in student proceeds to
     // their dashboard; otherwise the normal secure student sign-in screen is shown.
     try {
-      const qrStudentCode=new URLSearchParams(window.location.search).get("rseen_student");
-      if(qrStudentCode) window.setTimeout(()=>openPortal("student"),0);
+      const routeParams=new URLSearchParams(window.location.search);
+      const qrStudentCode=routeParams.get("rseen_student");
+      const requestedPortal=routeParams.get("portal");
+      if(qrStudentCode||requestedPortal==="student") window.setTimeout(()=>openPortal("student"),0);
     } catch(error) { console.warn("RSEEN student QR route could not be read:",error); }
     const welcomeYear = document.getElementById('welcome-year');
     if (welcomeYear) welcomeYear.textContent = "2027";
