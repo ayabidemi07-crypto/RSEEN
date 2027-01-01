@@ -1410,7 +1410,8 @@
       rounded(scoreCardX,scoreCardY,scoreCardW,scoreCardH,26,scoreFill,accent2);
       text("OFFICIAL MONTHLY ASSESSMENT SCORE",W/2,795,19,dark,"800","center","Arial, sans-serif");
       text(score.toFixed(2)+"%",W/2,882,82,"#075b39","900","center","Arial, sans-serif");
-      text("Performance Rating: "+(data.rating_band||category),W/2,974,27,dark,"800","center","Arial, sans-serif");\n      if(data.is_leader)text("RSEEN EXCOS • "+String(data.leadership_position||"STUDENT LEADER").toUpperCase(),W/2,742,25,dark,"900","center","Arial, sans-serif");
+      text("Performance Rating: "+(data.rating_band||category),W/2,974,27,dark,"800","center","Arial, sans-serif");
+      if(data.is_leader)text("RSEEN EXCOS • "+String(data.leadership_position||"STUDENT LEADER").toUpperCase(),W/2,742,25,dark,"900","center","Arial, sans-serif");
       const wishes={Bronze:"Keep striving for greater heights!",Silver:"Keep pushing for excellence!",Gold:"You are a shining star!","Pro Gold":"An Academic Champion!"};
       text(wishes[category],W/2,1020,30,"#075b39","italic 700","center");
       // Gold/metallic medallion and award tails.
@@ -1428,7 +1429,8 @@
       text("RSEEN Director",W-400,1198,20,"#111","800","center","Arial, sans-serif");
       text("Certificate ID: "+(data.certificate_number||data.verification_code||"RSEEN"),W-400,1230,16,dark,"700","center","Arial, sans-serif");
       if(qr){ctx.fillStyle="#fff";ctx.fillRect(W-205,H-205,132,132);ctx.drawImage(qr,W-199,H-199,120,120);}
-      text("VERIFY HERE",W-139,H-55,14,dark,"800","center","Arial, sans-serif");\n      if(data.is_leader)text("RSEEN EXCOS • "+String(data.leadership_position||"STUDENT LEADER").toUpperCase(),W/2,735,21,dark,"900","center","Arial, sans-serif");
+      text("VERIFY HERE",W-139,H-55,14,dark,"800","center","Arial, sans-serif");
+      if(data.is_leader)text("RSEEN EXCOS • "+String(data.leadership_position||"STUDENT LEADER").toUpperCase(),W/2,735,21,dark,"900","center","Arial, sans-serif");
       text("LEARN  •  EXCEL  •  ACHIEVE",W/2,H-32,18,"#075b39","800","center","Arial, sans-serif");
     }
     if(typeof canvas.toBlob==="function"){
