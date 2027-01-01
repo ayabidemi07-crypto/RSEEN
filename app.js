@@ -125,7 +125,7 @@
       label: "RSEEN ADMINISTRATION",
       panels: [
         { id: "overview", label: "Dashboard", title: "Dashboard", content: "Your main view of student activity, payments, sessions and platform status." },
-        { id: "profile", label: "Admin Profile", title: "Admin Profile", content: "Manage your administrator details and profile picture." },
+        { id: "profile", label: "Admin Profile", title: "Admin Profile", content: "Manage your administrator details and profile picture." },\n        { id: "founder-id", label: "Founder ID Card", title: "Official Founder Identity Card", content: "Generate and verify the RSEEN Founder golden identity card." },
         { id: "students", label: "Student Management", title: "Student Management", content: "Manage student accounts, profiles, class placement and account status." },
         { id: "question-bank", label: "Assessment Management Centre", title: "Assessment Management Centre", content: "Create, review, approve and publish tests and examinations from the existing question bank." },
         { id: "add-leader", label: "Add Leader", title: "Add a RSEEN Leader", content: "Create and publish an official leadership profile." },
@@ -1265,7 +1265,8 @@
   async function buildRseenDownloadBlob(type, data) {
     const canvas=document.createElement("canvas");
     const ctx=canvas.getContext("2d");
-    const isId=type==="student_id";
+    const isFounder=type==="founder_id";
+    const isId=type==="student_id"||isFounder;
     canvas.width=isId?1600:1800;canvas.height=isId?1040:1273;
     const W=canvas.width,H=canvas.height;
     const rounded=(x,y,w,h,r,fill,stroke)=>{
@@ -1283,7 +1284,7 @@
     };
     const text=(value,x,y,size,color="#80572d",weight="600",align="left",font="Georgia, serif")=>{ctx.fillStyle=color;ctx.font=weight+" "+size+"px "+font;ctx.textAlign=align;ctx.textBaseline="alphabetic";ctx.fillText(String(value??""),x,y);};
     const imageFromUrl=async(url)=>{if(!url)return null;try{const controller=new AbortController();const timer=window.setTimeout(()=>controller.abort(),4500);try{const response=await fetch(url,{mode:"cors",cache:"no-store",signal:controller.signal});if(!response.ok)return null;const blob=await response.blob();if(typeof createImageBitmap==="function")return await createImageBitmap(blob);return await new Promise(resolve=>{const image=new Image();const objectUrl=URL.createObjectURL(blob);image.onload=()=>{URL.revokeObjectURL(objectUrl);resolve(image);};image.onerror=()=>{URL.revokeObjectURL(objectUrl);resolve(null);};image.src=objectUrl;});}finally{window.clearTimeout(timer);}}catch(_){return null;}};
-    const qrTarget=isId?(location.origin+"/verify.html?type=student&token="+encodeURIComponent(data.identity_verification_token||"")):(location.origin+"/verify.html?type=certificate&code="+encodeURIComponent(data.verification_code||""));
+    const qrTarget=isId?(location.origin+"/verify.html?type="+(isFounder?"founder":"student")+"&token="+encodeURIComponent(isFounder?data.verification_token||"":data.identity_verification_token||"")):(location.origin+"/verify.html?type=certificate&code="+encodeURIComponent(data.verification_code||""));
     const qrUrl="https://api.qrserver.com/v1/create-qr-code/?size="+(isId?"260x260":"180x180")+"&margin=4&data="+encodeURIComponent(qrTarget);
     let qr=await imageFromUrl(qrUrl);
     // Use a second QR provider if the primary image service is temporarily unavailable.
@@ -1294,7 +1295,7 @@
     const avatar=await imageFromUrl(data.avatar_url);
     if(isId){
       const band=String(data.rating_band||"").toLowerCase();
-      let category="Bronze",accent="#a85b2b",accent2="#f1c18a",dark="#65351e",seal="#b96a35",ribbon="#8b3d22";
+      let category=isFounder?"Founder":"Bronze",accent=isFounder?"#c69a24":"#a85b2b",accent2=isFounder?"#ffe58a":"#f1c18a",dark=isFounder?"#5a4100":"#65351e",seal=isFounder?"#e0bd43":"#b96a35",ribbon=isFounder?"#075b39":"#8b3d22";
       if(band.includes("pro gold")||band.includes("super gold")){category="Pro Gold";accent="#c69a24";accent2="#ffe58a";dark="#073e2a";seal="#e0bd43";ribbon="#075b39";}
       else if(band.includes("mini gold")||band==="gold"||band.includes(" gold")){category="Gold";accent="#c18b12";accent2="#ffe17a";dark="#765000";seal="#e4b72a";ribbon="#9b6a08";}
       else if(band.includes("mini silver")||band.includes("super silver")||band.includes("silver")){category="Silver";accent="#8b949e";accent2="#e5e9ed";dark="#39434d";seal="#c3cbd2";ribbon="#56616b";}
@@ -1320,13 +1321,13 @@
       text("EXAMINATION NATION",315,194,27,isPro?"#ffffff":"#171717","800","left","Arial, sans-serif");
       text("Learn  •  Excel  •  Achieve",315,232,25,isPro?"#f5d879":"#075b39","italic 700","left");
       rounded(300,252,780,70,24,"#075b39",accent2);
-      text("STUDENT ID CARD",690,300,42,"#ffffff","900","center","Arial, sans-serif");
+      text(isFounder?"FOUNDER ID CARD":"STUDENT ID CARD",690,300,42,"#ffffff","900","center","Arial, sans-serif");
       // Category medallion.
       ctx.save();ctx.translate(1370,190);ctx.fillStyle=dark;ctx.strokeStyle=accent2;ctx.lineWidth=10;ctx.beginPath();ctx.arc(0,0,112,0,Math.PI*2);ctx.fill();ctx.stroke();
       ctx.strokeStyle=accent;ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,91,0,Math.PI*2);ctx.stroke();
       text("★",0,-46,35,accent2,"900","center","Arial, sans-serif");
       text(category.toUpperCase(),0,10,category==="PRO GOLD"?27:32,accent2,"900","center","Arial, sans-serif");
-      text("CATEGORY",0,48,20,isPro?"#ffffff":"#fffaf0","800","center","Arial, sans-serif");
+      text(isFounder?"OFFICIAL": "CATEGORY",0,48,20,isPro?"#ffffff":"#fffaf0","800","center","Arial, sans-serif");
       text("★  ★  ★",0,80,22,accent2,"800","center","Arial, sans-serif");ctx.restore();
       // Student photograph.
       rounded(72,365,390,500,24,isPro?"#f7f0dc":"#ffffff",accent);
@@ -1352,9 +1353,9 @@
       if(data.result_finalized&&data.rating_band)text(String(data.rating_band).toUpperCase(),1120,865,20,isPro?"#f5d879":dark,"800","right","Arial, sans-serif");
       // Dashboard QR (authentication is still required when the student scans).
       if(qr){rounded(1230,555,285,300,24,"#ffffff",accent);ctx.drawImage(qr,1255,580,235,205);text("SCAN TO VERIFY",1372,815,23,"#075b39","900","center","Arial, sans-serif");text("official identity",1372,842,21,"#075b39","800","center","Arial, sans-serif");}
-      text("A Leader in African Education",W/2,930,31,isPro?"#ffe17a":"#493a2c","italic 700","center");
+      text(isFounder?"THE FOUNDER • THE VISION • THE NATION":"A Leader in African Education",W/2,930,31,isPro?"#ffe17a":"#493a2c","italic 700","center");
       ctx.strokeStyle=accent2;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(100,950);ctx.lineTo(520,950);ctx.moveTo(1080,950);ctx.lineTo(1500,950);ctx.stroke();
-      text("DIRECTOR GENERAL",W/2,980,17,isPro?"#ffffff":"#333333","800","center","Arial, sans-serif");
+      text(isFounder?"FOUNDER & CREATOR":"DIRECTOR GENERAL",W/2,980,17,isPro?"#ffffff":"#333333","800","center","Arial, sans-serif");
     }else{
       // Four official RSEEN certificate families. The original crest is loaded from the
       // same asset used by the live site's favicon and header; never redraw or substitute it.
@@ -1401,7 +1402,7 @@
       rounded(scoreCardX,scoreCardY,scoreCardW,scoreCardH,26,scoreFill,accent2);
       text("OFFICIAL MONTHLY ASSESSMENT SCORE",W/2,795,19,dark,"800","center","Arial, sans-serif");
       text(score.toFixed(2)+"%",W/2,882,82,"#075b39","900","center","Arial, sans-serif");
-      text("Performance Rating: "+(data.rating_band||category),W/2,974,27,dark,"800","center","Arial, sans-serif");
+      text("Performance Rating: "+(data.rating_band||category),W/2,974,27,dark,"800","center","Arial, sans-serif");\n      if(data.is_leader)text("RSEEN EXCOS • "+String(data.leadership_position||"STUDENT LEADER").toUpperCase(),W/2,742,25,dark,"900","center","Arial, sans-serif");
       const wishes={Bronze:"Keep striving for greater heights!",Silver:"Keep pushing for excellence!",Gold:"You are a shining star!","Pro Gold":"An Academic Champion!"};
       text(wishes[category],W/2,1020,30,"#075b39","italic 700","center");
       // Gold/metallic medallion and award tails.
@@ -1419,7 +1420,7 @@
       text("RSEEN Director",W-400,1198,20,"#111","800","center","Arial, sans-serif");
       text("Certificate ID: "+(data.certificate_number||data.verification_code||"RSEEN"),W-400,1230,16,dark,"700","center","Arial, sans-serif");
       if(qr){ctx.fillStyle="#fff";ctx.fillRect(W-205,H-205,132,132);ctx.drawImage(qr,W-199,H-199,120,120);}
-      text("VERIFY HERE",W-139,H-55,14,dark,"800","center","Arial, sans-serif");
+      text("VERIFY HERE",W-139,H-55,14,dark,"800","center","Arial, sans-serif");\n      if(data.is_leader)text("RSEEN EXCOS • "+String(data.leadership_position||"STUDENT LEADER").toUpperCase(),W/2,735,21,dark,"900","center","Arial, sans-serif");
       text("LEARN  •  EXCEL  •  ACHIEVE",W/2,H-32,18,"#075b39","800","center","Arial, sans-serif");
     }
     if(typeof canvas.toBlob==="function"){
@@ -1444,7 +1445,7 @@
     try{
       const blob=await buildRseenDownloadBlob(type,data);
       const url=URL.createObjectURL(blob);const link=document.createElement("a");
-      const base=type==="student_id"?"RSEEN-Student-ID":"RSEEN-Academic-Certificate";
+      const base=type==="founder_id"?"RSEEN-Founder-ID":type==="student_id"?"RSEEN-Student-ID":"RSEEN-Academic-Certificate";
       link.href=url;link.download=base+"-"+String(data.student_code||"Student").replace(/[^a-z0-9_-]/gi,"-")+".png";
       link.style.position="fixed";link.style.left="-10000px";link.style.top="0";
       document.body.appendChild(link);
@@ -1523,7 +1524,7 @@
     const [certs,profile,student,activeSession]=await Promise.all([
       supabaseClient.from("certificates").select("id,session_id,certificate_number,verification_code,score_percent,issued_at,revoked_at").eq("student_id",user.id).order("issued_at",{ascending:false}),
       supabaseClient.from("profiles").select("full_name,avatar_url").eq("id",user.id).maybeSingle(),
-      supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name").eq("user_id",user.id).maybeSingle(),
+      supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name,identity_verification_token").eq("user_id",user.id).maybeSingle(),
       supabaseClient.from("monthly_sessions").select("id,title").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle()
     ]);
     if(certs.error||profile.error||student.error||activeSession.error){renderMessage("Your certificate centre could not load: "+(certs.error||profile.error||student.error||activeSession.error).message);return;}
@@ -3427,6 +3428,28 @@ function addPanelGuidance(panel) {
     const videoUrl=leader.intro_video_url||leader.lesson_video_url;if(videoUrl){const section=document.createElement("section");const h=document.createElement("h3");h.textContent="Leadership video";const video=document.createElement("video");video.controls=true;video.preload="metadata";video.src=videoUrl;video.className="leadership-profile-video";section.append(h,video);content.append(section);}
     const links=leader.social_links||{};Object.entries(links).forEach(([label,url])=>{if(typeof url!=="string"||!/^https?:\/\//i.test(url))return;const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=label;content.append(a);});
     dialog.append(content);overlay.append(dialog);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove();});document.body.append(overlay);close.focus();
+  }
+
+  async function renderFounderIdPanel(){
+    panelContent.innerHTML="";
+    const heading=document.createElement("h3");heading.textContent="Official RSEEN Founder Identity Card";
+    const intro=document.createElement("p");intro.textContent="Generate the official golden Founder ID for the currently signed-in and authorised RSEEN administrator. Its QR code opens the public RSEEN identity verification page.";
+    const preview=document.createElement("img");preview.alt="RSEEN Founder golden identity card preview";preview.style.cssText="display:block;width:100%;max-width:850px;height:auto;margin:16px auto;border-radius:18px;box-shadow:0 12px 34px rgba(99,72,12,.22)";
+    const generate=document.createElement("button");generate.type="button";generate.className="btn btn-primary";generate.textContent="Generate Founder Golden ID";
+    const status=document.createElement("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+    generate.onclick=async()=>{
+      generate.disabled=true;status.textContent="Verifying administrator identity and preparing your Founder ID…";
+      try{
+        const auth=await supabaseClient.auth.getUser();if(!auth.data?.user)throw new Error("Please sign in with the approved founder administrator account.");
+        const issued=await supabaseClient.rpc("generate_rseen_founder_identity");if(issued.error)throw issued.error;
+        const data={...issued.data,avatar_url:(await supabaseClient.from("profiles").select("avatar_url").eq("id",auth.data.user.id).maybeSingle()).data?.avatar_url||null};
+        const blob=await buildRseenDownloadBlob("founder_id",data);const url=URL.createObjectURL(blob);preview.src=url;preview.onload=()=>URL.revokeObjectURL(url);
+        const link=document.createElement("a");link.href=url;link.download="RSEEN-Founder-Golden-ID.png";document.body.append(link);link.click();link.remove();
+        status.textContent="Founder golden ID generated. Scan its QR code to verify the official identity.";
+      }catch(error){status.textContent=error.message||"Founder ID could not be generated.";}
+      finally{generate.disabled=false;}
+    };
+    panelContent.append(heading,intro,preview,generate,status);
   }
 
   async function renderLeadershipAdmin(mode) {
@@ -5404,7 +5427,7 @@ async function renderStudentNotificationsPanel() {
     try {
       const [profileResult, studentResult, bankResult] = await Promise.all([
         supabaseClient.from("profiles").select("full_name,phone,avatar_url").eq("id", user.id).maybeSingle(),
-        isAdmin ? Promise.resolve({ data: null, error: null }) : supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name,admission_year,nationality,country_of_study").eq("user_id", user.id).maybeSingle(),
+        isAdmin ? Promise.resolve({ data: null, error: null }) : supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name,admission_year,nationality,country_of_study,identity_verification_token").eq("user_id", user.id).maybeSingle(),
         isAdmin ? Promise.resolve({ data: null, error: null }) : supabaseClient.from("student_bank_details").select("bank_name,account_name,account_number").eq("student_id", user.id).maybeSingle()
       ]);
       if (profileResult.error) throw profileResult.error;
