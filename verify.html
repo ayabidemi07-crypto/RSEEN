@@ -85,6 +85,9 @@ async function verify(code,kindOverride){
    box.innerHTML='<div class="status">✓ VERIFIED RSEEN LEADERSHIP IDENTITY</div>'+img+rows.map(([k,v])=>'<div class="detail-row"><span class="label">'+esc(k)+':</span><span class="value">'+esc(v)+'</span></div>').join("")+
      '<div style="margin-top:18px"><button type="button" id="leader-account-entry">ENTER MY RSEEN ACCOUNT</button></div><p class="sub" style="margin-top:10px">Account login is protected. The QR code verifies this ID but does not sign anyone in.</p>';
    document.getElementById("leader-account-entry").onclick=()=>{
+     if(data.account_status==="suspended"){
+       const notice=document.createElement("p");notice.className="sub";notice.textContent="This leadership account is currently suspended. Contact RSEEN administration for assistance.";box.append(notice);return;
+     }
      if(data.account_status==="active"||data.account_status==="invited"){
        location.href="/?portal=student";return;
      }
