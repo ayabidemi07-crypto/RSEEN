@@ -201,8 +201,8 @@ async function verify(code,kindOverride){
 }
 form.addEventListener("submit",e=>{e.preventDefault();verify(input.value.trim());});
 const params=new URLSearchParams(location.search),kind=params.get("type")||"certificate";
-if((kind==="founder"||kind==="leader"||kind==="admin")&&params.get("token")){form.hidden=true;verify(params.get("token"),kind);}
-else{const initial=params.get("code");if(initial){form.hidden=true;input.value=initial;verify(initial);}}
+if((kind==="founder"||kind==="leader"||kind==="admin")&&params.get("token")){form.hidden=true;form.style.display="none";verify(params.get("token"),kind);}
+else{const initial=params.get("code");if(initial){form.hidden=true;form.style.display="none";input.value=initial;verify(initial);}}
 if(kind==="founder")document.getElementById("page-title").textContent="Founder Identity Verification";
 else if(kind==="id")document.getElementById("page-title").textContent="Student Identity Verification";
 else if(kind==="leader")document.getElementById("page-title").textContent="RSEEN Leadership Identity Verification";
