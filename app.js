@@ -5770,6 +5770,22 @@ async function renderStudentNotificationsPanel() {
         const completeNote=document.createElement("p");completeNote.textContent=percent===100?"Your essential student profile is complete. "+(payoutComplete?"Your reward payout details are also saved.":"You can add bank payout details later if you become eligible for a cash reward."):"Add your name, phone number, African nationality, country of study, school and class details to complete your student identity. Profile photo and bank payout details are optional and do not lock your dashboard.";
         completeness.append(completeTitle,track,completeNote);
         identity.append(identityHeading,idCard,actions,downloadStatus,studentQrSection,completeness);
+        try{
+          const leaderIdentity=await supabaseClient.rpc("get_my_rseen_leadership_identity");
+          if(leaderIdentity.error)throw leaderIdentity.error;
+          if(leaderIdentity.data?.valid){
+            const leaderSection=document.createElement("section");leaderSection.className="admin-record-card";
+            const leaderHeading=document.createElement("h3");leaderHeading.textContent="My Official RSEEN Leadership ID";
+            const leaderNote=document.createElement("p");leaderNote.textContent="Your leadership identity is linked to this account. Use this card to verify your official position.";
+            const leaderImage=document.createElement("img");leaderImage.alt="Your official RSEEN Leadership ID";leaderImage.style.cssText="display:block;width:100%;max-width:850px;height:auto;margin:14px auto;border-radius:16px";
+            const leaderData={...leaderIdentity.data,avatar_url:leaderIdentity.data.photo_url||avatarUrl};
+            const leaderBlob=await buildRseenDownloadBlob("leader_id",leaderData);const leaderUrl=URL.createObjectURL(leaderBlob);leaderImage.src=leaderUrl;leaderImage.onload=()=>URL.revokeObjectURL(leaderUrl);
+            const leaderDownload=document.createElement("button");leaderDownload.type="button";leaderDownload.className="btn btn-primary";leaderDownload.textContent="Download Leadership ID";
+            leaderDownload.onclick=async()=>{leaderDownload.disabled=true;try{await downloadRseenDocument("leader_id",leaderData,leaderDownload,null);}catch(error){leaderDownload.disabled=false;leaderDownload.textContent="Download Leadership ID";}};
+            const verifyLink=document.createElement("a");verifyLink.href=location.origin+"/verify.html?type=leader&token="+encodeURIComponent(leaderIdentity.data.verification_token);verifyLink.target="_blank";verifyLink.rel="noopener noreferrer";verifyLink.textContent="Open my public leadership verification page";
+            leaderSection.append(leaderHeading,leaderNote,leaderImage,leaderDownload,verifyLink);identity.append(leaderSection);
+          }
+        }catch(error){console.warn("RSEEN leadership ID could not be loaded:",error);}
         panelContent.appendChild(identity);
       }
 
