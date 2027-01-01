@@ -3575,7 +3575,7 @@ function addPanelGuidance(panel) {
     }
     async function loadIssued(){
       list.textContent="Loading issued IDs…";
-      const r=await supabaseClient.from("leadership_identity_cards").select("id,leadership_profile_id,verification_token,account_status,identity_status,issued_at,leadership_profiles(full_name,position_title,profile_category)").order("issued_at",{ascending:false}).limit(200);
+      const r=await supabaseClient.from("leadership_identity_cards").select("id,leadership_profile_id,verification_token,account_status,identity_status,account_user_id,issued_at,leadership_profiles(full_name,position_title,profile_category)").order("issued_at",{ascending:false}).limit(200);
       if(r.error){list.textContent="Issued IDs could not load: "+r.error.message;return;}
       list.innerHTML="";
       (r.data||[]).forEach(card=>{
@@ -3583,7 +3583,16 @@ function addPanelGuidance(panel) {
         const name=document.createElement("strong");name.textContent=card.leadership_profiles?.full_name||"RSEEN Leader";
         const meta=document.createElement("p");meta.textContent=[card.leadership_profiles?.position_title,card.leadership_profiles?.profile_category==="excos"?"EXCOS":"Leader","ID "+card.identity_status,"Account "+card.account_status,"Issued "+new Date(card.issued_at).toLocaleDateString("en-NG")].join(" · ");
         const link=document.createElement("a");link.href=location.origin+"/verify.html?type=leader&token="+encodeURIComponent(card.verification_token);link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open public QR verification page";
-        row.append(name,meta,link);list.append(row);
+        const actions=document.createElement("div");actions.className="admin-action-row";
+        const idToggle=document.createElement("button");idToggle.type="button";idToggle.className="btn btn-secondary";idToggle.textContent=card.identity_status==="active"?"Suspend ID": "Restore ID";
+        idToggle.onclick=async()=>{idToggle.disabled=true;try{const updated=await supabaseClient.rpc("admin_update_rseen_leadership_access",{p_card_id:card.id,p_identity_status:card.identity_status==="active"?"suspended":"active",p_account_status:card.account_status});if(updated.error)throw updated.error;await loadIssued();}catch(error){status.textContent=error.message||"ID status could not be changed.";idToggle.disabled=false;}};
+        actions.append(idToggle);
+        if(card.account_user_id){
+          const accountToggle=document.createElement("button");accountToggle.type="button";accountToggle.className="btn btn-secondary";accountToggle.textContent=card.account_status==="suspended"?"Restore Account":"Suspend Account";
+          accountToggle.onclick=async()=>{accountToggle.disabled=true;try{const updated=await supabaseClient.rpc("admin_update_rseen_leadership_access",{p_card_id:card.id,p_identity_status:card.identity_status,p_account_status:card.account_status==="suspended"?"active":"suspended"});if(updated.error)throw updated.error;await loadIssued();}catch(error){status.textContent=error.message||"Account status could not be changed.";accountToggle.disabled=false;}};
+          actions.append(accountToggle);
+        }
+        row.append(name,meta,link,actions);list.append(row);
       });
       if(!(r.data||[]).length)list.textContent="No leadership IDs have been issued yet.";
     }
