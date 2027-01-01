@@ -1284,7 +1284,7 @@
     };
     const text=(value,x,y,size,color="#80572d",weight="600",align="left",font="Georgia, serif")=>{ctx.fillStyle=color;ctx.font=weight+" "+size+"px "+font;ctx.textAlign=align;ctx.textBaseline="alphabetic";ctx.fillText(String(value??""),x,y);};
     const imageFromUrl=async(url)=>{if(!url)return null;try{const controller=new AbortController();const timer=window.setTimeout(()=>controller.abort(),4500);try{const response=await fetch(url,{mode:"cors",cache:"no-store",signal:controller.signal});if(!response.ok)return null;const blob=await response.blob();if(typeof createImageBitmap==="function")return await createImageBitmap(blob);return await new Promise(resolve=>{const image=new Image();const objectUrl=URL.createObjectURL(blob);image.onload=()=>{URL.revokeObjectURL(objectUrl);resolve(image);};image.onerror=()=>{URL.revokeObjectURL(objectUrl);resolve(null);};image.src=objectUrl;});}finally{window.clearTimeout(timer);}}catch(_){return null;}};
-    const qrTarget=isId?(location.origin+"/verify.html?type="+(isFounder?"founder":"student")+"&token="+encodeURIComponent(isFounder?data.verification_token||"":data.identity_verification_token||"")):(location.origin+"/verify.html?type=certificate&code="+encodeURIComponent(data.verification_code||""));
+    const qrTarget=isFounder?(location.origin+"/verify.html?type=founder&token="+encodeURIComponent(data.verification_token||"")):isId?(location.origin+"/verify.html?type=id&code="+encodeURIComponent(data.verification_code||data.identity_verification_token||"")):(location.origin+"/verify.html?type=certificate&code="+encodeURIComponent(data.verification_code||""));
     const qrUrl="https://api.qrserver.com/v1/create-qr-code/?size="+(isId?"260x260":"180x180")+"&margin=4&data="+encodeURIComponent(qrTarget);
     let qr=await imageFromUrl(qrUrl);
     // Use a second QR provider if the primary image service is temporarily unavailable.
@@ -1339,11 +1339,17 @@
       const field=(label,value,x,y,max=600)=>{text(label,x,y,22,muted,"800","left","Arial, sans-serif");text(value||"—",x,y+43,34,ink,"800","left","Arial, sans-serif");};
       text(String(data.full_name||"RSEEN STUDENT"),520,405,fit(data.full_name||"RSEEN STUDENT",650,48),ink,"900","left","Arial, sans-serif");
       ctx.strokeStyle=accent2;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(520,435);ctx.lineTo(1170,435);ctx.stroke();
-      field("STUDENT ID",data.student_code,520,495,650);
-      field("CLASS",data.class_level,520,605,300);
-      field("COUNTRY",data.country_of_study||data.nationality||"—",850,605,320);
-      field("SESSION",data.session_title||"Current Session",520,715,650);
-      if(data.is_leader){rounded(520,735,640,48,14,isPro?"#0b6843":"#f7e7b2",accent2);text("RSEEN EXCOS • "+String(data.leadership_position||"STUDENT LEADER").toUpperCase(),540,768,23,isPro?"#ffe17a":"#674600","900","left","Arial, sans-serif");}
+      if(isFounder){
+        field("OFFICIAL ROLE",data.title||"FOUNDER & CREATOR",520,495,650);
+        field("OFFICIAL EMAIL",data.email,520,605,650);
+        field("IDENTITY STATUS","VERIFIED SUPER ADMINISTRATOR",520,715,650);
+      }else{
+        field("STUDENT ID",data.student_code,520,495,650);
+        field("CLASS",data.class_level,520,605,300);
+        field("COUNTRY",data.country_of_study||data.nationality||"—",850,605,320);
+        field("SESSION",data.session_title||"Current Session",520,715,650);
+        if(data.is_leader){rounded(520,735,640,48,14,isPro?"#0b6843":"#f7e7b2",accent2);text("RSEEN EXCOS • "+String(data.leadership_position||"STUDENT LEADER").toUpperCase(),540,768,23,isPro?"#ffe17a":"#674600","900","left","Arial, sans-serif");}
+      }
       // Show the student's latest officially finalized overall score; never invent a score.
       rounded(520,790,640,105,20,isPro?"#0b6843":"#fffdf6",accent2);
       text("LATEST APPROVED SCORE",550,825,21,isPro?"#f5d879":dark,"900","left","Arial, sans-serif");
@@ -1521,13 +1527,14 @@
   async function renderStudentCertificatesPanel(){
     const auth=await supabaseClient.auth.getSession(),user=auth.data.session?.user;
     if(!user)return renderAuthPanel("student");
-    const [certs,profile,student,activeSession]=await Promise.all([
+    const [certs,profile,student,activeSession,leadership]=await Promise.all([
       supabaseClient.from("certificates").select("id,session_id,certificate_number,verification_code,score_percent,issued_at,revoked_at").eq("student_id",user.id).order("issued_at",{ascending:false}),
       supabaseClient.from("profiles").select("full_name,avatar_url").eq("id",user.id).maybeSingle(),
       supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name,identity_verification_token").eq("user_id",user.id).maybeSingle(),
-      supabaseClient.from("monthly_sessions").select("id,title").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle()
+      supabaseClient.from("monthly_sessions").select("id,title").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle(),
+      supabaseClient.from("leadership_profiles").select("position_title,appointed_on").eq("student_user_id",user.id).eq("profile_category","excos").eq("is_published",true).order("appointed_on",{ascending:false}).limit(1).maybeSingle()
     ]);
-    if(certs.error||profile.error||student.error||activeSession.error){renderMessage("Your certificate centre could not load: "+(certs.error||profile.error||student.error||activeSession.error).message);return;}
+    if(certs.error||profile.error||student.error||activeSession.error||leadership.error){renderMessage("Your certificate centre could not load: "+(certs.error||profile.error||student.error||activeSession.error||leadership.error).message);return;}
     let certSession=activeSession.data;
     if(!certSession){const latest=await supabaseClient.from("monthly_sessions").select("id,title").order("starts_on",{ascending:false}).limit(1).maybeSingle();if(latest.error){renderMessage("Your monthly session could not load: "+latest.error.message);return;}certSession=latest.data;}
     panelContent.innerHTML="";
@@ -1561,7 +1568,7 @@
         if(issued.error)throw new Error(issued.error.message||"The certificate could not be issued.");
         const payload=Array.isArray(issued.data)?issued.data[0]:issued.data;
         if(!payload||payload.document_type!=="certificate"||!payload.verification_code||!payload.certificate_number)throw new Error("RSEEN did not return a complete certificate record. Please refresh and try again.");
-        const certificateData={...payload,full_name:profile.data?.full_name||payload.full_name,avatar_url:profile.data?.avatar_url||payload.avatar_url,student_code:student.data?.student_code||payload.student_code,class_level:student.data?.class_level||payload.class_level,department:student.data?.department||payload.department,school_name:student.data?.school_name||payload.school_name,session_title:certSession?.title||payload.session_title,score_percent:approvedResult.overall_percent,rating_band:approvedResult.rating_band||payload.rating_band,issued_at:payload.issued_at||new Date().toISOString()};
+        const certificateData={...payload,full_name:profile.data?.full_name||payload.full_name,avatar_url:profile.data?.avatar_url||payload.avatar_url,student_code:student.data?.student_code||payload.student_code,class_level:student.data?.class_level||payload.class_level,department:student.data?.department||payload.department,school_name:student.data?.school_name||payload.school_name,session_title:certSession?.title||payload.session_title,score_percent:approvedResult.overall_percent,rating_band:approvedResult.rating_band||payload.rating_band,is_leader:!!leadership.data,leadership_position:leadership.data?.position_title||null,appointed_on:leadership.data?.appointed_on||null,issued_at:payload.issued_at||new Date().toISOString()};
         await downloadRseenDocument("certificate",certificateData,generate,status);
         if(status.textContent.includes("ready"))await renderStudentCertificatesPanel();
       }catch(error){status.textContent=error.message||"Certificate generation failed. Please try again.";generate.disabled=false;generate.textContent=originalLabel;}
@@ -1588,7 +1595,7 @@
             session_title:sessionResult.data?.title||"RSEEN Monthly Session",
             score_percent:c.score_percent,rating_band:resultResult.data?.rating_band||"Achievement",
             position:resultResult.data?.position,certificate_number:c.certificate_number,
-            verification_code:c.verification_code,issued_at:c.issued_at
+            verification_code:c.verification_code,is_leader:!!leadership.data,leadership_position:leadership.data?.position_title||null,appointed_on:leadership.data?.appointed_on||null,issued_at:c.issued_at
           };
           await downloadRseenDocument("certificate",data,download,status);
         });
@@ -3497,21 +3504,28 @@ function addPanelGuidance(panel) {
       const studentCodeInput=document.createElement("input");studentCodeInput.type="text";studentCodeInput.name="student_code_lookup";studentCodeInput.placeholder="Enter the student's RSEEN registration number";studentCodeInput.autocomplete="off";studentCodeInput.value=leader?.student_code||"";
       const studentLookupButton=document.createElement("button");studentLookupButton.type="button";studentLookupButton.className="btn btn-secondary";studentLookupButton.textContent="Find student";
       const studentLookupStatus=document.createElement("p");studentLookupStatus.setAttribute("role","status");studentLookupStatus.textContent=leader?.student_user_id?"Linked student: "+(leader.student_code||"Registration number saved"):"Enter the registration number to retrieve the registered student profile.";
-      studentCodeLabel.append(studentCodeInput);studentLinkWrap.append(studentCodeLabel,studentLookupButton,studentLookupStatus);form.append(studentLinkWrap);
+      const studentPreview=document.createElement("div");studentPreview.className="leadership-student-preview";studentPreview.hidden=true;
+      studentCodeLabel.append(studentCodeInput);studentLinkWrap.append(studentCodeLabel,studentLookupButton,studentLookupStatus,studentPreview);form.append(studentLinkWrap);
       let linkedStudent=leader?.student_user_id?{user_id:leader.student_user_id,student_code:leader.student_code||""}:null;
-      const toggleStudentLink=()=>{studentLinkWrap.hidden=category.value!=="excos";studentCodeInput.required=category.value==="excos";};
+      const toggleStudentLink=()=>{studentLinkWrap.hidden=category.value!=="excos";studentCodeInput.required=category.value==="excos";if(!leader&&category.value==="excos")published.checked=true;};
       category.addEventListener("change",toggleStudentLink);toggleStudentLink();
       studentLookupButton.addEventListener("click",async()=>{
         const code=studentCodeInput.value.trim();if(!code){studentLookupStatus.textContent="Enter a student registration number first.";return;}
         studentLookupButton.disabled=true;studentLookupStatus.textContent="Searching registered RSEEN students…";
         try{
-          const found=await supabaseClient.rpc("admin_list_rseen_students");
+          const found=await supabaseClient.rpc("admin_find_rseen_student",{p_student_code:code});
           if(found.error)throw found.error;
-          const match=(found.data||[]).find(x=>String(x.student_code||"").trim().toLowerCase()===code.toLowerCase());
-          if(!match)throw new Error("No registered student was found with that registration number.");
-          linkedStudent={user_id:match.user_id,student_code:match.student_code};
+          const match=found.data;
+          if(!match?.found)throw new Error(match?.message||"No registered student was found with that registration number.");
+          linkedStudent=match;
           const nameInput=form.elements.namedItem("full_name");if(nameInput)nameInput.value=match.full_name||"";
           studentLookupStatus.textContent="Student found: "+(match.full_name||"Student")+" · "+(match.class_level||"Class not set")+" · "+(match.student_code||"");
+          studentPreview.hidden=false;studentPreview.innerHTML="";
+          const photo=document.createElement("img");photo.alt="Student profile photo";photo.src=match.avatar_url||"/assets/rseen-logo.svg";photo.style.cssText="width:76px;height:76px;object-fit:cover;border-radius:14px;border:2px solid #d6e7dc";
+          const details=document.createElement("div");details.className="leadership-student-preview-details";
+          const line=document.createElement("strong");line.textContent=match.full_name||"Registered student";
+          const meta=document.createElement("p");meta.textContent=[match.student_code,match.class_level,match.department,match.school_name,match.country_of_study||match.nationality].filter(Boolean).join(" · ");
+          details.append(line,meta);studentPreview.append(photo,details);
         }catch(error){linkedStudent=null;studentLookupStatus.textContent=error.message||"Student lookup failed.";}
         finally{studentLookupButton.disabled=false;}
       });
@@ -3556,7 +3570,8 @@ function addPanelGuidance(panel) {
           return supabaseClient.storage.from("rseen-leadership").getPublicUrl(path).data.publicUrl;
         };
         const [photo,secondPhoto,intro]=await Promise.all([uploadFile("photo_file","portraits"),uploadFile("second_photo_file","portraits"),uploadFile("intro_video_file","videos")]);
-        if(photo)payload.photo_url=photo;if(secondPhoto)payload.second_photo_url=secondPhoto;if(intro)payload.intro_video_url=intro;
+        if(photo)payload.photo_url=photo;else if(payload.profile_category==="excos"&&!payload.photo_url&&linkedStudent?.avatar_url)payload.photo_url=linkedStudent.avatar_url;
+        if(secondPhoto)payload.second_photo_url=secondPhoto;if(intro)payload.intro_video_url=intro;
         payload.updated_by=session.user.id;payload.updated_at=new Date().toISOString();
         let result;
         if(editing){result=await supabaseClient.from("leadership_profiles").update(payload).eq("id",editing.id);}
@@ -5289,7 +5304,17 @@ async function renderStudentNotificationsPanel() {
     if (portalKey === "admin" && adminAccessVerified) decorateAdminPanel(panel);
     if (portalKey === "admin" && ["results","sessions"].includes(panel.id)) renderMonthlyMarkingGuide("admin");
     if (portalKey === "student" && panel.id === "results") renderMonthlyMarkingGuide("student");
-    if (portalKey === "student" && panel.id !== "logout" && panelContent && panelContent.childElementCount) {
+    if (portalKey === "student" && panel.id !== "logout" && session?.user && panelContent && panelContent.childElementCount) {
+      try {
+        const leaderStatus=await supabaseClient.from("leadership_profiles").select("position_title,appointed_on").eq("student_user_id",session.user.id).eq("profile_category","excos").eq("is_published",true).order("appointed_on",{ascending:false}).limit(1).maybeSingle();
+        if(leaderStatus.data && !panelContent.querySelector(".rseen-dashboard-leader-banner")){
+          const banner=document.createElement("section");banner.className="rseen-dashboard-leader-banner";
+          const title=document.createElement("strong");title.textContent="★ RSEEN STUDENT LEADER";
+          const post=document.createElement("span");post.textContent=leaderStatus.data.position_title||"EXCOS";
+          const note=document.createElement("small");note.textContent="Official student executive appointment";
+          banner.append(title,post,note);panelContent.insertBefore(banner,panelContent.firstChild);
+        }
+      } catch(error) { console.warn("Student leadership badge could not be loaded:",error); }
       const toolsBar = document.createElement("div");
       toolsBar.className = "rseen-student-panel-tools";
       toolsBar.setAttribute("aria-label", "Student panel tools");
@@ -5512,8 +5537,9 @@ async function renderStudentNotificationsPanel() {
           full_name:profile.full_name||user.user_metadata?.full_name||"RSEEN Student",
           avatar_url:avatarUrl,student_code:student.student_code,class_level:student.class_level,
           department:student.department,school_name:student.school_name,admission_year:student.admission_year,
+          country_of_study:student.country_of_study||student.nationality,nationality:student.nationality,
           session_title:idSession?.title||"Current monthly session",
-          result_finalized:Boolean(idResult),score_percent:idResult?.overall_percent,is_leader:idData.is_leader,leadership_position:idData.leadership_position,appointed_on:idData.appointed_on,
+          result_finalized:Boolean(idResult),score_percent:idResult?.overall_percent,
           rating_band:idResult?.rating_band,position:idResult?.position,level_position:idResult?.level_position
         };
         const idCard = document.createElement("article");
