@@ -5250,6 +5250,8 @@ async function renderStudentNotificationsPanel() {
         await renderAdminStudents();
       } else if(panel.id==="certificates"){
         await renderAdminCertificatesPanel();
+      } else if(panel.id==="founder-id"){
+        await renderFounderIdPanel();
       } else if(panel.id==="settings"){
         await renderAdminSystemSettings();
       } else {
