@@ -5627,35 +5627,35 @@ body.rseen-assessment-focus-active{position:fixed!important;inset:0!important;wi
 
 /* Unified RSEEN dashboard panel design system — green, white, mobile-first. */
 :root{--rseen-green:#087a49;--rseen-deep:#075b38;--rseen-line:#d5e7db;--rseen-soft:#f4faf6;--rseen-ink:#173d2c}
-#panelContent{color:var(--rseen-ink);min-width:0}
-#panelContent>h1,#panelContent>h2,#panelContent>h3{color:var(--rseen-deep);font-weight:900;letter-spacing:-.02em;line-height:1.25;margin:4px 0 12px}
-#panelContent>p{line-height:1.65;color:#52675b}
-#panelContent .admin-record-card,#panelContent .student-result-card,#panelContent .dashboard-card,#panelContent .stat-card,#panelContent .profile-card,#panelContent .subject-card,#panelContent .course-card,#panelContent .notification-card,#panelContent .leader-card,#panelContent .certificate-card,#panelContent .payment-card,#panelContent .support-card{
+#panel-content{color:var(--rseen-ink);min-width:0}
+#panel-content>h1,#panel-content>h2,#panel-content>h3{color:var(--rseen-deep);font-weight:900;letter-spacing:-.02em;line-height:1.25;margin:4px 0 12px}
+#panel-content>p{line-height:1.65;color:#52675b}
+#panel-content .admin-record-card,#panel-content .student-result-card,#panel-content .dashboard-card,#panel-content .stat-card,#panel-content .profile-card,#panel-content .subject-card,#panel-content .course-card,#panel-content .notification-card,#panel-content .leader-card,#panel-content .certificate-card,#panel-content .payment-card,#panel-content .support-card{
   min-width:0;overflow-wrap:anywhere;border:1px solid var(--rseen-line)!important;border-radius:16px!important;background:#fff!important;box-shadow:0 5px 18px rgba(8,90,54,.055)!important;padding:15px!important;margin:10px 0
 }
-#panelContent .admin-record-card h3,#panelContent .admin-record-card h4,#panelContent article h3,#panelContent article h4{color:var(--rseen-deep);font-weight:850;line-height:1.4;overflow-wrap:anywhere}
-#panelContent :is(input:not([type=checkbox]):not([type=radio]),select,textarea){max-width:100%;min-height:43px;border:1px solid #c7dfcf;border-radius:11px;padding:10px 12px;background:#fff;color:var(--rseen-ink);font:inherit}
-#panelContent :is(input,select,textarea):focus{outline:none;border-color:var(--rseen-green);box-shadow:0 0 0 3px rgba(8,122,73,.12)}
-#panelContent button:not(.rseen-question-number):not(.rseen-jamb-option){border-radius:11px;font-weight:750}
-#panelContent .btn-primary,#panelContent button.btn-primary{background:var(--rseen-green);border-color:var(--rseen-green);color:#fff}
-#panelContent table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border:1px solid var(--rseen-line);border-radius:13px;background:#fff}
-#panelContent th{background:#eaf5ee;color:var(--rseen-deep);font-weight:850;text-align:left}
-#panelContent td,#panelContent th{padding:10px 11px;border-bottom:1px solid #e5efe8;vertical-align:top;overflow-wrap:anywhere}
-#panelContent tr:last-child td{border-bottom:0}
-#panelContent .admin-action-row{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}
-#panelContent .admin-action-row>*{flex:0 1 auto}
-#panelContent .student-result-categories{gap:10px}
-#panelContent .student-result-categories>*{border:1px solid var(--rseen-line);border-radius:12px;background:var(--rseen-soft);padding:11px}
-#panelContent .rseen-universal-list-search,#panelContent .rseen-menu-search{border-radius:12px;background:#fff}
-#panelContent .empty-state,#panelContent [role=status]{line-height:1.6}
+#panel-content .admin-record-card h3,#panel-content .admin-record-card h4,#panel-content article h3,#panel-content article h4{color:var(--rseen-deep);font-weight:850;line-height:1.4;overflow-wrap:anywhere}
+#panel-content :is(input:not([type=checkbox]):not([type=radio]),select,textarea){max-width:100%;min-height:43px;border:1px solid #c7dfcf;border-radius:11px;padding:10px 12px;background:#fff;color:var(--rseen-ink);font:inherit}
+#panel-content :is(input,select,textarea):focus{outline:none;border-color:var(--rseen-green);box-shadow:0 0 0 3px rgba(8,122,73,.12)}
+#panel-content button:not(.rseen-question-number):not(.rseen-jamb-option){border-radius:11px;font-weight:750}
+#panel-content .btn-primary,#panel-content button.btn-primary{background:var(--rseen-green);border-color:var(--rseen-green);color:#fff}
+#panel-content table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border:1px solid var(--rseen-line);border-radius:13px;background:#fff}
+#panel-content th{background:#eaf5ee;color:var(--rseen-deep);font-weight:850;text-align:left}
+#panel-content td,#panel-content th{padding:10px 11px;border-bottom:1px solid #e5efe8;vertical-align:top;overflow-wrap:anywhere}
+#panel-content tr:last-child td{border-bottom:0}
+#panel-content .admin-action-row{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}
+#panel-content .admin-action-row>*{flex:0 1 auto}
+#panel-content .student-result-categories{gap:10px}
+#panel-content .student-result-categories>*{border:1px solid var(--rseen-line);border-radius:12px;background:var(--rseen-soft);padding:11px}
+#panel-content .rseen-universal-list-search,#panel-content .rseen-menu-search{border-radius:12px;background:#fff}
+#panel-content .empty-state,#panel-content [role=status]{line-height:1.6}
 @media(max-width:640px){
- #panelContent{padding-left:0;padding-right:0}
- #panelContent .admin-record-card,#panelContent .student-result-card,#panelContent .dashboard-card,#panelContent .stat-card,#panelContent .profile-card,#panelContent .subject-card,#panelContent .course-card,#panelContent .notification-card,#panelContent .leader-card,#panelContent .certificate-card,#panelContent .payment-card,#panelContent .support-card{padding:12px!important;border-radius:14px!important}
- #panelContent .admin-action-row{display:grid;grid-template-columns:1fr}
- #panelContent .admin-action-row>*{width:100%}
- #panelContent table{display:block;max-width:100%;overflow-x:auto;white-space:normal}
- #panelContent td,#panelContent th{min-width:95px;padding:9px;font-size:.88rem}
- #panelContent :is(input,select,textarea){width:100%;box-sizing:border-box}
+ #panel-content{padding-left:0;padding-right:0}
+ #panel-content .admin-record-card,#panel-content .student-result-card,#panel-content .dashboard-card,#panel-content .stat-card,#panel-content .profile-card,#panel-content .subject-card,#panel-content .course-card,#panel-content .notification-card,#panel-content .leader-card,#panel-content .certificate-card,#panel-content .payment-card,#panel-content .support-card{padding:12px!important;border-radius:14px!important}
+ #panel-content .admin-action-row{display:grid;grid-template-columns:1fr}
+ #panel-content .admin-action-row>*{width:100%}
+ #panel-content table{display:block;max-width:100%;overflow-x:auto;white-space:normal}
+ #panel-content td,#panel-content th{min-width:95px;padding:9px;font-size:.88rem}
+ #panel-content :is(input,select,textarea){width:100%;box-sizing:border-box}
 }
 
 /* RSEEN dashboard search */
@@ -5711,66 +5711,66 @@ body.rseen-assessment-focus-active{position:fixed!important;inset:0!important;wi
 
 
 /* RSEEN Gift & Results — polished green-and-white academic presentation */
-#panelContent .rseen-gift-hall-title{display:flex;align-items:center;gap:10px;margin:4px 0 8px;color:#075b38;font-size:clamp(1.35rem,3vw,1.8rem);font-weight:900;letter-spacing:-.025em}
-#panelContent .rseen-gift-hall-title:before{content:"🏆";display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:13px;background:#e8f4ec;font-size:1.25rem}
-#panelContent .rseen-gift-award-card{position:relative;isolation:isolate;overflow:hidden;margin:16px 0;padding:20px!important;border:1px solid #e5d39b!important;border-radius:20px!important;background:linear-gradient(145deg,#fffdf5 0%,#fff 56%,#f0f8f2 100%)!important;box-shadow:0 12px 30px rgba(29,74,48,.09)!important}
-#panelContent .rseen-gift-award-card:after{content:"";position:absolute;z-index:-1;right:-42px;top:-52px;width:150px;height:150px;border:18px solid rgba(201,154,54,.09);border-radius:50%}
-#panelContent .rseen-gift-award-card:before{content:"RSEEN OFFICIAL GIFT AWARD";display:inline-flex;align-items:center;margin:0 0 13px;padding:6px 11px;border-radius:999px;background:#087a49;color:#fff;font-size:.68rem;font-weight:900;letter-spacing:.09em}
-#panelContent .rseen-gift-winner-name{max-width:100%;margin:0 0 8px;color:#075b38!important;font-size:clamp(1.12rem,2.7vw,1.42rem)!important;font-weight:900!important;line-height:1.35!important;overflow-wrap:anywhere}
-#panelContent .rseen-gift-award-card p{position:relative;margin:7px 0;color:#345543;line-height:1.55}
-#panelContent .rseen-class-result-card,#panelContent .rseen-personal-result-card{margin:13px 0;padding:18px!important;border:1px solid #d5e7db!important;border-radius:17px!important;background:#fff!important;box-shadow:0 7px 22px rgba(8,90,54,.055)!important}
-#panelContent .rseen-class-result-card{border-left:5px solid #087a49!important}
-#panelContent .rseen-class-result-name{margin:0 0 8px;color:#075b38!important;font-size:1.04rem;font-weight:900;line-height:1.45;overflow-wrap:anywhere}
-#panelContent .rseen-personal-result-card{background:linear-gradient(150deg,#fff 0%,#f4faf6 100%)!important}
-#panelContent .rseen-personal-result-card .student-result-score strong{color:#087a49}
-#panelContent .rseen-universal-list-search,#panelContent .rseen-monthly-performance-search,#panelContent .admin-table-search{min-height:48px;margin:12px 0 15px;padding:12px 15px;border:1.5px solid #b8d8c4;border-radius:13px;background:#fff;color:#174a32;font-size:1rem;box-shadow:0 3px 12px rgba(8,90,54,.035)}
-#panelContent .rseen-universal-list-search:focus,#panelContent .rseen-monthly-performance-search:focus,#panelContent .admin-table-search:focus{border-color:#087a49;outline:0;box-shadow:0 0 0 4px rgba(8,122,73,.11)}
-#panelContent .rseen-universal-list-search::placeholder,#panelContent .rseen-monthly-performance-search::placeholder,#panelContent .admin-table-search::placeholder{color:#718879;opacity:1}
-#panelContent .admin-record-card h4,#panelContent .student-result-card h3{overflow-wrap:anywhere;line-height:1.4}
-#panelContent .admin-results-queue .admin-record-card{border:1px solid #d5e7db;border-radius:16px;background:#fff;box-shadow:0 6px 18px rgba(8,90,54,.05)}
-@media(max-width:640px){#panelContent .rseen-gift-award-card{padding:15px!important}#panelContent .rseen-class-result-card,#panelContent .rseen-personal-result-card{padding:14px!important}#panelContent .rseen-gift-hall-title{font-size:1.28rem}}
+#panel-content .rseen-gift-hall-title{display:flex;align-items:center;gap:10px;margin:4px 0 8px;color:#075b38;font-size:clamp(1.35rem,3vw,1.8rem);font-weight:900;letter-spacing:-.025em}
+#panel-content .rseen-gift-hall-title:before{content:"🏆";display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:13px;background:#e8f4ec;font-size:1.25rem}
+#panel-content .rseen-gift-award-card{position:relative;isolation:isolate;overflow:hidden;margin:16px 0;padding:20px!important;border:1px solid #e5d39b!important;border-radius:20px!important;background:linear-gradient(145deg,#fffdf5 0%,#fff 56%,#f0f8f2 100%)!important;box-shadow:0 12px 30px rgba(29,74,48,.09)!important}
+#panel-content .rseen-gift-award-card:after{content:"";position:absolute;z-index:-1;right:-42px;top:-52px;width:150px;height:150px;border:18px solid rgba(201,154,54,.09);border-radius:50%}
+#panel-content .rseen-gift-award-card:before{content:"RSEEN OFFICIAL GIFT AWARD";display:inline-flex;align-items:center;margin:0 0 13px;padding:6px 11px;border-radius:999px;background:#087a49;color:#fff;font-size:.68rem;font-weight:900;letter-spacing:.09em}
+#panel-content .rseen-gift-winner-name{max-width:100%;margin:0 0 8px;color:#075b38!important;font-size:clamp(1.12rem,2.7vw,1.42rem)!important;font-weight:900!important;line-height:1.35!important;overflow-wrap:anywhere}
+#panel-content .rseen-gift-award-card p{position:relative;margin:7px 0;color:#345543;line-height:1.55}
+#panel-content .rseen-class-result-card,#panel-content .rseen-personal-result-card{margin:13px 0;padding:18px!important;border:1px solid #d5e7db!important;border-radius:17px!important;background:#fff!important;box-shadow:0 7px 22px rgba(8,90,54,.055)!important}
+#panel-content .rseen-class-result-card{border-left:5px solid #087a49!important}
+#panel-content .rseen-class-result-name{margin:0 0 8px;color:#075b38!important;font-size:1.04rem;font-weight:900;line-height:1.45;overflow-wrap:anywhere}
+#panel-content .rseen-personal-result-card{background:linear-gradient(150deg,#fff 0%,#f4faf6 100%)!important}
+#panel-content .rseen-personal-result-card .student-result-score strong{color:#087a49}
+#panel-content .rseen-universal-list-search,#panel-content .rseen-monthly-performance-search,#panel-content .admin-table-search{min-height:48px;margin:12px 0 15px;padding:12px 15px;border:1.5px solid #b8d8c4;border-radius:13px;background:#fff;color:#174a32;font-size:1rem;box-shadow:0 3px 12px rgba(8,90,54,.035)}
+#panel-content .rseen-universal-list-search:focus,#panel-content .rseen-monthly-performance-search:focus,#panel-content .admin-table-search:focus{border-color:#087a49;outline:0;box-shadow:0 0 0 4px rgba(8,122,73,.11)}
+#panel-content .rseen-universal-list-search::placeholder,#panel-content .rseen-monthly-performance-search::placeholder,#panel-content .admin-table-search::placeholder{color:#718879;opacity:1}
+#panel-content .admin-record-card h4,#panel-content .student-result-card h3{overflow-wrap:anywhere;line-height:1.4}
+#panel-content .admin-results-queue .admin-record-card{border:1px solid #d5e7db;border-radius:16px;background:#fff;box-shadow:0 6px 18px rgba(8,90,54,.05)}
+@media(max-width:640px){#panel-content .rseen-gift-award-card{padding:15px!important}#panel-content .rseen-class-result-card,#panel-content .rseen-personal-result-card{padding:14px!important}#panel-content .rseen-gift-hall-title{font-size:1.28rem}}
 
 
 /* RSEEN EXCOS directory — responsive, accessible and consistent with the Leaders identity. */
-#panelContent .excos-panel-hero{margin:0 0 18px;padding:clamp(20px,4vw,30px);border-radius:20px;background:linear-gradient(125deg,#075b38,#0b8a50);color:#fff;box-shadow:0 12px 28px rgba(8,90,54,.13)}
-#panelContent .excos-panel-hero>span{display:inline-block;font-size:.72rem;font-weight:900;letter-spacing:.12em;color:#d5f5e2}
-#panelContent .excos-panel-hero h3{margin:8px 0;color:#fff;font-size:clamp(1.45rem,4vw,2rem);line-height:1.2}
-#panelContent .excos-panel-hero p{max-width:720px;margin:0;color:#effff4;line-height:1.65}
-#panelContent .excos-panel-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0}
-#panelContent .excos-panel-tools input{flex:1 1 250px;min-width:0;margin:0}
-#panelContent .excos-count{color:#476b56;font-size:.88rem;font-weight:700}
-#panelContent .excos-profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:17px;align-items:stretch}
-#panelContent .excos-profile-card{overflow:hidden;display:flex;flex-direction:column;border:1px solid #d6e9dc;border-radius:19px;background:#fff;box-shadow:0 8px 24px rgba(8,90,54,.07);min-width:0}
-#panelContent .excos-profile-photo{height:220px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:linear-gradient(145deg,#e8f5ec,#f8fcf9);color:#087a49;font-size:3rem}
-#panelContent .excos-profile-photo img{width:100%;height:100%;object-fit:cover;object-position:center 25%}
-#panelContent .excos-profile-body{display:flex;flex:1;flex-direction:column;align-items:flex-start;padding:17px;min-width:0}
-#panelContent .excos-role-badge{display:inline-flex;padding:5px 9px;border-radius:999px;background:#e9f6ed;color:#087a49;font-size:.65rem;font-weight:900;letter-spacing:.06em}
-#panelContent .excos-profile-body h3{margin:10px 0 4px;color:#075b38;font-size:1.15rem;line-height:1.35;overflow-wrap:anywhere}
-#panelContent .excos-profile-role{margin:0 0 8px;color:#087a49;font-weight:800}
-#panelContent .excos-profile-bio{color:#496455;line-height:1.6;overflow-wrap:anywhere}
-#panelContent .excos-profile-body .leadership-view-btn{margin-top:auto}
-#panelContent .excos-empty-state{grid-column:1/-1;padding:28px 18px;border:1px dashed #a9cfb7;border-radius:17px;background:#f6fbf7;text-align:center;color:#41634d}
-#panelContent .excos-empty-state>span{display:block;font-size:2rem;color:#087a49}
-#panelContent .excos-empty-state h3{color:#075b38}
-#panelContent .leadership-admin-form select[name="profile_category"]{width:100%;min-height:48px;padding:11px 13px;border:1px solid #b8d8c4;border-radius:12px;background:#fff;color:#174a32;font:inherit}
-#panelContent .leadership-admin-form select[name="profile_category"]:focus{outline:3px solid rgba(8,122,73,.13);border-color:#087a49}
-@media(max-width:600px){#panelContent .excos-profile-photo{height:205px}#panelContent .excos-profile-body{padding:14px}#panelContent .excos-panel-hero{border-radius:16px}}
+#panel-content .excos-panel-hero{margin:0 0 18px;padding:clamp(20px,4vw,30px);border-radius:20px;background:linear-gradient(125deg,#075b38,#0b8a50);color:#fff;box-shadow:0 12px 28px rgba(8,90,54,.13)}
+#panel-content .excos-panel-hero>span{display:inline-block;font-size:.72rem;font-weight:900;letter-spacing:.12em;color:#d5f5e2}
+#panel-content .excos-panel-hero h3{margin:8px 0;color:#fff;font-size:clamp(1.45rem,4vw,2rem);line-height:1.2}
+#panel-content .excos-panel-hero p{max-width:720px;margin:0;color:#effff4;line-height:1.65}
+#panel-content .excos-panel-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0}
+#panel-content .excos-panel-tools input{flex:1 1 250px;min-width:0;margin:0}
+#panel-content .excos-count{color:#476b56;font-size:.88rem;font-weight:700}
+#panel-content .excos-profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:17px;align-items:stretch}
+#panel-content .excos-profile-card{overflow:hidden;display:flex;flex-direction:column;border:1px solid #d6e9dc;border-radius:19px;background:#fff;box-shadow:0 8px 24px rgba(8,90,54,.07);min-width:0}
+#panel-content .excos-profile-photo{height:220px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:linear-gradient(145deg,#e8f5ec,#f8fcf9);color:#087a49;font-size:3rem}
+#panel-content .excos-profile-photo img{width:100%;height:100%;object-fit:cover;object-position:center 25%}
+#panel-content .excos-profile-body{display:flex;flex:1;flex-direction:column;align-items:flex-start;padding:17px;min-width:0}
+#panel-content .excos-role-badge{display:inline-flex;padding:5px 9px;border-radius:999px;background:#e9f6ed;color:#087a49;font-size:.65rem;font-weight:900;letter-spacing:.06em}
+#panel-content .excos-profile-body h3{margin:10px 0 4px;color:#075b38;font-size:1.15rem;line-height:1.35;overflow-wrap:anywhere}
+#panel-content .excos-profile-role{margin:0 0 8px;color:#087a49;font-weight:800}
+#panel-content .excos-profile-bio{color:#496455;line-height:1.6;overflow-wrap:anywhere}
+#panel-content .excos-profile-body .leadership-view-btn{margin-top:auto}
+#panel-content .excos-empty-state{grid-column:1/-1;padding:28px 18px;border:1px dashed #a9cfb7;border-radius:17px;background:#f6fbf7;text-align:center;color:#41634d}
+#panel-content .excos-empty-state>span{display:block;font-size:2rem;color:#087a49}
+#panel-content .excos-empty-state h3{color:#075b38}
+#panel-content .leadership-admin-form select[name="profile_category"]{width:100%;min-height:48px;padding:11px 13px;border:1px solid #b8d8c4;border-radius:12px;background:#fff;color:#174a32;font:inherit}
+#panel-content .leadership-admin-form select[name="profile_category"]:focus{outline:3px solid rgba(8,122,73,.13);border-color:#087a49}
+@media(max-width:600px){#panel-content .excos-profile-photo{height:205px}#panel-content .excos-profile-body{padding:14px}#panel-content .excos-panel-hero{border-radius:16px}}
 
 
 /* RSEEN typography polish v100: clear hierarchy without making paragraphs heavy. */
-#panelContent{font-size:15px;line-height:1.6}
-#panelContent :is(h1,h2,h3,h4,h5){font-weight:850;letter-spacing:-.018em;line-height:1.3;color:var(--rseen-deep)}
-#panelContent :is(label,.field-label,.form-label,.setting-label,.stat-label,.result-label,.detail-label,.meta-label){font-weight:750;color:#244f39}
-#panelContent :is(strong,b,.value,.stat-value,.result-value,.score-value,.amount-value,.student-name,.full-name,.winner-name,.leader-name,.excos-profile-role){font-weight:850}
-#panelContent :is(th,dt){font-weight:850;color:var(--rseen-deep)}
-#panelContent :is(.panel-subtitle,.section-description,.help-text,.form-hint,.muted,.description){font-weight:400;line-height:1.65}
-#panelContent :is(.rseen-class-result-name,.rseen-gift-winner-name,.excos-profile-body h3){font-weight:900}
-#panelContent :is(button,.btn,[role=button]){font-weight:750}
-#panelContent :is(input,select,textarea){font-weight:500}
-#panelContent :is(.badge,.status-badge,.pill,.tag){font-weight:800;letter-spacing:.01em}
-#panelContent :is(.stat-card,.dashboard-card,.admin-record-card,.student-result-card) :is(h3,h4){font-weight:850}
-#panelContent :is(p,li){line-height:1.65}
-@media(max-width:640px){#panelContent{font-size:14.5px}#panelContent :is(h1,h2){line-height:1.28}}
+#panel-content{font-size:15px;line-height:1.6}
+#panel-content :is(h1,h2,h3,h4,h5){font-weight:850;letter-spacing:-.018em;line-height:1.3;color:var(--rseen-deep)}
+#panel-content :is(label,.field-label,.form-label,.setting-label,.stat-label,.result-label,.detail-label,.meta-label){font-weight:750;color:#244f39}
+#panel-content :is(strong,b,.value,.stat-value,.result-value,.score-value,.amount-value,.student-name,.full-name,.winner-name,.leader-name,.excos-profile-role){font-weight:850}
+#panel-content :is(th,dt){font-weight:850;color:var(--rseen-deep)}
+#panel-content :is(.panel-subtitle,.section-description,.help-text,.form-hint,.muted,.description){font-weight:400;line-height:1.65}
+#panel-content :is(.rseen-class-result-name,.rseen-gift-winner-name,.excos-profile-body h3){font-weight:900}
+#panel-content :is(button,.btn,[role=button]){font-weight:750}
+#panel-content :is(input,select,textarea){font-weight:500}
+#panel-content :is(.badge,.status-badge,.pill,.tag){font-weight:800;letter-spacing:.01em}
+#panel-content :is(.stat-card,.dashboard-card,.admin-record-card,.student-result-card) :is(h3,h4){font-weight:850}
+#panel-content :is(p,li){line-height:1.65}
+@media(max-width:640px){#panel-content{font-size:14.5px}#panel-content :is(h1,h2){line-height:1.28}}
 
 
 /* RSEEN Professional UI system v101 — consistent green academic design */
@@ -5802,9 +5802,9 @@ body{color:var(--rseen-ink)}
 .main-content{background:var(--rseen-canvas);padding:clamp(16px,3vw,34px)}
 .content-header{border-bottom:1px solid var(--rseen-border);margin-bottom:20px}
 .panel-title{color:var(--rseen-brand-dark);font-weight:900;letter-spacing:-.03em}
-.panel-content,#panel-content,#panelContent{width:100%;max-width:1220px;margin:0 auto;color:var(--rseen-ink);font-size:15px;line-height:1.65}
-.panel-content :is(h1,h2,h3,h4),#panel-content :is(h1,h2,h3,h4),#panelContent :is(h1,h2,h3,h4){color:var(--rseen-brand-dark);font-weight:850;letter-spacing:-.02em;line-height:1.3}
-.panel-content :is(p,li),#panel-content :is(p,li),#panelContent :is(p,li){line-height:1.65}
+.panel-content,#panel-content,#panel-content{width:100%;max-width:1220px;margin:0 auto;color:var(--rseen-ink);font-size:15px;line-height:1.65}
+.panel-content :is(h1,h2,h3,h4),#panel-content :is(h1,h2,h3,h4),#panel-content :is(h1,h2,h3,h4){color:var(--rseen-brand-dark);font-weight:850;letter-spacing:-.02em;line-height:1.3}
+.panel-content :is(p,li),#panel-content :is(p,li),#panel-content :is(p,li){line-height:1.65}
 .panel-content :is(.panel-guidance,.profile-preview-notice,.demo-panel-notice),#panel-content :is(.panel-guidance,.profile-preview-notice,.demo-panel-notice){border:1px solid var(--rseen-border);border-radius:16px;background:#fff;box-shadow:var(--rseen-shadow-soft)}
 .panel-content :is(.admin-stat-card,.admin-record-card,.profile-preview-notice),#panel-content :is(.admin-stat-card,.admin-record-card,.profile-preview-notice){border-radius:15px}
 .panel-content :is(button,.btn,[role=button]),#panel-content :is(button,.btn,[role=button]){min-height:40px;border-radius:10px;font-weight:750;transition:transform .15s,box-shadow .15s,background .15s}
@@ -5839,9 +5839,17 @@ body{color:var(--rseen-ink)}
  .main-content{padding:14px 12px}
  .content-header{margin-bottom:14px;padding-bottom:10px}
  .panel-title{font-size:1.25rem}
- .panel-content,#panel-content,#panelContent{font-size:14.5px}
+ .panel-content,#panel-content,#panel-content{font-size:14.5px}
  .sidebar{width:min(86vw,310px);box-shadow:12px 0 32px rgba(5,50,29,.12)}
  .dashboard-footer{padding:12px;display:grid;gap:5px}
  .welcome-about-grid,.welcome-feature-grid,.welcome-faq-grid{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* v102 verified selectors: dashboard content uses id=panel-content; keep the hero motto fully inside its image without covering the main message. */
+#panel-content{min-width:0;overflow-wrap:anywhere}
+.graduation-hero{width:100%;max-width:100%;min-width:0;overflow:hidden}
+.hero-motto{box-sizing:border-box!important;top:auto!important;right:clamp(14px,2vw,28px)!important;bottom:clamp(14px,2vw,24px)!important;left:auto!important;width:min(205px,30%)!important;max-width:calc(100% - 28px)!important;padding:11px 13px!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;transform:none!important;text-align:center!important;line-height:1.45!important;letter-spacing:.07em!important}
+@media(max-width:760px){.graduation-hero{margin-inline:-12px;width:calc(100% + 24px);max-width:none}.hero-motto{right:12px!important;bottom:12px!important;width:min(165px,42%)!important;max-width:calc(100% - 24px)!important;font-size:.65rem!important;padding:8px 10px!important}}
+@media(max-width:390px){.hero-motto{display:block!important;width:min(145px,44%)!important;font-size:.58rem!important;right:10px!important;bottom:10px!important}}
