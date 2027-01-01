@@ -5863,3 +5863,11 @@ body{color:var(--rseen-ink)}
 .rseen-dashboard-leader-banner strong{font-weight:900;letter-spacing:.03em}
 .rseen-dashboard-leader-banner span{font-weight:900;color:#075b39}
 .rseen-dashboard-leader-banner small{display:block;flex-basis:100%;color:#6b6552}
+
+
+/* Official EXCOS identity presentation */
+.leadership-form-field input[readonly]{background:#eef6f0;border-color:#a8cdb5;color:#174b32;font-weight:800;cursor:not-allowed}
+.rseen-dashboard-leader-banner{display:flex;flex-direction:column;gap:5px;border:1px solid #c9a34a;background:linear-gradient(110deg,#fff9e8,#f4e4b8);color:#60470a;border-radius:14px;padding:14px 16px;margin:0 0 16px}
+.rseen-dashboard-leader-banner strong{font-weight:900;letter-spacing:.04em}
+.rseen-dashboard-leader-banner span{font-weight:900;font-size:1.08rem}
+.rseen-dashboard-leader-banner small{color:#735d27}
