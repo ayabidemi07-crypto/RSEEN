@@ -125,7 +125,8 @@
       label: "RSEEN ADMINISTRATION",
       panels: [
         { id: "overview", label: "Dashboard", title: "Dashboard", content: "Your main view of student activity, payments, sessions and platform status." },
-        { id: "profile", label: "Admin Profile", title: "Admin Profile", content: "Manage your administrator details and profile picture." },\n        { id: "founder-id", label: "Founder ID Card", title: "Official Founder Identity Card", content: "Generate and verify the RSEEN Founder golden identity card." },
+        { id: "profile", label: "Admin Profile", title: "Admin Profile", content: "Manage your administrator details and profile picture." },
+        { id: "founder-id", label: "Founder ID Card", title: "Official Founder Identity Card", content: "Generate and verify the RSEEN Founder golden identity card." },
         { id: "students", label: "Student Management", title: "Student Management", content: "Manage student accounts, profiles, class placement and account status." },
         { id: "question-bank", label: "Assessment Management Centre", title: "Assessment Management Centre", content: "Create, review, approve and publish tests and examinations from the existing question bank." },
         { id: "add-leader", label: "Add Leader", title: "Add a RSEEN Leader", content: "Create and publish an official leadership profile." },
