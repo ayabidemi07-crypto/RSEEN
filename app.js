@@ -4298,7 +4298,11 @@ function addPanelGuidance(panel) {
     panelContent.innerHTML="";
     const readOnlyNotice=document.createElement("p");readOnlyNotice.className="student-result-footnote";readOnlyNotice.textContent="Official results are read-only and cannot be edited by students. If you believe a result is incorrect, submit a request through Result Appeals & Academic Review.";panelContent.append(readOnlyNotice);
     if(!result.data?.length){const empty=document.createElement("p");empty.textContent="Your approved monthly results will appear here after the administrator publishes them.";panelContent.append(empty);return;}
-    const ownProfile=await supabaseClient.from("profiles").select("full_name").eq("id",user.id).maybeSingle();
+    const [ownProfile,leadership]=await Promise.all([
+      supabaseClient.from("profiles").select("full_name").eq("id",user.id).maybeSingle(),
+      supabaseClient.from("leadership_profiles").select("position_title,appointed_on").eq("student_user_id",user.id).eq("profile_category","excos").eq("is_published",true).order("appointed_on",{ascending:false}).limit(1).maybeSingle()
+    ]);
+    if(ownProfile.error||leadership.error){renderMessage("Your identity details could not be confirmed: "+(ownProfile.error||leadership.error).message);return;}
     const registeredFullName=ownProfile.data?.full_name||user.user_metadata?.full_name||"";
     result.data.forEach(row=>{
       const card=document.createElement("section");card.className="student-result-card rseen-personal-result-card";
@@ -4307,6 +4311,11 @@ function addPanelGuidance(panel) {
       const kicker=document.createElement("span");kicker.className="overview-section-kicker";kicker.textContent="OFFICIAL MONTHLY RESULT";
       const heading=document.createElement("h3");heading.textContent=(registeredFullName?registeredFullName+" · ":"")+(row.monthly_sessions?.title||"Monthly result");
       identity.append(kicker,heading);
+      if(leadership.data){
+        const leaderTag=document.createElement("p");leaderTag.className="rseen-leader-status-badge";
+        leaderTag.textContent="★ RSEEN STUDENT LEADER · "+(leadership.data.position_title||"EXCOS");
+        identity.append(leaderTag);
+      }
       const scoreBox=document.createElement("div");scoreBox.className="student-result-score";
       const score=document.createElement("strong");score.textContent=Number(row.overall_percent).toFixed(2)+"%";
       const scoreLabel=document.createElement("small");scoreLabel.textContent="Overall score";
