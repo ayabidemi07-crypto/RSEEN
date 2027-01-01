@@ -92,7 +92,7 @@ async function verify(code,kindOverride){
    const idToken=params.get("token")||code;
    if(idToken){
      try{
-       const response=await fetch("https://mwqqvkrbbwedavmajgyx.supabase.co/functions/v1/rseen-id-login",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_MzvT25ngpj7oU-MybUO1bw_fGskjaR-"},body:JSON.stringify({type,token:idToken})});
+       const response=await fetch("https://mwqqvkrbbwedavmajgyx.supabase.co/functions/v1/rseen-id-login",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_MzvT25ngpj7oU-MybUO1bw_fGskjaR-"},body:JSON.stringify({type:kind,token:idToken})});
        const login=await response.json();
        if(response.ok&&login.token_hash){
          box.className="result valid";box.innerHTML='<div class="status">ID LOGIN APPROVED</div><p>Opening your secure RSEEN dashboard…</p>';
@@ -106,7 +106,23 @@ async function verify(code,kindOverride){
  box.classList.add("valid");
  let rows=[];
  if(kind==="leader"){
-   rows=[["Full name",data.full_name],["Leadership position",data.position_title],["Leadership category",data.profile_category==="excos"?"Student EXCOS":"RSEEN Leader"],["Biography",data.biography||"—"],["Vision",data.vision||"—"],["Responsibilities",data.responsibilities||"—"],["Message to students",data.student_message||"—"],["Identity status",data.identity_status],["ID issued",data.issued_at?new Date(data.issued_at).toLocaleDateString("en-NG"):"—"]];
+   const issued=data.issued_at?new Date(data.issued_at).toLocaleDateString("en-NG",{day:"2-digit",month:"long",year:"numeric"}):"—";
+   const ref=String(params.get("token")||code).replace(/-/g,"").slice(-8).toUpperCase();
+   const isExcos=data.profile_category==="excos";
+   box.innerHTML='<div class="status">✓ VERIFIED RSEEN '+(isExcos?"STUDENT EXCOS":"LEADERSHIP")+' IDENTITY</div>'+
+     (data.photo_url?'<img src="'+esc(data.photo_url)+'" alt="Verified RSEEN leadership profile photo" style="display:block;width:150px;height:150px;object-fit:cover;border-radius:22px;border:3px solid #c69b3c;margin:16px auto;box-shadow:0 8px 24px rgba(7,70,43,.18)">':'<div class="sub" style="margin:16px 0">No profile photo is currently saved for this identity.</div>')+
+     '<article class="founder-credential">'+
+       '<div class="credential-top"><div class="credential-brand">RSEEN · OFFICIAL '+(isExcos?"EXCOS":"LEADERSHIP")+' CREDENTIAL<br>RULCONDER STUDENT EDUCATIONAL EXAMINATION NATION</div><div class="seal" aria-label="Official verification seal">✦</div></div>'+
+       '<div class="credential-kicker">'+(isExcos?"THE STUDENT EXECUTIVE OFFICE":"THE LEADERSHIP OFFICE")+'</div>'+
+       '<h2 class="founder-name">'+esc(data.full_name)+'</h2>'+
+       '<div class="founder-title">'+esc(data.position_title|| (isExcos?"RSEEN EXCOS":"RSEEN LEADER"))+'</div>'+
+       '<div class="credential-divider"></div>'+
+       '<div class="credential-kicker">OFFICIAL RSEEN CAPACITY</div><div class="credential-authority">'+(isExcos?"STUDENT EXECUTIVE COUNCIL":"RSEEN LEADERSHIP TEAM")+'</div>'+
+       '<div><span class="credential-status">✓ ACTIVE · VERIFIED IDENTITY</span></div>'+
+       '<div class="credential-bottom"><span>ISSUED: '+esc(issued)+'</span><span>VERIFY REF: '+esc(ref)+'</span></div>'+
+     '</article>'+
+     '<div class="pillars"><div class="pillar"><strong>LEADERSHIP</strong><span>Service</span></div><div class="pillar"><strong>EDUCATION</strong><span>Student development</span></div><div class="pillar"><strong>EXCELLENCE</strong><span>Learn · Excel · Achieve</span></div></div>'+
+     '<div style="margin-top:16px;font-size:13px;color:#64776b">This digital credential has been checked against the RSEEN identity registry. The status above reflects the current verified record.</div>';
  }else if(kind==="admin"){
    rows=[["Full name",data.full_name],["Official position",data.position_title],["Administrative role",String(data.role||"admin").toUpperCase()],["Identity status",data.identity_status],["ID issued",data.issued_at?new Date(data.issued_at).toLocaleDateString("en-NG"):"—"]];
  }else if(kind==="founder"){
