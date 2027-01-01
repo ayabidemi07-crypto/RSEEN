@@ -105,6 +105,7 @@
         { id: "general-results", label: "General Class Results", title: "General Class Results", content: "View published monthly results and class positions for students in your registered class only." },
         { id: "monthly-progress", label: "Monthly Progress Tracker", title: "Monthly Progress Tracker", content: "Track your monthly activities and deadline." },
         { id: "student-leadership", label: "Student Leadership & Elections", title: "Student Leadership & Elections", content: "Apply to serve, explore campaigns, vote, view the election calendar and Student Council, and share leadership feedback." },
+        { id: "excos", label: "EXCOS", title: "RSEEN Student EXCOS", content: "Meet the published student executive officers, view their positions, biographies, responsibilities and messages." },
         { id: "rewards", label: "Gift & Prize", title: "RSEEN Gift & Prize Hall", content: "View published gifts, prizes, winners and official scores across RSEEN." },
         { id: "certificates", label: "My Certificates", title: "My Certificates", content: "Your published and verifiable certificates." },
         { id: "achievements", label: "My Achievements", title: "My Achievements", content: "Your academic milestones and badges." },
@@ -3307,8 +3308,8 @@ function addPanelGuidance(panel) {
     if (!root) return;
     root.innerHTML = '<p class="leadership-loading">Loading the RSEEN Leadership Council…</p>';
     const result = await supabaseClient.from("leadership_profiles")
-      .select("id,full_name,position_title,biography,education_background,vision,responsibilities,student_message,achievements,photo_url,second_photo_url,intro_video_url,lesson_video_url,social_links,appointed_on,display_order,is_featured")
-      .eq("is_published", true).order("is_featured", {ascending:false}).order("display_order").order("full_name");
+      .select("id,full_name,position_title,biography,education_background,vision,responsibilities,student_message,achievements,photo_url,second_photo_url,intro_video_url,lesson_video_url,social_links,appointed_on,display_order,is_featured,profile_category")
+      .eq("profile_category", "leader").eq("is_published", true).order("is_featured", {ascending:false}).order("display_order").order("full_name");
     root.innerHTML = "";
     if (result.error) {
       const note=document.createElement("p");note.className="leadership-loading";note.textContent="Leadership profiles are being prepared. Please check again soon.";root.append(note);return;
@@ -3370,6 +3371,43 @@ function addPanelGuidance(panel) {
     }
   }
 
+  async function renderStudentExcosPanel(){
+    panelContent.innerHTML="";
+    const hero=document.createElement("section");hero.className="excos-panel-hero";
+    const eyebrow=document.createElement("span");eyebrow.textContent="STUDENT VOICE • SERVICE • RESPONSIBILITY";
+    const title=document.createElement("h3");title.textContent="Meet the RSEEN EXCOS";
+    const copy=document.createElement("p");copy.textContent="Meet the student executives representing the RSEEN student community. Explore their roles, responsibilities and messages.";
+    hero.append(eyebrow,title,copy);panelContent.append(hero);
+    const tools=document.createElement("div");tools.className="excos-panel-tools";
+    const search=document.createElement("input");search.type="search";search.className="rseen-universal-list-search";search.placeholder="Search EXCOS by full name or position";search.setAttribute("aria-label","Search EXCOS by full name or position");
+    const count=document.createElement("span");count.className="excos-count";count.textContent="Loading executive profiles…";tools.append(search,count);panelContent.append(tools);
+    const grid=document.createElement("div");grid.className="excos-profile-grid";panelContent.append(grid);
+    const result=await supabaseClient.from("leadership_profiles").select("id,full_name,position_title,biography,education_background,vision,responsibilities,student_message,achievements,photo_url,second_photo_url,intro_video_url,lesson_video_url,social_links,appointed_on,display_order,is_featured,profile_category").eq("profile_category","excos").eq("is_published",true).order("is_featured",{ascending:false}).order("display_order").order("full_name");
+    if(result.error){count.textContent="EXCOS profiles are temporarily unavailable.";const note=document.createElement("p");note.textContent="Please refresh this panel or contact RSEEN support if the problem continues.";grid.append(note);return;}
+    const people=result.data||[];
+    const empty=document.createElement("div");empty.className="excos-empty-state";
+    const symbol=document.createElement("span");symbol.textContent="♙";const heading=document.createElement("h3");heading.textContent="No EXCOS profiles published yet";const message=document.createElement("p");message.textContent="The student executive profiles will appear here when the administrator adds and publishes them.";empty.append(symbol,heading,message);
+    const paint=()=>{
+      const term=search.value.trim().toLocaleLowerCase();grid.innerHTML="";
+      const filtered=people.filter(person=>(person.full_name+" "+person.position_title+" "+(person.biography||"")).toLocaleLowerCase().includes(term));
+      count.textContent=filtered.length+" of "+people.length+" executive profile"+(people.length===1?"":"s");
+      if(!filtered.length){const noMatch=document.createElement("p");noMatch.className="excos-empty-state";noMatch.textContent=people.length?"No EXCOS match that search. Try another name or position.":"No EXCOS profiles have been published yet.";grid.append(noMatch);return;}
+      filtered.forEach(person=>{
+        const card=document.createElement("article");card.className="excos-profile-card";
+        const portrait=document.createElement("div");portrait.className="excos-profile-photo";
+        if(person.photo_url){const img=document.createElement("img");img.src=person.photo_url;img.alt="Photo of "+person.full_name;img.loading="lazy";img.onerror=()=>{img.remove();portrait.textContent="♙";};portrait.append(img);}else{portrait.textContent="♙";}
+        const body=document.createElement("div");body.className="excos-profile-body";
+        const badge=document.createElement("span");badge.className="excos-role-badge";badge.textContent="RSEEN STUDENT EXECUTIVE";
+        const name=document.createElement("h3");name.textContent=person.full_name;
+        const role=document.createElement("p");role.className="excos-profile-role";role.textContent=person.position_title;
+        const bio=document.createElement("p");bio.className="excos-profile-bio";bio.textContent=person.biography||"A student executive serving the RSEEN community.";
+        const view=document.createElement("button");view.type="button";view.className="leadership-view-btn";view.textContent="View full profile →";view.addEventListener("click",()=>openLeadershipProfile(person));
+        body.append(badge,name,role,bio,view);card.append(portrait,body);grid.append(card);
+      });
+    };
+    search.addEventListener("input",paint);paint();
+  }
+
   function openLeadershipProfile(leader) {
     const existing=document.getElementById("leadership-profile-dialog");if(existing)existing.remove();
     const overlay=document.createElement("div");overlay.id="leadership-profile-dialog";overlay.className="leadership-dialog-backdrop";
@@ -3408,7 +3446,7 @@ function addPanelGuidance(panel) {
       (response.data||[]).forEach(leader=>{
         const card=document.createElement("article");card.className="leadership-admin-card";
         const title=document.createElement("strong");title.textContent=leader.full_name;
-        const meta=document.createElement("p");meta.textContent=leader.position_title+" · "+(leader.is_published?"Published":"Draft");
+        const meta=document.createElement("p");meta.textContent=(leader.profile_category==="excos"?"EXCOS":"Leader")+" · "+leader.position_title+" · "+(leader.is_published?"Published":"Draft");
         const actions=document.createElement("div");actions.className="leadership-admin-actions";
         const edit=document.createElement("button");edit.type="button";edit.className="btn btn-secondary";edit.textContent="Edit";edit.onclick=()=>buildForm(leader);
         const publish=document.createElement("button");publish.type="button";publish.className="btn btn-secondary";publish.textContent=leader.is_published?"Unpublish":"Publish";
@@ -3425,7 +3463,11 @@ function addPanelGuidance(panel) {
     function buildForm(leader=null){
       editing=leader;
       form.innerHTML="";
-      const heading=document.createElement("h3");heading.textContent=leader?"Edit leader profile":"New leader profile";form.append(heading);
+      const heading=document.createElement("h3");heading.textContent=leader?"Edit profile":"New profile";form.append(heading);
+      const categoryWrap=document.createElement("label");categoryWrap.className="leadership-form-field";categoryWrap.textContent="Profile category — choose where this person will appear";
+      const category=document.createElement("select");category.name="profile_category";category.required=true;
+      [["leader","Leader — existing Leadership panel"],["excos","EXCOS — student executive panel"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;category.append(option);});
+      category.value=leader?.profile_category==="excos"?"excos":"leader";categoryWrap.append(category);form.append(categoryWrap);
       fields.forEach(([key,label,type,required])=>{
         const wrap=document.createElement("label");wrap.className="leadership-form-field";wrap.textContent=label;
         let input;
@@ -3434,9 +3476,9 @@ function addPanelGuidance(panel) {
         input.name=key;input.value=key==="social_links"?JSON.stringify(leader?.[key]||{},null,2):safeText(leader?.[key]);if(required)input.required=true;
         wrap.append(input);form.append(wrap);
       });
-      const mediaHeading=document.createElement("h4");mediaHeading.textContent="Leader photos (maximum 2)";form.append(mediaHeading);
+      const mediaHeading=document.createElement("h4");mediaHeading.textContent="Profile photos (maximum 2)";form.append(mediaHeading);
       const photoInputs=[];[1,2].forEach((number)=>{const wrap=document.createElement("label");wrap.className="leadership-form-field";wrap.textContent="Photo "+number+(number===1?" (main photo)":" (optional second photo)");const input=document.createElement("input");input.type="file";input.name=number===1?"photo_file":"second_photo_file";input.accept="image/jpeg,image/png,image/webp,image/gif";input.addEventListener("change",()=>{if(input.files?.[0]&&input.files[0].size>10*1024*1024){status.textContent="Each photo must be 10 MB or smaller.";input.value="";}});wrap.append(input);form.append(wrap);photoInputs.push(input);});
-      const videoHeading=document.createElement("h4");videoHeading.textContent="Leader video (maximum 1)";form.append(videoHeading);
+      const videoHeading=document.createElement("h4");videoHeading.textContent="Introduction video (maximum 1)";form.append(videoHeading);
       const videoWrap=document.createElement("label");videoWrap.className="leadership-form-field";videoWrap.textContent="Upload one introduction / leadership video";const videoInput=document.createElement("input");videoInput.type="file";videoInput.name="intro_video_file";videoInput.accept="video/mp4,video/webm,video/quicktime";videoInput.addEventListener("change",()=>{if(videoInput.files?.[0]&&videoInput.files[0].size>50*1024*1024){status.textContent="The video must be 50 MB or smaller.";videoInput.value="";}});videoWrap.append(videoInput);form.append(videoWrap);
       const featuredLabel=document.createElement("label");featuredLabel.className="leadership-check-field";
       const featured=document.createElement("input");featured.type="checkbox";featured.name="is_featured";featured.checked=!!leader?.is_featured;featuredLabel.append(featured,document.createTextNode(" Feature this leader (special large profile at the top)"));form.append(featuredLabel);
@@ -3444,7 +3486,7 @@ function addPanelGuidance(panel) {
       const published=document.createElement("input");published.type="checkbox";published.name="is_published";published.checked=!!leader?.is_published;publishedLabel.append(published,document.createTextNode(" Publish this profile publicly"));form.append(publishedLabel);
       
       const actions=document.createElement("div");actions.className="leadership-admin-actions";
-      const save=document.createElement("button");save.type="submit";save.className="btn btn-primary";save.textContent=leader?"Save changes":"Add leader";
+      const save=document.createElement("button");save.type="submit";save.className="btn btn-primary";save.textContent=leader?"Save changes":"Add profile";
       const cancel=document.createElement("button");cancel.type="button";cancel.className="btn btn-secondary";cancel.textContent="Cancel";cancel.onclick=()=>{form.hidden=true;editing=null;};
       actions.append(save,cancel);form.append(actions);form.hidden=false;form.scrollIntoView({behavior:"smooth",block:"start"});
     }
@@ -3453,7 +3495,7 @@ function addPanelGuidance(panel) {
       try{
         const payload={};
         fields.forEach(([key])=>{const input=form.elements.namedItem(key);let value=input.value.trim();if(value==="")value=null;payload[key]=value;});
-        payload.is_featured=form.elements.namedItem("is_featured").checked;payload.is_published=form.elements.namedItem("is_published").checked;
+        payload.profile_category=form.elements.namedItem("profile_category").value;payload.is_featured=form.elements.namedItem("is_featured").checked;payload.is_published=form.elements.namedItem("is_published").checked;
         const session=(await supabaseClient.auth.getSession()).data.session;if(!session?.user)throw new Error("Please sign in again as an administrator.");
         const uploadFile=async(inputName,kind)=>{
           const file=form.elements.namedItem(inputName)?.files?.[0];if(!file)return null;
@@ -5186,6 +5228,7 @@ async function renderStudentNotificationsPanel() {
       else if (panel.id === "achievements") await renderStudentAchievementsPanel();
       else if (panel.id === "monthly-progress") await renderStudentMonthlyProgressPanel();
       else if (panel.id === "student-leadership") await renderStudentLeadershipPanel();
+      else if (panel.id === "excos") await renderStudentExcosPanel();
       else if (["assignments","tests","examinations"].includes(panel.id)) await renderStudentAiContentPanel(panel.id);
       else await renderDataPanel(panel);
     } else {
