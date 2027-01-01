@@ -88,6 +88,21 @@ async function verify(code,kindOverride){
    return;
  }
  if(!data?.valid){box.classList.add("invalid");box.innerHTML='<div class="status">NOT VERIFIED</div><p>'+esc(data?.message||"No active RSEEN identity or certificate matches this code.")+'</p>';return;}
+ if(["id","leader","admin","founder"].includes(kind)){
+   const idToken=params.get("token")||code;
+   if(idToken){
+     try{
+       const response=await fetch("https://mwqqvkrbbwedavmajgyx.supabase.co/functions/v1/rseen-id-login",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_MzvT25ngpj7oU-MybUO1bw_fGskjaR-"},body:JSON.stringify({type,token:idToken})});
+       const login=await response.json();
+       if(response.ok&&login.token_hash){
+         box.className="result valid";box.innerHTML='<div class="status">ID LOGIN APPROVED</div><p>Opening your secure RSEEN dashboard…</p>';
+         const signedIn=await client.auth.verifyOtp({token_hash:login.token_hash,type:"magiclink"});
+         if(signedIn.error)throw signedIn.error;
+         location.replace(login.redirect_to||(kind==="admin"||kind==="founder"?"/?portal=admin":"/?portal=student"));return;
+       }
+     }catch(loginError){console.warn("Optional RSEEN ID login was not completed:",loginError);}
+   }
+ }
  box.classList.add("valid");
  let rows=[];
  if(kind==="leader"){
