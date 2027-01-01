@@ -5708,3 +5708,24 @@ body.rseen-assessment-focus-active{position:fixed!important;inset:0!important;wi
     font-size:.68rem!important;padding:9px 12px!important;
   }
 }
+
+
+/* RSEEN Gift & Results — polished green-and-white academic presentation */
+#panelContent .rseen-gift-hall-title{display:flex;align-items:center;gap:10px;margin:4px 0 8px;color:#075b38;font-size:clamp(1.35rem,3vw,1.8rem);font-weight:900;letter-spacing:-.025em}
+#panelContent .rseen-gift-hall-title:before{content:"🏆";display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:13px;background:#e8f4ec;font-size:1.25rem}
+#panelContent .rseen-gift-award-card{position:relative;isolation:isolate;overflow:hidden;margin:16px 0;padding:20px!important;border:1px solid #e5d39b!important;border-radius:20px!important;background:linear-gradient(145deg,#fffdf5 0%,#fff 56%,#f0f8f2 100%)!important;box-shadow:0 12px 30px rgba(29,74,48,.09)!important}
+#panelContent .rseen-gift-award-card:after{content:"";position:absolute;z-index:-1;right:-42px;top:-52px;width:150px;height:150px;border:18px solid rgba(201,154,54,.09);border-radius:50%}
+#panelContent .rseen-gift-award-card:before{content:"RSEEN OFFICIAL GIFT AWARD";display:inline-flex;align-items:center;margin:0 0 13px;padding:6px 11px;border-radius:999px;background:#087a49;color:#fff;font-size:.68rem;font-weight:900;letter-spacing:.09em}
+#panelContent .rseen-gift-winner-name{max-width:100%;margin:0 0 8px;color:#075b38!important;font-size:clamp(1.12rem,2.7vw,1.42rem)!important;font-weight:900!important;line-height:1.35!important;overflow-wrap:anywhere}
+#panelContent .rseen-gift-award-card p{position:relative;margin:7px 0;color:#345543;line-height:1.55}
+#panelContent .rseen-class-result-card,#panelContent .rseen-personal-result-card{margin:13px 0;padding:18px!important;border:1px solid #d5e7db!important;border-radius:17px!important;background:#fff!important;box-shadow:0 7px 22px rgba(8,90,54,.055)!important}
+#panelContent .rseen-class-result-card{border-left:5px solid #087a49!important}
+#panelContent .rseen-class-result-name{margin:0 0 8px;color:#075b38!important;font-size:1.04rem;font-weight:900;line-height:1.45;overflow-wrap:anywhere}
+#panelContent .rseen-personal-result-card{background:linear-gradient(150deg,#fff 0%,#f4faf6 100%)!important}
+#panelContent .rseen-personal-result-card .student-result-score strong{color:#087a49}
+#panelContent .rseen-universal-list-search,#panelContent .rseen-monthly-performance-search,#panelContent .admin-table-search{min-height:48px;margin:12px 0 15px;padding:12px 15px;border:1.5px solid #b8d8c4;border-radius:13px;background:#fff;color:#174a32;font-size:1rem;box-shadow:0 3px 12px rgba(8,90,54,.035)}
+#panelContent .rseen-universal-list-search:focus,#panelContent .rseen-monthly-performance-search:focus,#panelContent .admin-table-search:focus{border-color:#087a49;outline:0;box-shadow:0 0 0 4px rgba(8,122,73,.11)}
+#panelContent .rseen-universal-list-search::placeholder,#panelContent .rseen-monthly-performance-search::placeholder,#panelContent .admin-table-search::placeholder{color:#718879;opacity:1}
+#panelContent .admin-record-card h4,#panelContent .student-result-card h3{overflow-wrap:anywhere;line-height:1.4}
+#panelContent .admin-results-queue .admin-record-card{border:1px solid #d5e7db;border-radius:16px;background:#fff;box-shadow:0 6px 18px rgba(8,90,54,.05)}
+@media(max-width:640px){#panelContent .rseen-gift-award-card{padding:15px!important}#panelContent .rseen-class-result-card,#panelContent .rseen-personal-result-card{padding:14px!important}#panelContent .rseen-gift-hall-title{font-size:1.28rem}}
