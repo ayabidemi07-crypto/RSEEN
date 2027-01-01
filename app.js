@@ -1294,6 +1294,44 @@
       qr=await imageFromUrl(fallbackQr);
     }
     const avatar=await imageFromUrl(data.avatar_url);
+    if(isFounder){
+      // Dedicated premium Founder identity layout; student ID artwork remains unchanged.
+      const gold="#e7c66c", pale="#fff4d2", forest="#063b2b", deep="#02271e";
+      const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,deep);bg.addColorStop(.48,forest);bg.addColorStop(1,"#0b563c");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+      rounded(18,18,W-36,H-36,42,null,gold);rounded(38,38,W-76,H-76,30,null,"#a77d2e");
+      ctx.save();ctx.globalAlpha=.12;ctx.strokeStyle=gold;ctx.lineWidth=2;for(let x=-H;x<W;x+=46){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+H,H);ctx.stroke();}ctx.restore();
+      ctx.strokeStyle=gold;ctx.lineWidth=5;
+      for(const [x,y,sx,sy] of [[62,62,1,1],[W-62,62,-1,1],[62,H-62,1,-1],[W-62,H-62,-1,-1]]){ctx.save();ctx.translate(x,y);ctx.scale(sx,sy);ctx.beginPath();ctx.moveTo(0,112);ctx.bezierCurveTo(8,20,72,0,140,18);ctx.bezierCurveTo(92,62,58,90,0,112);ctx.stroke();for(let n=0;n<3;n++){ctx.beginPath();ctx.ellipse(45+n*25,76-n*23,30,11,-.55,0,Math.PI*2);ctx.stroke();}ctx.restore();}
+      const logo=await imageFromUrl("/assets/file_000000009e009210a5c4a2741a91a7b1.png");
+      if(logo){ctx.save();ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=18;ctx.drawImage(logo,78,72,190,190);ctx.restore();}
+      else{text("RSEEN",170,178,62,gold,"900","center","Arial, sans-serif");}
+      text("RULCONDER STUDENT EDUCATIONAL",310,112,29,pale,"800","left","Arial, sans-serif");
+      text("EXAMINATION NATION",310,151,29,pale,"800","left","Arial, sans-serif");
+      text("OFFICIAL FOUNDER IDENTITY",310,211,34,gold,"900","left","Arial, sans-serif");
+      text("LEARN  •  EXCEL  •  ACHIEVE",310,250,22,"#d8e9dd","700","left","Arial, sans-serif");
+      rounded(1110,78,390,74,22,"#e6c56b",gold);text("FOUNDING AUTHORITY",1305,125,26,deep,"900","center","Arial, sans-serif");
+      rounded(82,330,440,520,28,"#f8f1dd",gold);
+      if(avatar){ctx.save();ctx.beginPath();ctx.roundRect(96,344,412,492,20);ctx.clip();ctx.drawImage(avatar,96,344,412,492);ctx.restore();}
+      else{ctx.fillStyle="#e8dfc9";ctx.fillRect(96,344,412,492);text(String(data.full_name||"F").trim().charAt(0).toUpperCase(),302,640,180,forest,"900","center","Arial, sans-serif");}
+      rounded(570,330,940,520,28,"rgba(255,255,255,.07)","#b99243");
+      text("THE FOUNDER",630,405,25,gold,"900","left","Arial, sans-serif");
+      const founderName=String(data.full_name||"RSEEN FOUNDER");let nameSize=62;ctx.font="900 "+nameSize+"px Arial, sans-serif";while(ctx.measureText(founderName).width>820&&nameSize>34){nameSize-=2;ctx.font="900 "+nameSize+"px Arial, sans-serif";}
+      text(founderName,630,485,nameSize,"#ffffff","900","left","Arial, sans-serif");
+      ctx.strokeStyle=gold;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(630,520);ctx.lineTo(1445,520);ctx.stroke();
+      text("OFFICIAL TITLE",630,575,19,"#c7ddcf","800","left","Arial, sans-serif");
+      text(data.title||"FOUNDER & CREATOR",630,620,34,pale,"900","left","Arial, sans-serif");
+      text("ADMINISTRATIVE AUTHORITY",630,690,19,"#c7ddcf","800","left","Arial, sans-serif");
+      text("RSEEN SUPER ADMINISTRATOR",630,735,31,gold,"900","left","Arial, sans-serif");
+      rounded(630,770,455,48,14,"#0d6848","#b99243");text("●  ACTIVE • VERIFIED IDENTITY",858,802,20,"#ffffff","900","center","Arial, sans-serif");
+      if(qr){rounded(1190,580,250,250,22,"#ffffff",gold);ctx.drawImage(qr,1210,600,210,190);text("SCAN TO VERIFY",1315,815,18,forest,"900","center","Arial, sans-serif");}
+      text("RSEEN • FOUNDER & CREATOR",W/2,925,29,gold,"900","center","Arial, sans-serif");
+      text("Leadership  •  Vision  •  Service  •  Excellence",W/2,965,21,pale,"600","center","Arial, sans-serif");
+      text("OFFICIAL DIGITAL IDENTITY  |  VERIFY BEFORE ACCEPTANCE",W/2,1002,15,"#c7ddcf","700","center","Arial, sans-serif");
+      const issued=new Date(data.issued_at||Date.now()).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
+      text("ISSUED: "+issued,1490,1020,14,"#c7ddcf","700","right","Arial, sans-serif");
+      if(typeof canvas.toBlob==="function"){const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));if(blob)return blob;}
+      const dataUrl=canvas.toDataURL("image/png");const parts=dataUrl.split(",");const binary=atob(parts[1]);const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return new Blob([bytes],{type:"image/png"});
+    }
     if(isId){
       const band=String(data.rating_band||"").toLowerCase();
       let category=isFounder?"Founder":"Bronze",accent=isFounder?"#c69a24":"#a85b2b",accent2=isFounder?"#ffe58a":"#f1c18a",dark=isFounder?"#5a4100":"#65351e",seal=isFounder?"#e0bd43":"#b96a35",ribbon=isFounder?"#075b39":"#8b3d22";
