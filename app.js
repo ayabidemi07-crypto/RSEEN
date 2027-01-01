@@ -5508,7 +5508,7 @@ async function renderStudentNotificationsPanel() {
         const leadershipQuery=await supabaseClient.from("leadership_profiles").select("position_title,appointed_on").eq("student_user_id",user.id).eq("profile_category","excos").eq("is_published",true).order("appointed_on",{ascending:false}).limit(1).maybeSingle();
         if(leadershipQuery.error)throw leadershipQuery.error;
         const idData={
-          is_leader:!!leadershipQuery.data,leadership_position:leadershipQuery.data?.position_title||null,appointed_on:leadershipQuery.data?.appointed_on||null,
+          is_leader:!!leadershipQuery.data,leadership_position:leadershipQuery.data?.position_title||null,appointed_on:leadershipQuery.data?.appointed_on||null,identity_verification_token:student.identity_verification_token||null,
           full_name:profile.full_name||user.user_metadata?.full_name||"RSEEN Student",
           avatar_url:avatarUrl,student_code:student.student_code,class_level:student.class_level,
           department:student.department,school_name:student.school_name,admission_year:student.admission_year,
