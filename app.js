@@ -1114,6 +1114,8 @@
     const sessionDefault=document.createElement("option");sessionDefault.value="";sessionDefault.textContent="Select monthly session";session.append(sessionDefault);
     sessions.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.title||"Monthly session";session.append(o);});
     const student=document.createElement("select");student.required=true;
+    const studentSearch=document.createElement("input");studentSearch.type="search";studentSearch.placeholder="Search winner by full name or student ID…";studentSearch.setAttribute("aria-label","Search winning student by full name or student ID");studentSearch.autocomplete="off";
+    studentSearch.addEventListener("input",()=>{const term=studentSearch.value.trim().toLocaleLowerCase();[...student.options].forEach((option,index)=>{option.hidden=index!==0&&!!term&&!option.textContent.toLocaleLowerCase().includes(term);});if(student.selectedOptions[0]?.hidden)student.value="";});
     const studentDefault=document.createElement("option");studentDefault.value="";studentDefault.textContent="Select winning student";student.append(studentDefault);
     students.forEach(s=>{const o=document.createElement("option");o.value=s.user_id;o.textContent=(s.full_name||"Student")+" · "+(s.student_code||s.email||"No code")+" · "+(s.class_level||"Class not set");student.append(o);});
     const position=document.createElement("input");position.type="number";position.min="1";position.max="999";position.placeholder="e.g. 1 for first position";
@@ -1121,7 +1123,7 @@
     const amount=document.createElement("input");amount.type="number";amount.min="0";amount.step="1";amount.placeholder="Optional value in naira";
     const details=document.createElement("textarea");details.rows=3;details.maxLength=1000;details.placeholder="Gift details, reason or congratulatory message";
     const publishWrap=document.createElement("label");publishWrap.className="form-field";const publish=document.createElement("input");publish.type="checkbox";publish.checked=true;publish.defaultChecked=true;publish.style.width="auto";publish.style.marginRight="8px";publishWrap.append(publish,document.createTextNode("Publish this award in the Gift & Prize panel for all students to see"));
-    field("Monthly session",session);field("Winning student",student);field("Winning position (optional)",position);field("Gift / award name",giftName);field("Gift amount / value in naira (optional)",amount);field("Description or congratulatory message (optional)",details);form.append(publishWrap);
+    field("Monthly session",session);field("Find winning student",studentSearch);field("Winning student",student);field("Winning position (optional)",position);field("Gift / award name",giftName);field("Gift amount / value in naira (optional)",amount);field("Description or congratulatory message (optional)",details);form.append(publishWrap);
     const submit=document.createElement("button");submit.type="submit";submit.className="btn btn-primary";submit.textContent="Create gift award";
     const status=document.createElement("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
     form.prepend(title);form.append(submit,status);panelContent.append(form);
