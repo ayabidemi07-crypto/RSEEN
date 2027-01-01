@@ -5679,8 +5679,39 @@ async function renderStudentNotificationsPanel() {
       renderMessage("Please sign in to manage your account security.");
       return;
     }
+    const user = session.user;
     const intro = document.createElement("p");
     intro.textContent = "Manage your RSEEN account security and personal details. Your student dashboard remains available while optional profile and payout details are completed.";
+
+    // Account security is shown inside the existing Settings panel; no new dashboard panel is created.
+    const account = document.createElement("section");
+    account.className = "admin-record-card";
+    const accountHeading = document.createElement("h3");
+    accountHeading.textContent = "Account security overview";
+    const accountNote = document.createElement("p");
+    accountNote.textContent = "Review the identity currently signed in to this device and check your account verification status.";
+    const accountGrid = document.createElement("div");
+    accountGrid.className = "rseen-account-security-grid";
+    const addAccountFact = (labelText, valueText, state) => {
+      const item = document.createElement("div");
+      item.className = "rseen-account-security-fact";
+      const label = document.createElement("span");
+      label.textContent = labelText;
+      const value = document.createElement("strong");
+      value.textContent = valueText;
+      if (state) value.dataset.state = state;
+      item.append(label, value);
+      accountGrid.append(item);
+    };
+    addAccountFact("Signed-in email", user.email || "Email unavailable");
+    addAccountFact("Email verification", user.email_confirmed_at ? "Verified" : "Not verified", user.email_confirmed_at ? "good" : "warning");
+    const lastSignIn = user.last_sign_in_at ? new Date(user.last_sign_in_at) : null;
+    addAccountFact("Most recent sign-in", lastSignIn && !Number.isNaN(lastSignIn.getTime()) ? lastSignIn.toLocaleString() : "Not available");
+    const securityTip = document.createElement("p");
+    securityTip.className = "rseen-account-security-tip";
+    securityTip.textContent = "Keep your login details private. If you use a shared phone, sign out when you finish.";
+    account.append(accountHeading, accountNote, accountGrid, securityTip);
+
     const security = document.createElement("section");
     security.className = "admin-record-card";
     const heading = document.createElement("h3");
@@ -5731,6 +5762,7 @@ async function renderStudentNotificationsPanel() {
       try {
         const result = await supabaseClient.auth.updateUser({ password: password.value });
         if (result.error) throw result.error;
+        await recordSecurityEvent("password_changed");
         form.reset();
         status.textContent = "Your password has been updated successfully.";
       } catch (error) {
@@ -5741,12 +5773,15 @@ async function renderStudentNotificationsPanel() {
       }
     });
     security.append(heading, note, form);
+
     const quick = document.createElement("section");
     quick.className = "admin-record-card";
     const quickHeading = document.createElement("h3");
     quickHeading.textContent = "Profile and sign-in";
     const quickCopy = document.createElement("p");
     quickCopy.textContent = "Update your name, phone number, school and profile picture from My Profile. Sign out when using a shared device.";
+    const actions = document.createElement("div");
+    actions.className = "rseen-account-security-actions";
     const profileButton = document.createElement("button");
     profileButton.type = "button";
     profileButton.className = "btn btn-secondary";
@@ -5755,11 +5790,40 @@ async function renderStudentNotificationsPanel() {
     const logoutButton = document.createElement("button");
     logoutButton.type = "button";
     logoutButton.className = "btn btn-secondary";
-    logoutButton.textContent = "Sign out";
+    logoutButton.textContent = "Sign out on this device";
     logoutButton.addEventListener("click", () => selectPanel(PORTALS.student.panels.find(panel => panel.id === "logout")));
-    quick.append(quickHeading, quickCopy, profileButton, logoutButton);
-    const idLoginCard=await createRseenIdLoginPreferenceCard(session.user.id,"student / leadership");
-    panelContent.append(intro, security, idLoginCard, quick);
+    const allDevicesButton = document.createElement("button");
+    allDevicesButton.type = "button";
+    allDevicesButton.className = "btn btn-secondary";
+    allDevicesButton.textContent = "Sign out on all devices";
+    allDevicesButton.addEventListener("click", async () => {
+      if (!window.confirm("Sign out of RSEEN on every device? You will need to sign in again.")) return;
+      allDevicesButton.disabled = true;
+      allDevicesButton.textContent = "Signing out…";
+      try {
+        await recordSecurityEvent("global_logout");
+        const result = await supabaseClient.auth.signOut({ scope: "global" });
+        if (result.error) throw result.error;
+        currentPortal = null;
+        userData = null;
+        activeStudentPanel = null;
+        activeAssessmentInProgress = false;
+        if (sidebarNav) sidebarNav.innerHTML = "";
+        if (panelContent) panelContent.innerHTML = "";
+        if (panelTitle) panelTitle.textContent = "";
+        if (userEmail) userEmail.textContent = "";
+        showScreen(homeScreen);
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } catch (error) {
+        allDevicesButton.disabled = false;
+        allDevicesButton.textContent = "Sign out on all devices";
+        window.alert("Could not sign out on all devices: " + (error.message || "Please try again."));
+      }
+    });
+    actions.append(profileButton, logoutButton, allDevicesButton);
+    quick.append(quickHeading, quickCopy, actions);
+    const idLoginCard = await createRseenIdLoginPreferenceCard(user.id, "student / leadership");
+    panelContent.append(intro, account, security, idLoginCard, quick);
   }
 
   async function renderProfilePanel(isAdmin = false) {
