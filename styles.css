@@ -6143,3 +6143,131 @@ html{scroll-behavior:smooth}
     padding-right:14px!important;
   }
 }
+
+
+/* Professional RSEEN hero refinement — clear editorial hierarchy and a balanced image/text composition. */
+.home-screen .graduation-hero{
+  min-height:clamp(560px,52vw,720px)!important;
+  align-items:center!important;
+  background:#063f29!important;
+  border-radius:0 0 26px 26px!important;
+}
+.home-screen .graduation-hero-image{
+  object-fit:cover!important;
+  object-position:70% center!important;
+  filter:saturate(.92) contrast(1.03)!important;
+}
+.home-screen .graduation-hero-shade{
+  background:
+    linear-gradient(90deg,#043b27 0%,rgba(4,59,39,.98) 29%,rgba(4,59,39,.88) 48%,rgba(4,59,39,.24) 76%,rgba(4,59,39,.08) 100%),
+    linear-gradient(0deg,rgba(2,37,24,.28),transparent 48%)!important;
+}
+.home-screen .graduation-hero-copy{
+  width:min(56%,760px)!important;
+  max-width:760px!important;
+  padding:clamp(54px,7vw,100px) 0 clamp(58px,7vw,96px) clamp(24px,8vw,116px)!important;
+}
+.home-screen .hero-kicker{
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:9px!important;
+  margin-bottom:24px!important;
+  padding:9px 14px!important;
+  border:1px solid rgba(219,245,227,.28)!important;
+  border-radius:7px!important;
+  background:rgba(255,255,255,.08)!important;
+  color:#e3f4e8!important;
+  font-size:.66rem!important;
+  letter-spacing:.16em!important;
+}
+.home-screen .hero-kicker-dot{width:7px;height:7px;border-radius:50%;background:#d8b45a;box-shadow:0 0 0 4px rgba(216,180,90,.14)}
+.home-screen .hero-overline{
+  margin:0 0 9px!important;
+  color:#d8b45a!important;
+  font-size:.76rem!important;
+  font-weight:900!important;
+  letter-spacing:.2em!important;
+}
+.home-screen .graduation-hero-copy h1{
+  margin:0!important;
+  color:#fff!important;
+  font-size:clamp(3.7rem,7.2vw,6.7rem)!important;
+  line-height:.98!important;
+  letter-spacing:-.075em!important;
+  font-weight:950!important;
+}
+.home-screen .graduation-hero-copy h1 em{
+  color:#d9e9dc!important;
+  font-style:normal!important;
+}
+.home-screen .graduation-hero-copy .hero-lead{
+  max-width:530px!important;
+  margin:22px 0 0!important;
+  color:#e0eee5!important;
+  font-size:clamp(1rem,1.35vw,1.15rem)!important;
+  line-height:1.8!important;
+  font-weight:450!important;
+}
+.home-screen .graduation-hero-actions{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:13px!important;margin-top:30px!important}
+.home-screen .hero-start-btn{
+  min-height:54px!important;
+  padding:15px 23px!important;
+  border:1px solid #fff!important;
+  border-radius:8px!important;
+  background:#fff!important;
+  color:#075b39!important;
+  box-shadow:0 9px 24px rgba(0,0,0,.16)!important;
+  font-size:.91rem!important;
+  font-weight:900!important;
+}
+.home-screen .hero-start-btn span{margin-left:16px;font-size:1.1rem}
+.home-screen .hero-watch-btn{
+  display:inline-flex!important;align-items:center!important;gap:10px!important;
+  min-height:54px!important;padding:14px 18px!important;
+  border:1px solid rgba(255,255,255,.45)!important;border-radius:8px!important;
+  background:rgba(4,54,35,.3)!important;color:#fff!important;
+  font-size:.88rem!important;font-weight:800!important;
+}
+.home-screen .hero-trust-line{display:flex!important;flex-wrap:wrap!important;gap:9px!important;margin-top:28px!important}
+.home-screen .hero-trust-line span{
+  padding:8px 10px!important;border:0!important;border-left:2px solid #d8b45a!important;
+  border-radius:0!important;background:rgba(255,255,255,.07)!important;
+  color:#f0f7f2!important;font-size:.7rem!important;font-weight:700!important;
+}
+.home-screen .hero-motto{
+  right:clamp(22px,5vw,72px)!important;bottom:30px!important;
+  max-width:270px!important;padding:16px 19px!important;
+  border:1px solid rgba(255,255,255,.32)!important;border-radius:10px!important;
+  background:rgba(4,53,35,.86)!important;color:#d9b95e!important;
+  box-shadow:0 16px 40px rgba(0,0,0,.2)!important;
+  backdrop-filter:blur(12px)!important;
+  font-size:.61rem!important;letter-spacing:.16em!important;
+}
+.home-screen .hero-motto span{display:block;margin-bottom:7px;color:#d7e9dc!important;font-size:.56rem!important;font-weight:800!important;letter-spacing:.18em!important}
+.home-screen .hero-motto strong{color:#fff!important;font-size:.78rem!important;line-height:1.6!important;letter-spacing:.09em!important}
+@media(max-width:760px){
+ .home-screen .graduation-hero{min-height:690px!important;align-items:flex-end!important;border-radius:0!important}
+ .home-screen .graduation-hero-image{object-position:64% top!important}
+ .home-screen .graduation-hero-shade{
+   background:linear-gradient(0deg,#043b27 0%,rgba(4,59,39,.98) 43%,rgba(4,59,39,.48) 72%,rgba(4,59,39,.12) 100%)!important;
+ }
+ .home-screen .graduation-hero-copy{
+   width:100%!important;max-width:none!important;
+   padding:310px 22px 82px!important;
+ }
+ .home-screen .hero-kicker{margin-bottom:16px!important;font-size:.58rem!important}
+ .home-screen .graduation-hero-copy h1{font-size:clamp(3.5rem,15vw,5.1rem)!important}
+ .home-screen .graduation-hero-copy .hero-lead{font-size:.94rem!important;line-height:1.7!important;margin-top:17px!important}
+ .home-screen .graduation-hero-actions{gap:9px!important;margin-top:22px!important}
+ .home-screen .hero-start-btn,.home-screen .hero-watch-btn{min-height:48px!important;padding:12px 15px!important;font-size:.78rem!important}
+ .home-screen .hero-motto{right:16px!important;bottom:14px!important;max-width:215px!important;padding:10px 12px!important}
+ .home-screen .hero-motto span{margin-bottom:3px!important}
+ .home-screen .hero-motto strong{font-size:.64rem!important}
+ .home-screen .hero-trust-line{margin-top:18px!important;gap:6px!important}
+ .home-screen .hero-trust-line span{font-size:.62rem!important;padding:6px 7px!important}
+}
+@media(max-width:390px){
+ .home-screen .graduation-hero{min-height:720px!important}
+ .home-screen .graduation-hero-copy{padding-left:17px!important;padding-right:17px!important}
+ .home-screen .hero-start-btn span{margin-left:7px}
+}
