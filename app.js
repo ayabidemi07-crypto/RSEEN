@@ -1350,13 +1350,15 @@
         field("SESSION",data.session_title||"Current Session",520,715,650);
         if(data.is_leader){rounded(520,735,640,48,14,isPro?"#0b6843":"#f7e7b2",accent2);text("RSEEN EXCOS • "+String(data.leadership_position||"STUDENT LEADER").toUpperCase(),540,768,23,isPro?"#ffe17a":"#674600","900","left","Arial, sans-serif");}
       }
-      // Show the student's latest officially finalized overall score; never invent a score.
-      rounded(520,790,640,105,20,isPro?"#0b6843":"#fffdf6",accent2);
-      text("LATEST APPROVED SCORE",550,825,21,isPro?"#f5d879":dark,"900","left","Arial, sans-serif");
-      const scoreLabel=data.result_finalized&&data.score_percent!==null&&data.score_percent!==undefined
-        ?Number(data.score_percent).toFixed(2)+"%":"PENDING";
-      text(scoreLabel,550,875,43,ink,"900","left","Arial, sans-serif");
-      if(data.result_finalized&&data.rating_band)text(String(data.rating_band).toUpperCase(),1120,865,20,isPro?"#f5d879":dark,"800","right","Arial, sans-serif");
+      if(!isFounder){
+        // Show the student's latest officially finalized overall score; never invent a score.
+        rounded(520,790,640,105,20,isPro?"#0b6843":"#fffdf6",accent2);
+        text("LATEST APPROVED SCORE",550,825,21,isPro?"#f5d879":dark,"900","left","Arial, sans-serif");
+        const scoreLabel=data.result_finalized&&data.score_percent!==null&&data.score_percent!==undefined
+          ?Number(data.score_percent).toFixed(2)+"%":"PENDING";
+        text(scoreLabel,550,875,43,ink,"900","left","Arial, sans-serif");
+        if(data.result_finalized&&data.rating_band)text(String(data.rating_band).toUpperCase(),1120,865,20,isPro?"#f5d879":dark,"800","right","Arial, sans-serif");
+      }
       // Dashboard QR (authentication is still required when the student scans).
       if(qr){rounded(1230,555,285,300,24,"#ffffff",accent);ctx.drawImage(qr,1255,580,235,205);text("SCAN TO VERIFY",1372,815,23,"#075b39","900","center","Arial, sans-serif");text("official identity",1372,842,21,"#075b39","800","center","Arial, sans-serif");}
       text(isFounder?"THE FOUNDER • THE VISION • THE NATION":"A Leader in African Education",W/2,930,31,isPro?"#ffe17a":"#493a2c","italic 700","center");
