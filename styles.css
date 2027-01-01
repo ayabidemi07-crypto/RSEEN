@@ -5624,6 +5624,40 @@ body.rseen-assessment-focus-active{position:fixed!important;inset:0!important;wi
 }
 
 
+
+/* Unified RSEEN dashboard panel design system — green, white, mobile-first. */
+:root{--rseen-green:#087a49;--rseen-deep:#075b38;--rseen-line:#d5e7db;--rseen-soft:#f4faf6;--rseen-ink:#173d2c}
+#panelContent{color:var(--rseen-ink);min-width:0}
+#panelContent>h1,#panelContent>h2,#panelContent>h3{color:var(--rseen-deep);font-weight:900;letter-spacing:-.02em;line-height:1.25;margin:4px 0 12px}
+#panelContent>p{line-height:1.65;color:#52675b}
+#panelContent .admin-record-card,#panelContent .student-result-card,#panelContent .dashboard-card,#panelContent .stat-card,#panelContent .profile-card,#panelContent .subject-card,#panelContent .course-card,#panelContent .notification-card,#panelContent .leader-card,#panelContent .certificate-card,#panelContent .payment-card,#panelContent .support-card{
+  min-width:0;overflow-wrap:anywhere;border:1px solid var(--rseen-line)!important;border-radius:16px!important;background:#fff!important;box-shadow:0 5px 18px rgba(8,90,54,.055)!important;padding:15px!important;margin:10px 0
+}
+#panelContent .admin-record-card h3,#panelContent .admin-record-card h4,#panelContent article h3,#panelContent article h4{color:var(--rseen-deep);font-weight:850;line-height:1.4;overflow-wrap:anywhere}
+#panelContent :is(input:not([type=checkbox]):not([type=radio]),select,textarea){max-width:100%;min-height:43px;border:1px solid #c7dfcf;border-radius:11px;padding:10px 12px;background:#fff;color:var(--rseen-ink);font:inherit}
+#panelContent :is(input,select,textarea):focus{outline:none;border-color:var(--rseen-green);box-shadow:0 0 0 3px rgba(8,122,73,.12)}
+#panelContent button:not(.rseen-question-number):not(.rseen-jamb-option){border-radius:11px;font-weight:750}
+#panelContent .btn-primary,#panelContent button.btn-primary{background:var(--rseen-green);border-color:var(--rseen-green);color:#fff}
+#panelContent table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border:1px solid var(--rseen-line);border-radius:13px;background:#fff}
+#panelContent th{background:#eaf5ee;color:var(--rseen-deep);font-weight:850;text-align:left}
+#panelContent td,#panelContent th{padding:10px 11px;border-bottom:1px solid #e5efe8;vertical-align:top;overflow-wrap:anywhere}
+#panelContent tr:last-child td{border-bottom:0}
+#panelContent .admin-action-row{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}
+#panelContent .admin-action-row>*{flex:0 1 auto}
+#panelContent .student-result-categories{gap:10px}
+#panelContent .student-result-categories>*{border:1px solid var(--rseen-line);border-radius:12px;background:var(--rseen-soft);padding:11px}
+#panelContent .rseen-universal-list-search,#panelContent .rseen-menu-search{border-radius:12px;background:#fff}
+#panelContent .empty-state,#panelContent [role=status]{line-height:1.6}
+@media(max-width:640px){
+ #panelContent{padding-left:0;padding-right:0}
+ #panelContent .admin-record-card,#panelContent .student-result-card,#panelContent .dashboard-card,#panelContent .stat-card,#panelContent .profile-card,#panelContent .subject-card,#panelContent .course-card,#panelContent .notification-card,#panelContent .leader-card,#panelContent .certificate-card,#panelContent .payment-card,#panelContent .support-card{padding:12px!important;border-radius:14px!important}
+ #panelContent .admin-action-row{display:grid;grid-template-columns:1fr}
+ #panelContent .admin-action-row>*{width:100%}
+ #panelContent table{display:block;max-width:100%;overflow-x:auto;white-space:normal}
+ #panelContent td,#panelContent th{min-width:95px;padding:9px;font-size:.88rem}
+ #panelContent :is(input,select,textarea){width:100%;box-sizing:border-box}
+}
+
 /* RSEEN dashboard search */
 .rseen-menu-search,
 .rseen-universal-list-search {
