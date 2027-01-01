@@ -1190,6 +1190,7 @@
       });
     }
     search.addEventListener("input",renderGiftRows);renderGiftRows();
+    addRseenListSearch(list,"Search gift awards by winner full name or student ID…");
   }
 
   async function renderAdminStudents() {
@@ -1696,7 +1697,26 @@
 
   
 
-    function buildNav() {
+    function addRseenListSearch(container, placeholder) {
+    if (!container || container.dataset.rseenSearchReady === "true") return;
+    container.dataset.rseenSearchReady = "true";
+    const search = document.createElement("input");
+    search.type = "search";
+    search.className = "rseen-universal-list-search";
+    search.placeholder = placeholder || "Search by full name…";
+    search.setAttribute("aria-label", search.placeholder);
+    search.autocomplete = "off";
+    search.addEventListener("input", () => {
+      const term = search.value.trim().toLocaleLowerCase();
+      [...container.children].forEach(item => {
+        if (!["ARTICLE","SECTION"].includes(item.tagName)) return;
+        item.hidden = !!term && !item.textContent.toLocaleLowerCase().includes(term);
+      });
+    });
+    container.parentNode.insertBefore(search, container);
+  }
+
+  function buildNav() {
     if (!sidebarNav) return;
     sidebarNav.innerHTML = "";
     const closeMenu = () => {
@@ -1708,6 +1728,13 @@
     const visiblePanels = currentPortal === PORTALS.student
       ? currentPortal.panels.filter(panel => !STUDENT_HIDDEN_PANEL_IDS.has(panel.id))
       : currentPortal.panels;
+    const menuSearch = document.createElement("input");
+    menuSearch.type = "search";
+    menuSearch.className = "rseen-menu-search";
+    menuSearch.placeholder = "Search menu…";
+    menuSearch.setAttribute("aria-label", "Search dashboard menu");
+    menuSearch.autocomplete = "off";
+    sidebarNav.appendChild(menuSearch);
     visiblePanels.forEach(panel => {
       const btn = document.createElement("button");
       btn.className = "nav-item";
@@ -1723,6 +1750,12 @@
         closeMenu();
       });
       sidebarNav.appendChild(btn);
+    });
+    menuSearch.addEventListener("input", () => {
+      const term = menuSearch.value.trim().toLocaleLowerCase();
+      sidebarNav.querySelectorAll(".nav-item").forEach(item => {
+        item.hidden = !!term && !item.textContent.toLocaleLowerCase().includes(term);
+      });
     });
   }
 
@@ -3901,6 +3934,8 @@ function addPanelGuidance(panel) {
     const publishedTitle=document.createElement("h4");publishedTitle.textContent="Published results";
     const publishedList=document.createElement("div");publishedList.className="admin-results-queue";
     panelContent.append(select,controls,status,queueTitle,list,publishedTitle,publishedList);
+    addRseenListSearch(list,"Search review queue by full name or student ID…");
+    addRseenListSearch(publishedList,"Search published results by full name or student ID…");
 
     function node(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;}
     function metric(parent,label,value,weight){
@@ -4108,7 +4143,8 @@ function addPanelGuidance(panel) {
     const select=document.createElement("select");select.setAttribute("aria-label","Choose monthly results session");const all=document.createElement("option");all.value="";all.textContent="All published sessions";select.append(all);
     (sessions.data||[]).forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.title||x.session_code||"Monthly session";select.append(o);});wrap.append(label,select);panelContent.append(wrap);
     const list=document.createElement("div");list.className="admin-student-list";panelContent.append(list);
-    async function load(){list.innerHTML="<p>Loading published results…</p>";const result=await supabaseClient.rpc("get_rseen_class_results",{p_session_id:select.value||null});if(result.error){list.textContent="Class results could not be loaded: "+result.error.message;return;}list.innerHTML="";const rows=result.data||[];if(!rows.length){const empty=document.createElement("section");empty.className="admin-record-card";empty.textContent="No published results are available for this class in the selected session.";list.append(empty);return;}const count=document.createElement("p");count.textContent=rows.length+" published result(s) for "+className+".";list.append(count);rows.forEach(row=>{const card=document.createElement("article");card.className="admin-record-card";const name=document.createElement("h4");name.textContent="#"+row.class_position+" · "+(row.student_name||"RSEEN Student");card.append(name);const meta=document.createElement("p");meta.textContent=[row.student_code?"Student ID: "+row.student_code:null,row.class_level,row.session_title].filter(Boolean).join(" · ");card.append(meta);const score=document.createElement("p");score.textContent="Overall score: "+Number(row.overall_percent).toFixed(2)+"%";card.append(score);if(row.rating_band){const rating=document.createElement("p");rating.textContent="Achievement level: "+row.rating_band;card.append(rating);}if(row.student_id===identity.user.id){const own=document.createElement("p");own.textContent="This is your class position.";own.style.fontWeight="700";card.append(own);}list.append(card);});}
+    addRseenListSearch(list,"Search results by full name or student ID…");
+    async function load(){list.innerHTML="<p>Loading published results…</p>";const result=await supabaseClient.rpc("get_rseen_class_results",{p_session_id:select.value||null});if(result.error){list.textContent="Class results could not be loaded: "+result.error.message;return;}list.innerHTML="";const rows=result.data||[];if(!rows.length){const empty=document.createElement("section");empty.className="admin-record-card";empty.textContent="No published results are available for this class in the selected session.";list.append(empty);return;}const count=document.createElement("p");count.textContent=rows.length+" published result(s) for "+className+".";list.append(count);rows.forEach(row=>{const card=document.createElement("article");card.className="admin-record-card";const name=document.createElement("h4");name.textContent="#"+row.class_position+" · "+(row.full_name||row.student_name||"RSEEN Student");card.append(name);const meta=document.createElement("p");meta.textContent=[row.student_code?"Student ID: "+row.student_code:null,row.class_level,row.session_title].filter(Boolean).join(" · ");card.append(meta);const score=document.createElement("p");score.textContent="Overall score: "+Number(row.overall_percent).toFixed(2)+"%";card.append(score);if(row.rating_band){const rating=document.createElement("p");rating.textContent="Achievement level: "+row.rating_band;card.append(rating);}if(row.student_id===identity.user.id){const own=document.createElement("p");own.textContent="This is your class position.";own.style.fontWeight="700";card.append(own);}list.append(card);});}
     select.addEventListener("change",load);await load();
   }
 
@@ -4120,12 +4156,14 @@ function addPanelGuidance(panel) {
     panelContent.innerHTML="";
     const readOnlyNotice=document.createElement("p");readOnlyNotice.className="student-result-footnote";readOnlyNotice.textContent="Official results are read-only and cannot be edited by students. If you believe a result is incorrect, submit a request through Result Appeals & Academic Review.";panelContent.append(readOnlyNotice);
     if(!result.data?.length){const empty=document.createElement("p");empty.textContent="Your approved monthly results will appear here after the administrator publishes them.";panelContent.append(empty);return;}
+    const ownProfile=await supabaseClient.from("profiles").select("full_name").eq("id",user.id).maybeSingle();
+    const registeredFullName=ownProfile.data?.full_name||user.user_metadata?.full_name||"";
     result.data.forEach(row=>{
       const card=document.createElement("section");card.className="student-result-card";
       const head=document.createElement("div");head.className="student-result-head";
       const identity=document.createElement("div");
       const kicker=document.createElement("span");kicker.className="overview-section-kicker";kicker.textContent="OFFICIAL MONTHLY RESULT";
-      const heading=document.createElement("h3");heading.textContent=row.monthly_sessions?.title||"Monthly result";
+      const heading=document.createElement("h3");heading.textContent=(registeredFullName?registeredFullName+" · ":"")+(row.monthly_sessions?.title||"Monthly result");
       identity.append(kicker,heading);
       const scoreBox=document.createElement("div");scoreBox.className="student-result-score";
       const score=document.createElement("strong");score.textContent=Number(row.overall_percent).toFixed(2)+"%";
@@ -4159,6 +4197,7 @@ function addPanelGuidance(panel) {
       actions.append(detailBtn,downloadBtn,certificateBtn);
       card.append(head,award,categories,footer,actions,detailsBox);panelContent.append(card);
     });
+    addRseenListSearch(panelContent.querySelectorAll(".student-result-card").length ? panelContent : null,"Search your results by month or score…");
   }
 
   async function getStudentIdentity() {
@@ -4422,6 +4461,7 @@ function addPanelGuidance(panel) {
       }
       panelContent.append(card);
     });
+    addRseenListSearch(panelContent,"Search gifts by winner full name, class or student ID…");
   }
 
   async function renderStudentScholarshipsPanel() {
