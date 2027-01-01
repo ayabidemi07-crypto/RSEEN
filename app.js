@@ -1319,12 +1319,12 @@
       text(founderName,630,485,nameSize,"#ffffff","900","left","Arial, sans-serif");
       ctx.strokeStyle=gold;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(630,520);ctx.lineTo(1445,520);ctx.stroke();
       text("OFFICIAL TITLE",630,575,19,"#c7ddcf","800","left","Arial, sans-serif");
-      text(data.title||"FOUNDER & CREATOR",630,620,34,pale,"900","left","Arial, sans-serif");
+      text(data.title||"THE FOUNDER & CEO",630,620,34,pale,"900","left","Arial, sans-serif");
       text("ADMINISTRATIVE AUTHORITY",630,690,19,"#c7ddcf","800","left","Arial, sans-serif");
       text("RSEEN SUPER ADMINISTRATOR",630,735,31,gold,"900","left","Arial, sans-serif");
       rounded(630,770,455,48,14,"#0d6848","#b99243");text("●  ACTIVE • VERIFIED IDENTITY",858,802,20,"#ffffff","900","center","Arial, sans-serif");
       if(qr){rounded(1190,580,250,250,22,"#ffffff",gold);ctx.drawImage(qr,1210,600,210,190);text("SCAN TO VERIFY",1315,815,18,forest,"900","center","Arial, sans-serif");}
-      text("RSEEN • FOUNDER & CREATOR",W/2,925,29,gold,"900","center","Arial, sans-serif");
+      text("RSEEN • THE FOUNDER & CEO",W/2,925,29,gold,"900","center","Arial, sans-serif");
       text("Leadership  •  Vision  •  Service  •  Excellence",W/2,965,21,pale,"600","center","Arial, sans-serif");
       text("OFFICIAL DIGITAL IDENTITY  |  VERIFY BEFORE ACCEPTANCE",W/2,1002,15,"#c7ddcf","700","center","Arial, sans-serif");
       const issued=new Date(data.issued_at||Date.now()).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
@@ -1379,7 +1379,7 @@
       text(String(data.full_name||"RSEEN STUDENT"),520,405,fit(data.full_name||"RSEEN STUDENT",650,48),ink,"900","left","Arial, sans-serif");
       ctx.strokeStyle=accent2;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(520,435);ctx.lineTo(1170,435);ctx.stroke();
       if(isFounder){
-        field("OFFICIAL ROLE",data.title||"FOUNDER & CREATOR",520,495,650);
+        field("OFFICIAL ROLE",data.title||"THE FOUNDER & CEO",520,495,650);
         field("OFFICIAL EMAIL",data.email,520,605,650);
         field("IDENTITY STATUS","VERIFIED SUPER ADMINISTRATOR",520,715,650);
       }else{
@@ -1402,7 +1402,7 @@
       if(qr){rounded(1230,555,285,300,24,"#ffffff",accent);ctx.drawImage(qr,1255,580,235,205);text("SCAN TO VERIFY",1372,815,23,"#075b39","900","center","Arial, sans-serif");text("official identity",1372,842,21,"#075b39","800","center","Arial, sans-serif");}
       text(isFounder?"THE FOUNDER • THE VISION • THE NATION":"A Leader in African Education",W/2,930,31,isPro?"#ffe17a":"#493a2c","italic 700","center");
       ctx.strokeStyle=accent2;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(100,950);ctx.lineTo(520,950);ctx.moveTo(1080,950);ctx.lineTo(1500,950);ctx.stroke();
-      text(isFounder?"FOUNDER & CREATOR":"DIRECTOR GENERAL",W/2,980,17,isPro?"#ffffff":"#333333","800","center","Arial, sans-serif");
+      text(isFounder?"THE FOUNDER & CEO":"DIRECTOR GENERAL",W/2,980,17,isPro?"#ffffff":"#333333","800","center","Arial, sans-serif");
     }else{
       // Four official RSEEN certificate families. The original crest is loaded from the
       // same asset used by the live site's favicon and header; never redraw or substitute it.
