@@ -5622,3 +5622,28 @@ body.rseen-assessment-focus-active{position:fixed!important;inset:0!important;wi
   .rseen-assessment-focus-mode .rseen-secure-assessment>.rseen-attempt-review{order:5!important;}
   .rseen-assessment-focus-mode .rseen-assessment-watermark{position:static!important;z-index:auto!important;}
 }
+
+
+/* RSEEN dashboard search */
+.rseen-menu-search,
+.rseen-universal-list-search {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 4px 0 12px;
+  padding: 10px 13px;
+  border: 1px solid #b9d9c6;
+  border-radius: 12px;
+  background: #fff;
+  color: #174a32;
+  font: inherit;
+  outline: none;
+}
+.rseen-menu-search:focus,
+.rseen-universal-list-search:focus {
+  border-color: #087a49;
+  box-shadow: 0 0 0 3px rgba(8,122,73,.12);
+}
+.rseen-menu-search::placeholder,
+.rseen-universal-list-search::placeholder { color: #688575; opacity: 1; }
+.nav-item[hidden], .admin-record-card[hidden], .student-result-card[hidden] { display: none !important; }
