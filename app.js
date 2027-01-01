@@ -1366,9 +1366,13 @@
       ctx.strokeStyle=gold;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(630,520);ctx.lineTo(1445,520);ctx.stroke();
       text("OFFICIAL LEADERSHIP POSITION",630,575,19,"#c7ddcf","800","left","Arial, sans-serif");
       text(data.position_title||(isAdminId?"RSEEN ADMINISTRATOR":"RSEEN LEADER"),630,620,34,pale,"900","left","Arial, sans-serif");
-      text("RSEEN AUTHORITY",630,690,19,"#c7ddcf","800","left","Arial, sans-serif");
-      text(isAdminId?"RSEEN ADMINISTRATIVE TEAM":(data.profile_category==="excos"?"STUDENT EXECUTIVE COUNCIL":"OFFICIAL LEADERSHIP TEAM"),630,735,26,gold,"900","left","Arial, sans-serif");
-      rounded(630,770,455,48,14,"#0d6848","#b99243");text("●  ACTIVE • VERIFIED IDENTITY",858,802,20,"#ffffff","900","center","Arial, sans-serif");
+      if(isLeaderId&&data.class_level){
+        text("CLASS / LEVEL",630,675,18,"#c7ddcf","800","left","Arial, sans-serif");
+        text(data.class_level,630,712,27,pale,"900","left","Arial, sans-serif");
+      }
+      text("RSEEN AUTHORITY",630,755,18,"#c7ddcf","800","left","Arial, sans-serif");
+      text(isAdminId?"RSEEN ADMINISTRATIVE TEAM":(data.profile_category==="excos"?"STUDENT EXECUTIVE COUNCIL":"OFFICIAL LEADERSHIP TEAM"),630,790,22,gold,"900","left","Arial, sans-serif");
+      rounded(630,810,455,42,14,"#0d6848","#b99243");text("●  ACTIVE • VERIFIED IDENTITY",858,838,18,"#ffffff","900","center","Arial, sans-serif");
       if(qr){rounded(1190,580,250,250,22,"#ffffff",gold);ctx.drawImage(qr,1210,600,210,190);text("SCAN TO VERIFY",1315,815,18,forest,"900","center","Arial, sans-serif");}
       text(isAdminId?"RSEEN • ADMINISTRATION IN SERVICE":"RSEEN • LEADERSHIP IN SERVICE",W/2,925,29,gold,"900","center","Arial, sans-serif");
       text(isAdminId?"Administration  •  Integrity  •  Service  •  Excellence":"Leadership  •  Education  •  Responsibility  •  Excellence",W/2,965,20,pale,"600","center","Arial, sans-serif");
@@ -3600,6 +3604,9 @@ function addPanelGuidance(panel) {
     const title=document.createElement("h3");title.textContent="Issue a Leadership ID";
     const select=document.createElement("select");select.style.width="100%";select.setAttribute("aria-label","Choose a published RSEEN leader");
     const blank=document.createElement("option");blank.value="";blank.textContent="Select a Leader or EXCOS member";select.append(blank);
+    const classSelect=document.createElement("select");classSelect.style.cssText="width:100%;margin-top:10px";classSelect.setAttribute("aria-label","Select class for leadership identity card");
+    const classBlank=document.createElement("option");classBlank.value="";classBlank.textContent="Select class / level";classSelect.append(classBlank);
+    ["JSS 1","JSS 2","JSS 3","SSS 1","SSS 2","SSS 3"].forEach(level=>{const option=document.createElement("option");option.value=level;option.textContent=level;classSelect.append(option);});
     const status=document.createElement("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
     const preview=document.createElement("img");preview.alt="Leadership identity card preview";preview.style.cssText="display:block;width:100%;max-width:850px;height:auto;margin:16px auto;border-radius:16px;box-shadow:0 10px 30px rgba(7,70,43,.16)";
     const issue=document.createElement("button");issue.type="button";issue.className="btn btn-primary";issue.textContent="Generate Leadership ID & Activation Code";
@@ -3609,7 +3616,7 @@ function addPanelGuidance(panel) {
     const codeNote=document.createElement("p");codeNote.textContent="Give this code privately to the named leader. It expires after 90 days and can be used once. Do not publish it or place it inside the QR code.";
     const copy=document.createElement("button");copy.type="button";copy.className="btn btn-secondary";copy.textContent="Copy activation code";copy.onclick=async()=>{try{await navigator.clipboard.writeText(codeText.textContent);status.textContent="Activation code copied. Share it privately with the leader."; }catch(_){status.textContent="Select and copy the activation code manually."; }};
     codeBox.append(codeTitle,codeText,codeNote,copy);
-    controls.append(title,select,issue,status,preview,codeBox);
+    controls.append(title,select,classSelect,issue,status,preview,codeBox);
     const listSection=document.createElement("section");listSection.className="admin-record-card";
     const listTitle=document.createElement("h3");listTitle.textContent="Issued Leadership IDs";
     const list=document.createElement("div");list.className="leadership-admin-list";
@@ -3651,11 +3658,12 @@ function addPanelGuidance(panel) {
     issue.onclick=async()=>{
       const leader=leaders.find(x=>x.id===select.value);
       if(!leader){status.textContent="Select a published Leader or EXCOS member first.";return;}
+      if(!classSelect.value){status.textContent="Select the leader's class / level (JSS 1–3 or SSS 1–3) before generating the ID.";classSelect.focus();return;}
       issue.disabled=true;codeBox.hidden=true;preview.removeAttribute("src");status.textContent="Creating the official identity record…";
       try{
         const result=await supabaseClient.rpc("generate_rseen_leadership_identity",{p_leadership_profile_id:leader.id});
         if(result.error)throw result.error;
-        const data={...result.data,avatar_url:leader.photo_url||null};
+        const data={...result.data,avatar_url:leader.photo_url||null,class_level:classSelect.value};
         const blob=await buildRseenDownloadBlob("leader_id",data);
         const url=URL.createObjectURL(blob);preview.src=url;preview.onload=()=>URL.revokeObjectURL(url);
         const a=document.createElement("a");a.href=url;a.download="RSEEN-"+String(leader.full_name).replace(/[^a-z0-9]+/gi,"-")+"-Leadership-ID.png";document.body.append(a);a.click();a.remove();
