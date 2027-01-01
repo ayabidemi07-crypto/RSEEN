@@ -1775,6 +1775,11 @@
       });
       footer.append(status,save);card.append(footer);shell.append(card);
     });
+    const adminSession=await supabaseClient.auth.getSession();
+    if(adminSession.data.session?.user){
+      const idLoginCard=await createRseenIdLoginPreferenceCard(adminSession.data.session.user.id,"administrator");
+      shell.append(idLoginCard);
+    }
     const refresh=document.createElement("button");refresh.type="button";refresh.className="btn btn-secondary rseen-settings-refresh";refresh.textContent="Reload settings from database";refresh.addEventListener("click",()=>renderAdminSystemSettings());
     shell.append(refresh);panelContent.append(shell);
   }
@@ -5562,6 +5567,39 @@ async function renderStudentNotificationsPanel() {
     }
   }
 
+  async function createRseenIdLoginPreferenceCard(userId, accountLabel) {
+    const card=document.createElement("section");
+    card.className="admin-record-card rseen-id-login-preference";
+    const heading=document.createElement("h3");heading.textContent="Use ID to Login";
+    const description=document.createElement("p");
+    description.textContent="Choose whether your RSEEN ID card can be used as a passwordless sign-in method for your "+accountLabel+" account.";
+    const row=document.createElement("label");row.className="rseen-setting-control";
+    const copy=document.createElement("span");copy.className="rseen-setting-copy";
+    const strong=document.createElement("strong");strong.textContent="Use ID to Login";
+    const small=document.createElement("small");small.textContent="When enabled, scanning your official ID may be used to sign in. Keep your ID and its QR code private.";
+    copy.append(strong,small);
+    const toggle=document.createElement("span");toggle.className="rseen-setting-toggle";
+    const state=document.createElement("span");state.className="rseen-setting-state";
+    const input=document.createElement("input");input.type="checkbox";input.disabled=true;input.setAttribute("aria-label","Use ID to Login");
+    const track=document.createElement("span");track.className="rseen-switch";track.setAttribute("aria-hidden","true");
+    toggle.append(state,input,track);row.append(copy,toggle);
+    const status=document.createElement("p");status.className="rseen-settings-status";status.setAttribute("role","status");status.textContent="Loading your preference…";
+    card.append(heading,description,row,status);
+    const result=await supabaseClient.from("rseen_id_login_preferences").select("enabled").eq("user_id",userId).maybeSingle();
+    if(result.error){status.textContent="Could not load this setting: "+result.error.message;return card;}
+    input.checked=result.data?.enabled===true;input.disabled=false;
+    const update=()=>{state.textContent=input.checked?"Enabled":"Disabled";state.classList.toggle("is-on",input.checked);};
+    update();status.textContent=input.checked?"ID login preference is enabled.":"ID login preference is disabled.";
+    input.addEventListener("change",async()=>{
+      const next=input.checked;input.disabled=true;status.textContent="Saving your preference…";
+      const saved=await supabaseClient.from("rseen_id_login_preferences").upsert({user_id:userId,enabled:next,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+      input.disabled=false;
+      if(saved.error){input.checked=!next;update();status.textContent="Could not save this setting: "+saved.error.message;return;}
+      update();status.textContent=next?"Saved. Your ID login preference is ON.":"Saved. Your ID login preference is OFF.";
+    });
+    return card;
+  }
+
   async function renderStudentSettingsPanel() {
     panelContent.innerHTML = "";
     const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
@@ -5648,7 +5686,8 @@ async function renderStudentNotificationsPanel() {
     logoutButton.textContent = "Sign out";
     logoutButton.addEventListener("click", () => selectPanel(PORTALS.student.panels.find(panel => panel.id === "logout")));
     quick.append(quickHeading, quickCopy, profileButton, logoutButton);
-    panelContent.append(intro, security, quick);
+    const idLoginCard=await createRseenIdLoginPreferenceCard(session.user.id,"student / leadership");
+    panelContent.append(intro, security, idLoginCard, quick);
   }
 
   async function renderProfilePanel(isAdmin = false) {
