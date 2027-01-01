@@ -5732,26 +5732,26 @@ body.rseen-assessment-focus-active{position:fixed!important;inset:0!important;wi
 
 
 /* RSEEN EXCOS directory — responsive, accessible and consistent with the Leaders identity. */
-#panelContent .excos-panel-hero{margin:0 0 18px;padding:clamp(20px,4vw,30px);border-radius:20px;background:linear-gradient(125deg,#075b38,#0b8a50);color:#fff;box-shadow:0 12px 28px rgba(8,90,54,.13)}
-#panelContent .excos-panel-hero>span{display:inline-block;font-size:.72rem;font-weight:900;letter-spacing:.12em;color:#d5f5e2}
-#panelContent .excos-panel-hero h3{margin:8px 0;color:#fff;font-size:clamp(1.45rem,4vw,2rem);line-height:1.2}
-#panelContent .excos-panel-hero p{max-width:720px;margin:0;color:#effff4;line-height:1.65}
-#panelContent .excos-panel-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0}
-#panelContent .excos-panel-tools input{flex:1 1 250px;min-width:0;margin:0}
-#panelContent .excos-count{color:#476b56;font-size:.88rem;font-weight:700}
-#panelContent .excos-profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:17px;align-items:stretch}
-#panelContent .excos-profile-card{overflow:hidden;display:flex;flex-direction:column;border:1px solid #d6e9dc;border-radius:19px;background:#fff;box-shadow:0 8px 24px rgba(8,90,54,.07);min-width:0}
-#panelContent .excos-profile-photo{height:220px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:linear-gradient(145deg,#e8f5ec,#f8fcf9);color:#087a49;font-size:3rem}
-#panelContent .excos-profile-photo img{width:100%;height:100%;object-fit:cover;object-position:center 25%}
-#panelContent .excos-profile-body{display:flex;flex:1;flex-direction:column;align-items:flex-start;padding:17px;min-width:0}
-#panelContent .excos-role-badge{display:inline-flex;padding:5px 9px;border-radius:999px;background:#e9f6ed;color:#087a49;font-size:.65rem;font-weight:900;letter-spacing:.06em}
-#panelContent .excos-profile-body h3{margin:10px 0 4px;color:#075b38;font-size:1.15rem;line-height:1.35;overflow-wrap:anywhere}
-#panelContent .excos-profile-role{margin:0 0 8px;color:#087a49;font-weight:800}
-#panelContent .excos-profile-bio{color:#496455;line-height:1.6;overflow-wrap:anywhere}
-#panelContent .excos-profile-body .leadership-view-btn{margin-top:auto}
-#panelContent .excos-empty-state{grid-column:1/-1;padding:28px 18px;border:1px dashed #a9cfb7;border-radius:17px;background:#f6fbf7;text-align:center;color:#41634d}
-#panelContent .excos-empty-state>span{display:block;font-size:2rem;color:#087a49}
-#panelContent .excos-empty-state h3{color:#075b38}
-#panelContent .leadership-admin-form select[name="profile_category"]{width:100%;min-height:48px;padding:11px 13px;border:1px solid #b8d8c4;border-radius:12px;background:#fff;color:#174a32;font:inherit}
-#panelContent .leadership-admin-form select[name="profile_category"]:focus{outline:3px solid rgba(8,122,73,.13);border-color:#087a49}
-@media(max-width:600px){#panelContent .excos-profile-photo{height:205px}#panelContent .excos-profile-body{padding:14px}#panelContent .excos-panel-hero{border-radius:16px}}
+#panel-content .excos-panel-hero{margin:0 0 18px;padding:clamp(20px,4vw,30px);border-radius:20px;background:linear-gradient(125deg,#075b38,#0b8a50);color:#fff;box-shadow:0 12px 28px rgba(8,90,54,.13)}
+#panel-content .excos-panel-hero>span{display:inline-block;font-size:.72rem;font-weight:900;letter-spacing:.12em;color:#d5f5e2}
+#panel-content .excos-panel-hero h3{margin:8px 0;color:#fff;font-size:clamp(1.45rem,4vw,2rem);line-height:1.2}
+#panel-content .excos-panel-hero p{max-width:720px;margin:0;color:#effff4;line-height:1.65}
+#panel-content .excos-panel-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0}
+#panel-content .excos-panel-tools input{flex:1 1 250px;min-width:0;margin:0}
+#panel-content .excos-count{color:#476b56;font-size:.88rem;font-weight:700}
+#panel-content .excos-profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:17px;align-items:stretch}
+#panel-content .excos-profile-card{overflow:hidden;display:flex;flex-direction:column;border:1px solid #d6e9dc;border-radius:19px;background:#fff;box-shadow:0 8px 24px rgba(8,90,54,.07);min-width:0}
+#panel-content .excos-profile-photo{height:220px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:linear-gradient(145deg,#e8f5ec,#f8fcf9);color:#087a49;font-size:3rem}
+#panel-content .excos-profile-photo img{width:100%;height:100%;object-fit:cover;object-position:center 25%}
+#panel-content .excos-profile-body{display:flex;flex:1;flex-direction:column;align-items:flex-start;padding:17px;min-width:0}
+#panel-content .excos-role-badge{display:inline-flex;padding:5px 9px;border-radius:999px;background:#e9f6ed;color:#087a49;font-size:.65rem;font-weight:900;letter-spacing:.06em}
+#panel-content .excos-profile-body h3{margin:10px 0 4px;color:#075b38;font-size:1.15rem;line-height:1.35;overflow-wrap:anywhere}
+#panel-content .excos-profile-role{margin:0 0 8px;color:#087a49;font-weight:800}
+#panel-content .excos-profile-bio{color:#496455;line-height:1.6;overflow-wrap:anywhere}
+#panel-content .excos-profile-body .leadership-view-btn{margin-top:auto}
+#panel-content .excos-empty-state{grid-column:1/-1;padding:28px 18px;border:1px dashed #a9cfb7;border-radius:17px;background:#f6fbf7;text-align:center;color:#41634d}
+#panel-content .excos-empty-state>span{display:block;font-size:2rem;color:#087a49}
+#panel-content .excos-empty-state h3{color:#075b38}
+#panel-content .leadership-admin-form select[name="profile_category"]{width:100%;min-height:48px;padding:11px 13px;border:1px solid #b8d8c4;border-radius:12px;background:#fff;color:#174a32;font:inherit}
+#panel-content .leadership-admin-form select[name="profile_category"]:focus{outline:3px solid rgba(8,122,73,.13);border-color:#087a49}
+@media(max-width:600px){#panel-content .excos-profile-photo{height:205px}#panel-content .excos-profile-body{padding:14px}#panel-content .excos-panel-hero{border-radius:16px}}
