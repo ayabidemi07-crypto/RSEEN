@@ -6095,3 +6095,27 @@ html{scroll-behavior:smooth}
 @media(max-width:760px){
  .home-screen .welcome-bottom{padding:28px 18px 20px!important}
 }
+
+
+/* Full-bleed welcome hero: span the complete viewport, like the footer. */
+.home-screen .graduation-hero{
+  width:100vw!important;
+  max-width:none!important;
+  box-sizing:border-box!important;
+  margin-left:calc(50% - 50vw)!important;
+  margin-right:calc(50% - 50vw)!important;
+  border-radius:0!important;
+}
+.home-screen .graduation-hero-image,
+.home-screen .graduation-hero-shade{
+  width:100%!important;
+  max-width:none!important;
+}
+@media(max-width:760px){
+  .home-screen .graduation-hero{
+    width:100vw!important;
+    margin-left:calc(50% - 50vw)!important;
+    margin-right:calc(50% - 50vw)!important;
+    border-radius:0!important;
+  }
+}
