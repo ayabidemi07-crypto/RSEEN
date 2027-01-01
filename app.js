@@ -3511,7 +3511,7 @@ function addPanelGuidance(panel) {
       let linkedStudent=leader?.student_user_id?{user_id:leader.student_user_id,student_code:leader.student_code||""}:null;
       const toggleStudentLink=()=>{studentLinkWrap.hidden=category.value!=="excos";studentCodeInput.required=category.value==="excos";};
       category.addEventListener("change",toggleStudentLink);toggleStudentLink();
-      studentCodeInput.addEventListener("input",()=>{linkedStudent=null;studentPreview.hidden=true;studentLookupStatus.textContent="Registration number changed. Find the student again before saving.";});
+      studentCodeInput.addEventListener("input",()=>{linkedStudent=null;studentPreview.hidden=true;const nameInput=form.elements.namedItem("full_name");if(nameInput){nameInput.readOnly=false;nameInput.removeAttribute("aria-readonly");}studentLookupStatus.textContent="Registration number changed. Find the student again before saving.";});
       studentLookupButton.addEventListener("click",async()=>{
         const code=studentCodeInput.value.trim();if(!code){studentLookupStatus.textContent="Enter a student registration number first.";return;}
         studentLookupButton.disabled=true;studentLookupStatus.textContent="Searching registered RSEEN students…";
@@ -3521,7 +3521,7 @@ function addPanelGuidance(panel) {
           const match=found.data;
           if(!match?.found)throw new Error(match?.message||"No registered student was found with that registration number.");
           linkedStudent=match;
-          const nameInput=form.elements.namedItem("full_name");if(nameInput)nameInput.value=match.full_name||"";
+          const nameInput=form.elements.namedItem("full_name");if(nameInput){nameInput.value=match.full_name||"";nameInput.readOnly=true;nameInput.setAttribute("aria-readonly","true");}
           studentLookupStatus.textContent="Student found: "+(match.full_name||"Student")+" · "+(match.class_level||"Class not set")+" · "+(match.student_code||"");
           studentPreview.hidden=false;studentPreview.innerHTML="";
           const photo=document.createElement("img");photo.alt="Student profile photo";photo.src=match.avatar_url||"/assets/rseen-logo.svg";photo.style.cssText="width:76px;height:76px;object-fit:cover;border-radius:14px;border:2px solid #d6e7dc";
@@ -3563,7 +3563,7 @@ function addPanelGuidance(panel) {
         if(payload.profile_category==="excos"){
           if(!linkedStudent?.user_id)throw new Error("Find and link the student using their RSEEN registration number before saving an EXCOS appointment.");
           payload.student_user_id=linkedStudent.user_id;payload.student_code=linkedStudent.student_code;
-          payload.full_name=form.elements.namedItem("full_name").value.trim();
+          payload.full_name=String(linkedStudent.full_name||form.elements.namedItem("full_name").value).trim();
         }else{payload.student_user_id=null;payload.student_code=null;}
         const session=(await supabaseClient.auth.getSession()).data.session;if(!session?.user)throw new Error("Please sign in again as an administrator.");
         const uploadFile=async(inputName,kind)=>{
