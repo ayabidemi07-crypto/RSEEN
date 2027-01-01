@@ -1369,7 +1369,7 @@
       text(data.position_title||(isAdminId?"RSEEN ADMINISTRATOR":"RSEEN LEADER"),630,620,34,pale,"900","left","Arial, sans-serif");
       if(isLeaderId&&data.class_level){
         text("CLASS / LEVEL",630,675,18,"#c7ddcf","800","left","Arial, sans-serif");
-        text(data.class_level,630,712,27,pale,"900","left","Arial, sans-serif");
+        text(data.class_level+(data.department?"  •  "+String(data.department).toUpperCase():""),630,712,25,pale,"900","left","Arial, sans-serif");
       }
       text("RSEEN AUTHORITY",630,755,18,"#c7ddcf","800","left","Arial, sans-serif");
       text(isAdminId?"RSEEN ADMINISTRATIVE TEAM":(data.profile_category==="excos"?"STUDENT EXECUTIVE COUNCIL":"OFFICIAL LEADERSHIP TEAM"),630,790,22,gold,"900","left","Arial, sans-serif");
