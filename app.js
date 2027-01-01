@@ -127,6 +127,7 @@
         { id: "overview", label: "Dashboard", title: "Dashboard", content: "Your main view of student activity, payments, sessions and platform status." },
         { id: "profile", label: "Admin Profile", title: "Admin Profile", content: "Manage your administrator details and profile picture." },
         { id: "founder-id", label: "Founder ID Card", title: "Official Founder Identity Card", content: "Generate and verify the RSEEN Founder golden identity card." },
+        { id: "leadership-ids", label: "Leadership ID Cards & Accounts", title: "Leadership ID Cards & Accounts", content: "Generate official leadership IDs, manage activation codes and connect individual leader accounts." },
         { id: "students", label: "Student Management", title: "Student Management", content: "Manage student accounts, profiles, class placement and account status." },
         { id: "question-bank", label: "Assessment Management Centre", title: "Assessment Management Centre", content: "Create, review, approve and publish tests and examinations from the existing question bank." },
         { id: "add-leader", label: "Add Leader", title: "Add a RSEEN Leader", content: "Create and publish an official leadership profile." },
@@ -1267,7 +1268,8 @@
     const canvas=document.createElement("canvas");
     const ctx=canvas.getContext("2d");
     const isFounder=type==="founder_id";
-    const isId=type==="student_id"||isFounder;
+    const isLeaderId=type==="leader_id";
+    const isId=type==="student_id"||isFounder||isLeaderId;
     canvas.width=isId?1600:1800;canvas.height=isId?1040:1273;
     const W=canvas.width,H=canvas.height;
     const rounded=(x,y,w,h,r,fill,stroke)=>{
@@ -1285,7 +1287,7 @@
     };
     const text=(value,x,y,size,color="#80572d",weight="600",align="left",font="Georgia, serif")=>{ctx.fillStyle=color;ctx.font=weight+" "+size+"px "+font;ctx.textAlign=align;ctx.textBaseline="alphabetic";ctx.fillText(String(value??""),x,y);};
     const imageFromUrl=async(url)=>{if(!url)return null;try{const controller=new AbortController();const timer=window.setTimeout(()=>controller.abort(),4500);try{const response=await fetch(url,{mode:"cors",cache:"no-store",signal:controller.signal});if(!response.ok)return null;const blob=await response.blob();if(typeof createImageBitmap==="function")return await createImageBitmap(blob);return await new Promise(resolve=>{const image=new Image();const objectUrl=URL.createObjectURL(blob);image.onload=()=>{URL.revokeObjectURL(objectUrl);resolve(image);};image.onerror=()=>{URL.revokeObjectURL(objectUrl);resolve(null);};image.src=objectUrl;});}finally{window.clearTimeout(timer);}}catch(_){return null;}};
-    const qrTarget=isFounder?(location.origin+"/verify.html?type=founder&token="+encodeURIComponent(data.verification_token||"")):isId?(location.origin+"/verify.html?type=id&code="+encodeURIComponent(data.verification_code||data.identity_verification_token||"")):(location.origin+"/verify.html?type=certificate&code="+encodeURIComponent(data.verification_code||""));
+    const qrTarget=isFounder?(location.origin+"/verify.html?type=founder&token="+encodeURIComponent(data.verification_token||"")):isLeaderId?(location.origin+"/verify.html?type=leader&token="+encodeURIComponent(data.verification_token||"")):isId?(location.origin+"/verify.html?type=id&code="+encodeURIComponent(data.verification_code||data.identity_verification_token||"")):(location.origin+"/verify.html?type=certificate&code="+encodeURIComponent(data.verification_code||""));
     const qrUrl="https://api.qrserver.com/v1/create-qr-code/?size="+(isId?"260x260":"180x180")+"&margin=4&data="+encodeURIComponent(qrTarget);
     let qr=await imageFromUrl(qrUrl);
     // Use a second QR provider if the primary image service is temporarily unavailable.
@@ -1326,6 +1328,40 @@
       if(qr){rounded(1190,580,250,250,22,"#ffffff",gold);ctx.drawImage(qr,1210,600,210,190);text("SCAN TO VERIFY",1315,815,18,forest,"900","center","Arial, sans-serif");}
       text("RSEEN • THE FOUNDER & CEO",W/2,925,29,gold,"900","center","Arial, sans-serif");
       text("Leadership  •  Vision  •  Service  •  Excellence",W/2,965,21,pale,"600","center","Arial, sans-serif");
+      text("OFFICIAL DIGITAL IDENTITY  |  VERIFY BEFORE ACCEPTANCE",W/2,1002,15,"#c7ddcf","700","center","Arial, sans-serif");
+      const issued=new Date(data.issued_at||Date.now()).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
+      text("ISSUED: "+issued,1490,1020,14,"#c7ddcf","700","right","Arial, sans-serif");
+      if(typeof canvas.toBlob==="function"){const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));if(blob)return blob;}
+      const dataUrl=canvas.toDataURL("image/png");const parts=dataUrl.split(",");const binary=atob(parts[1]);const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return new Blob([bytes],{type:"image/png"});
+    }
+    if(isLeaderId){
+      const gold="#e7c66c",pale="#fff4d2",forest="#063b2b",deep="#02271e";
+      const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,deep);bg.addColorStop(.5,forest);bg.addColorStop(1,"#0b563c");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+      rounded(18,18,W-36,H-36,42,null,gold);rounded(38,38,W-76,H-76,30,null,"#a77d2e");
+      ctx.save();ctx.globalAlpha=.12;ctx.strokeStyle=gold;ctx.lineWidth=2;for(let x=-H;x<W;x+=46){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+H,H);ctx.stroke();}ctx.restore();
+      const logo=await imageFromUrl("/assets/file_000000009e009210a5c4a2741a91a7b1.png");
+      if(logo)ctx.drawImage(logo,78,72,175,175);else text("RSEEN",165,170,58,gold,"900","center","Arial, sans-serif");
+      text("RULCONDER STUDENT EDUCATIONAL",300,112,28,pale,"800","left","Arial, sans-serif");
+      text("EXAMINATION NATION",300,150,28,pale,"800","left","Arial, sans-serif");
+      text("OFFICIAL LEADERSHIP IDENTITY",300,210,34,gold,"900","left","Arial, sans-serif");
+      text("LEARN  •  EXCEL  •  ACHIEVE",300,250,22,"#d8e9dd","700","left","Arial, sans-serif");
+      rounded(1110,78,390,74,22,"#e6c56b",gold);text(String(data.profile_category||"leader").toUpperCase()==="EXCOS"?"STUDENT EXCOS":"RSEEN LEADERSHIP",1305,125,24,deep,"900","center","Arial, sans-serif");
+      rounded(82,330,440,520,28,"#f8f1dd",gold);
+      if(avatar){ctx.save();ctx.beginPath();ctx.roundRect(96,344,412,492,20);ctx.clip();ctx.drawImage(avatar,96,344,412,492);ctx.restore();}
+      else{ctx.fillStyle="#e8dfc9";ctx.fillRect(96,344,412,492);text(String(data.full_name||"L").trim().charAt(0).toUpperCase(),302,640,180,forest,"900","center","Arial, sans-serif");}
+      rounded(570,330,940,520,28,"rgba(255,255,255,.07)","#b99243");
+      text("OFFICIAL RSEEN LEADER",630,405,25,gold,"900","left","Arial, sans-serif");
+      const leaderName=String(data.full_name||"RSEEN LEADER");let leaderSize=60;ctx.font="900 "+leaderSize+"px Arial, sans-serif";while(ctx.measureText(leaderName).width>820&&leaderSize>32){leaderSize-=2;ctx.font="900 "+leaderSize+"px Arial, sans-serif";}
+      text(leaderName,630,485,leaderSize,"#ffffff","900","left","Arial, sans-serif");
+      ctx.strokeStyle=gold;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(630,520);ctx.lineTo(1445,520);ctx.stroke();
+      text("OFFICIAL LEADERSHIP POSITION",630,575,19,"#c7ddcf","800","left","Arial, sans-serif");
+      text(data.position_title||"RSEEN LEADER",630,620,34,pale,"900","left","Arial, sans-serif");
+      text("RSEEN AUTHORITY",630,690,19,"#c7ddcf","800","left","Arial, sans-serif");
+      text(data.profile_category==="excos"?"STUDENT EXECUTIVE COUNCIL":"OFFICIAL LEADERSHIP TEAM",630,735,26,gold,"900","left","Arial, sans-serif");
+      rounded(630,770,455,48,14,"#0d6848","#b99243");text("●  ACTIVE • VERIFIED IDENTITY",858,802,20,"#ffffff","900","center","Arial, sans-serif");
+      if(qr){rounded(1190,580,250,250,22,"#ffffff",gold);ctx.drawImage(qr,1210,600,210,190);text("SCAN TO VERIFY",1315,815,18,forest,"900","center","Arial, sans-serif");}
+      text("RSEEN • LEADERSHIP IN SERVICE",W/2,925,29,gold,"900","center","Arial, sans-serif");
+      text("Leadership  •  Education  •  Responsibility  •  Excellence",W/2,965,20,pale,"600","center","Arial, sans-serif");
       text("OFFICIAL DIGITAL IDENTITY  |  VERIFY BEFORE ACCEPTANCE",W/2,1002,15,"#c7ddcf","700","center","Arial, sans-serif");
       const issued=new Date(data.issued_at||Date.now()).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
       text("ISSUED: "+issued,1490,1020,14,"#c7ddcf","700","right","Arial, sans-serif");
@@ -3504,6 +3540,73 @@ function addPanelGuidance(panel) {
     panelContent.append(heading,intro,preview,generate,status);
   }
 
+  async function renderLeadershipIdentityPanel(){
+    panelContent.innerHTML="";
+    const intro=document.createElement("p");
+    intro.textContent="Generate a premium RSEEN identity card for any published Leader or Student EXCOS member. Each card has its own public verification QR and a separate one-time account activation code.";
+    const controls=document.createElement("section");controls.className="admin-record-card";
+    const title=document.createElement("h3");title.textContent="Issue a Leadership ID";
+    const select=document.createElement("select");select.style.width="100%";select.setAttribute("aria-label","Choose a published RSEEN leader");
+    const blank=document.createElement("option");blank.value="";blank.textContent="Select a Leader or EXCOS member";select.append(blank);
+    const status=document.createElement("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+    const preview=document.createElement("img");preview.alt="Leadership identity card preview";preview.style.cssText="display:block;width:100%;max-width:850px;height:auto;margin:16px auto;border-radius:16px;box-shadow:0 10px 30px rgba(7,70,43,.16)";
+    const issue=document.createElement("button");issue.type="button";issue.className="btn btn-primary";issue.textContent="Generate Leadership ID & Activation Code";
+    const codeBox=document.createElement("section");codeBox.className="admin-record-card";codeBox.hidden=true;
+    const codeTitle=document.createElement("h3");codeTitle.textContent="Private account activation code";
+    const codeText=document.createElement("p");codeText.style.cssText="font-size:1.35rem;font-weight:900;letter-spacing:2px;overflow-wrap:anywhere";
+    const codeNote=document.createElement("p");codeNote.textContent="Give this code privately to the named leader. It expires after 90 days and can be used once. Do not publish it or place it inside the QR code.";
+    const copy=document.createElement("button");copy.type="button";copy.className="btn btn-secondary";copy.textContent="Copy activation code";copy.onclick=async()=>{try{await navigator.clipboard.writeText(codeText.textContent);status.textContent="Activation code copied. Share it privately with the leader."; }catch(_){status.textContent="Select and copy the activation code manually."; }};
+    codeBox.append(codeTitle,codeText,codeNote,copy);
+    controls.append(title,select,issue,status,preview,codeBox);
+    const listSection=document.createElement("section");listSection.className="admin-record-card";
+    const listTitle=document.createElement("h3");listTitle.textContent="Issued Leadership IDs";
+    const list=document.createElement("div");list.className="leadership-admin-list";
+    listSection.append(listTitle,list);
+    panelContent.append(intro,controls,listSection);
+    let leaders=[];
+    async function load(){
+      status.textContent="Loading published leaders…";
+      const r=await supabaseClient.from("leadership_profiles").select("id,full_name,position_title,profile_category,photo_url").eq("is_published",true).order("display_order").order("full_name");
+      if(r.error)throw r.error;leaders=r.data||[];
+      select.innerHTML="";select.append(blank);
+      leaders.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.full_name+" — "+x.position_title+" ("+(x.profile_category==="excos"?"EXCOS":"Leader")+")";select.append(o);});
+      status.textContent=leaders.length+" published leader(s) available.";
+      await loadIssued();
+    }
+    async function loadIssued(){
+      list.textContent="Loading issued IDs…";
+      const r=await supabaseClient.from("leadership_identity_cards").select("id,leadership_profile_id,verification_token,account_status,identity_status,issued_at,leadership_profiles(full_name,position_title,profile_category)").order("issued_at",{ascending:false}).limit(200);
+      if(r.error){list.textContent="Issued IDs could not load: "+r.error.message;return;}
+      list.innerHTML="";
+      (r.data||[]).forEach(card=>{
+        const row=document.createElement("article");row.className="leadership-admin-card";
+        const name=document.createElement("strong");name.textContent=card.leadership_profiles?.full_name||"RSEEN Leader";
+        const meta=document.createElement("p");meta.textContent=[card.leadership_profiles?.position_title,card.leadership_profiles?.profile_category==="excos"?"EXCOS":"Leader","ID "+card.identity_status,"Account "+card.account_status,"Issued "+new Date(card.issued_at).toLocaleDateString("en-NG")].join(" · ");
+        const link=document.createElement("a");link.href=location.origin+"/verify.html?type=leader&token="+encodeURIComponent(card.verification_token);link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open public QR verification page";
+        row.append(name,meta,link);list.append(row);
+      });
+      if(!(r.data||[]).length)list.textContent="No leadership IDs have been issued yet.";
+    }
+    issue.onclick=async()=>{
+      const leader=leaders.find(x=>x.id===select.value);
+      if(!leader){status.textContent="Select a published Leader or EXCOS member first.";return;}
+      issue.disabled=true;codeBox.hidden=true;preview.removeAttribute("src");status.textContent="Creating the official identity record…";
+      try{
+        const result=await supabaseClient.rpc("generate_rseen_leadership_identity",{p_leadership_profile_id:leader.id});
+        if(result.error)throw result.error;
+        const data={...result.data,avatar_url:leader.photo_url||null};
+        const blob=await buildRseenDownloadBlob("leader_id",data);
+        const url=URL.createObjectURL(blob);preview.src=url;preview.onload=()=>URL.revokeObjectURL(url);
+        const a=document.createElement("a");a.href=url;a.download="RSEEN-"+String(leader.full_name).replace(/[^a-z0-9]+/gi,"-")+"-Leadership-ID.png";document.body.append(a);a.click();a.remove();
+        if(data.activation_code){codeText.textContent=data.activation_code;codeBox.hidden=false;status.textContent="Leadership ID generated. Privately give the activation code to "+leader.full_name+" so they can create their account.";}
+        else status.textContent="Leadership ID reissued. This leader already has a linked account, so no new activation code was created.";
+        await loadIssued();
+      }catch(error){status.textContent="Could not generate ID: "+(error.message||"Please try again.");}
+      finally{issue.disabled=false;}
+    };
+    try{await load();}catch(error){status.textContent="Leadership IDs could not load: "+error.message;}
+  }
+
   async function renderLeadershipAdmin(mode) {
     panelContent.innerHTML="";
     const intro=document.createElement("p");intro.className="leadership-admin-intro";
@@ -5277,6 +5380,8 @@ async function renderStudentNotificationsPanel() {
         await renderResultAppeals("admin");
       } else if (panel.id === "audit-centre") {
         await renderAuditCentre();
+      } else if (panel.id === "leadership-ids") {
+        await renderLeadershipIdentityPanel();
       } else if (panel.id === "add-leader") {
         await renderLeadershipAdmin("add");
       } else if (panel.id === "edit-leader") {
