@@ -1735,6 +1735,33 @@
     menuSearch.setAttribute("aria-label", "Search dashboard menu");
     menuSearch.autocomplete = "off";
     sidebarNav.appendChild(menuSearch);
+    const nameSearchWrap=document.createElement("div");
+    nameSearchWrap.className="rseen-sidebar-name-search";
+    const nameSearch=document.createElement("input");
+    nameSearch.type="search";
+    nameSearch.className="rseen-menu-search";
+    nameSearch.placeholder="Search student by full name…";
+    nameSearch.setAttribute("aria-label","Search student by full registered name");
+    nameSearch.autocomplete="off";
+    const nameSearchButton=document.createElement("button");
+    nameSearchButton.type="button";
+    nameSearchButton.className="btn btn-secondary";
+    nameSearchButton.textContent="Find student";
+    nameSearchButton.addEventListener("click",async()=>{
+      const term=nameSearch.value.trim();
+      const target=currentPortal===PORTALS.admin
+        ? currentPortal.panels.find(panel=>panel.id==="monthly-performance")
+        : currentPortal.panels.find(panel=>panel.id==="general-results");
+      if(!target)return;
+      await selectPanel(target);
+      const field=currentPortal===PORTALS.admin
+        ? panelContent.querySelector(".rseen-monthly-performance-search")
+        : panelContent.querySelector(".rseen-universal-list-search");
+      if(field){field.value=term;field.dispatchEvent(new Event("input",{bubbles:true}));field.focus();}
+    });
+    nameSearch.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();nameSearchButton.click();}});
+    nameSearchWrap.append(nameSearch,nameSearchButton);
+    sidebarNav.appendChild(nameSearchWrap);
     visiblePanels.forEach(panel => {
       const btn = document.createElement("button");
       btn.className = "nav-item";
@@ -4143,7 +4170,7 @@ function addPanelGuidance(panel) {
     const select=document.createElement("select");select.setAttribute("aria-label","Choose monthly results session");const all=document.createElement("option");all.value="";all.textContent="All published sessions";select.append(all);
     (sessions.data||[]).forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.title||x.session_code||"Monthly session";select.append(o);});wrap.append(label,select);panelContent.append(wrap);
     const list=document.createElement("div");list.className="admin-student-list";panelContent.append(list);
-    addRseenListSearch(list,"Search results by full name or student ID…");
+    addRseenListSearch(list,"Search results by student's full registered name or student ID…");
     async function load(){list.innerHTML="<p>Loading published results…</p>";const result=await supabaseClient.rpc("get_rseen_class_results",{p_session_id:select.value||null});if(result.error){list.textContent="Class results could not be loaded: "+result.error.message;return;}list.innerHTML="";const rows=result.data||[];if(!rows.length){const empty=document.createElement("section");empty.className="admin-record-card";empty.textContent="No published results are available for this class in the selected session.";list.append(empty);return;}const count=document.createElement("p");count.textContent=rows.length+" published result(s) for "+className+".";list.append(count);rows.forEach(row=>{const card=document.createElement("article");card.className="admin-record-card";const name=document.createElement("h4");name.textContent="#"+row.class_position+" · "+(row.full_name||row.student_name||"RSEEN Student");card.append(name);const meta=document.createElement("p");meta.textContent=[row.student_code?"Student ID: "+row.student_code:null,row.class_level,row.session_title].filter(Boolean).join(" · ");card.append(meta);const score=document.createElement("p");score.textContent="Overall score: "+Number(row.overall_percent).toFixed(2)+"%";card.append(score);if(row.rating_band){const rating=document.createElement("p");rating.textContent="Achievement level: "+row.rating_band;card.append(rating);}if(row.student_id===identity.user.id){const own=document.createElement("p");own.textContent="This is your class position.";own.style.fontWeight="700";card.append(own);}list.append(card);});}
     select.addEventListener("change",load);await load();
   }
@@ -4197,7 +4224,7 @@ function addPanelGuidance(panel) {
       actions.append(detailBtn,downloadBtn,certificateBtn);
       card.append(head,award,categories,footer,actions,detailsBox);panelContent.append(card);
     });
-    addRseenListSearch(panelContent.querySelectorAll(".student-result-card").length ? panelContent : null,"Search your results by month or score…");
+    addRseenListSearch(panelContent.querySelectorAll(".student-result-card").length ? panelContent : null,"Search your result by full registered name, month or score…");
   }
 
   async function getStudentIdentity() {
@@ -4835,7 +4862,7 @@ async function renderStudentNotificationsPanel() {
     sessions.data.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.title;month.append(o);});
     const level=document.createElement("select");
     ["All classes","JSS 1","JSS 2","JSS 3","SSS 1","SSS 2","SSS 3"].forEach((x,i)=>{const o=document.createElement("option");o.value=i?x:"";o.textContent=x;level.append(o);});
-    const search=document.createElement("input");search.type="search";search.placeholder="Search student";
+    const search=document.createElement("input");search.type="search";search.className="rseen-monthly-performance-search";search.placeholder="Search by student's full name or student ID…";search.setAttribute("aria-label","Search monthly results by student's full name or student ID");
     const status=document.createElement("p");const list=document.createElement("div");
     panelContent.append(heading,month,level,search,status,list);
     const names=new Map(students.data.map(x=>[x.user_id,x]));
