@@ -6062,3 +6062,36 @@ html{scroll-behavior:smooth}
  .welcome-facts>div{padding:17px 9px}
  .welcome-bottom{margin-inline:-12px!important;padding-inline:16px!important}
 }
+
+
+/* Full-bleed footer correction: continuous green across the entire screen */
+.home-screen .welcome-bottom{
+  display:grid!important;
+  width:100vw!important;
+  max-width:none!important;
+  box-sizing:border-box!important;
+  margin-left:calc(50% - 50vw)!important;
+  margin-right:calc(50% - 50vw)!important;
+  padding:clamp(30px,4vw,52px) max(clamp(18px,4vw,58px),calc((100vw - 1380px)/2)) 24px!important;
+  border:0!important;
+  border-radius:0!important;
+  background:#063f29!important;
+  background-color:#063f29!important;
+  color:#fff!important;
+  box-shadow:none!important;
+  position:relative!important;
+  isolation:isolate;
+}
+.home-screen .welcome-bottom::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  top:0;bottom:0;
+  left:calc((100vw - 100%)/-2);
+  width:100vw;
+  background:#063f29;
+}
+.home-screen .welcome-bottom>*{position:relative;z-index:1}
+@media(max-width:760px){
+ .home-screen .welcome-bottom{padding:28px 18px 20px!important}
+}
