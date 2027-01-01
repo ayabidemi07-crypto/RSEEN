@@ -6119,3 +6119,27 @@ html{scroll-behavior:smooth}
     border-radius:0!important;
   }
 }
+
+
+/* Full-bleed top navigation: logo, menu, Login and Register sit on one
+   continuous bar spanning the entire viewport, not a centered half-width block. */
+.home-screen .welcome-nav{
+  width:100vw!important;
+  max-width:none!important;
+  box-sizing:border-box!important;
+  margin-left:calc(50% - 50vw)!important;
+  margin-right:calc(50% - 50vw)!important;
+  padding-left:clamp(16px,3vw,48px)!important;
+  padding-right:clamp(16px,3vw,48px)!important;
+  background:#fff!important;
+  border-radius:0!important;
+}
+@media(max-width:760px){
+  .home-screen .welcome-nav{
+    width:100vw!important;
+    margin-left:calc(50% - 50vw)!important;
+    margin-right:calc(50% - 50vw)!important;
+    padding-left:14px!important;
+    padding-right:14px!important;
+  }
+}
