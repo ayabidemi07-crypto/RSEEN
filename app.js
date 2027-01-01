@@ -1137,7 +1137,6 @@
     const publishWrap=document.createElement("label");publishWrap.className="form-field";const publish=document.createElement("input");publish.type="checkbox";publish.checked=true;publish.defaultChecked=true;publish.style.width="auto";publish.style.marginRight="8px";publishWrap.append(publish,document.createTextNode("Publish this award in the Gift & Prize panel for all students to see"));
     field("Monthly session",session);field("Find winning student",studentSearch);field("Winning student",student);field("Winning position (optional)",position);field("Gift / award name",giftName);field("Gift amount / value in naira (optional)",amount);field("Description or congratulatory message (optional)",details);form.append(publishWrap);
     const submit=document.createElement("button");submit.type="submit";submit.className="btn btn-primary";submit.textContent="Create gift award";
-    const departmentSelect=document.createElement("select");departmentSelect.style.cssText="width:100%;margin-top:10px";departmentSelect.setAttribute("aria-label","Select SSS department");departmentSelect.hidden=true; const departmentBlank=document.createElement("option");departmentBlank.value="";departmentBlank.textContent="Select SSS department";departmentSelect.append(departmentBlank); ["Science","Arts","Commercial"].forEach(name=>{const option=document.createElement("option");option.value=name;option.textContent=name;departmentSelect.append(option);}); classSelect.addEventListener("change",()=>{departmentSelect.hidden=!classSelect.value.startsWith("SSS");if(departmentSelect.hidden)departmentSelect.value="";});
     const status=document.createElement("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
     form.prepend(title);form.append(submit,status);panelContent.append(form);
     form.onsubmit=async e=>{
@@ -3608,6 +3607,7 @@ function addPanelGuidance(panel) {
     const classSelect=document.createElement("select");classSelect.style.cssText="width:100%;margin-top:10px";classSelect.setAttribute("aria-label","Select class for leadership identity card");
     const classBlank=document.createElement("option");classBlank.value="";classBlank.textContent="Select class / level";classSelect.append(classBlank);
     ["JSS 1","JSS 2","JSS 3","SSS 1","SSS 2","SSS 3"].forEach(level=>{const option=document.createElement("option");option.value=level;option.textContent=level;classSelect.append(option);});
+    const departmentSelect=document.createElement("select");departmentSelect.style.cssText="width:100%;margin-top:10px";departmentSelect.setAttribute("aria-label","Select SSS department");departmentSelect.hidden=true; const departmentBlank=document.createElement("option");departmentBlank.value="";departmentBlank.textContent="Select SSS department";departmentSelect.append(departmentBlank); ["Science","Arts","Commercial"].forEach(name=>{const option=document.createElement("option");option.value=name;option.textContent=name;departmentSelect.append(option);}); classSelect.addEventListener("change",()=>{departmentSelect.hidden=!classSelect.value.startsWith("SSS");if(departmentSelect.hidden)departmentSelect.value="";});
     const status=document.createElement("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
     const preview=document.createElement("img");preview.alt="Leadership identity card preview";preview.style.cssText="display:block;width:100%;max-width:850px;height:auto;margin:16px auto;border-radius:16px;box-shadow:0 10px 30px rgba(7,70,43,.16)";
     const issue=document.createElement("button");issue.type="button";issue.className="btn btn-primary";issue.textContent="Generate Leadership ID & Activation Code";
@@ -3617,7 +3617,7 @@ function addPanelGuidance(panel) {
     const codeNote=document.createElement("p");codeNote.textContent="Give this code privately to the named leader. It expires after 90 days and can be used once. Do not publish it or place it inside the QR code.";
     const copy=document.createElement("button");copy.type="button";copy.className="btn btn-secondary";copy.textContent="Copy activation code";copy.onclick=async()=>{try{await navigator.clipboard.writeText(codeText.textContent);status.textContent="Activation code copied. Share it privately with the leader."; }catch(_){status.textContent="Select and copy the activation code manually."; }};
     codeBox.append(codeTitle,codeText,codeNote,copy);
-    controls.append(title,select,classSelect,issue,status,preview,codeBox);
+    controls.append(title,select,classSelect,departmentSelect,issue,status,preview,codeBox);
     const listSection=document.createElement("section");listSection.className="admin-record-card";
     const listTitle=document.createElement("h3");listTitle.textContent="Issued Leadership IDs";
     const list=document.createElement("div");list.className="leadership-admin-list";
