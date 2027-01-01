@@ -5859,12 +5859,27 @@ async function renderStudentNotificationsPanel() {
         } finally { button.disabled = false; }
       };
       if (isAdmin) await renderAdminProfileExtras(user, profile);
+      else await renderStudentProfileSecurity(user);
     } catch (error) {
       console.error("RSEEN profile load failed:", error);
       panelContent.textContent = "We could not load your profile. Please refresh and try again. " + (error.message || "");
     }
   }
 
+
+  async function renderStudentProfileSecurity(user){
+    const section=document.createElement("section");section.className="admin-record-card";
+    const heading=document.createElement("h3");heading.textContent="Login email & security";
+    const note=document.createElement("p");note.textContent="Your verified Gmail is your RSEEN login identity. Set or change your private login code here. RSEEN stores the credential securely through Supabase Authentication and never displays it to administrators.";
+    const emailForm=document.createElement("form");emailForm.className="auth-form";
+    emailForm.innerHTML='<div class="form-field"><label for="leader-login-email">Login Gmail address</label><input id="leader-login-email" type="email" autocomplete="email" required></div><button type="submit" class="btn btn-secondary">Update login Gmail</button><p role="status" id="leader-email-status"></p>';
+    emailForm.querySelector("#leader-login-email").value=user.email||"";
+    emailForm.onsubmit=async e=>{e.preventDefault();const button=emailForm.querySelector("button"),status=emailForm.querySelector("[role=status]");button.disabled=true;status.textContent="Requesting email change…";try{const changed=await supabaseClient.auth.updateUser({email:emailForm.querySelector("input").value.trim().toLowerCase()});if(changed.error)throw changed.error;status.textContent="A confirmation link has been sent. Your login Gmail changes only after you confirm it."; }catch(error){status.textContent=error.message||"Email update failed.";}finally{button.disabled=false;}};
+    const codeForm=document.createElement("form");codeForm.className="auth-form";
+    codeForm.innerHTML='<div class="form-field"><label for="leader-new-code">New login code (minimum 8 characters)</label><input id="leader-new-code" type="password" minlength="8" autocomplete="new-password" required></div><div class="form-field"><label for="leader-confirm-code">Confirm new login code</label><input id="leader-confirm-code" type="password" minlength="8" autocomplete="new-password" required></div><button type="submit" class="btn btn-primary">Save my login code</button><p role="status" id="leader-code-status"></p>';
+    codeForm.onsubmit=async e=>{e.preventDefault();const next=codeForm.querySelector("#leader-new-code").value,confirm=codeForm.querySelector("#leader-confirm-code").value,button=codeForm.querySelector("button"),status=codeForm.querySelector("[role=status]");if(next.length<8||next!==confirm){status.textContent=next!==confirm?"The login codes do not match.":"Use at least 8 characters.";return;}button.disabled=true;status.textContent="Saving your secure login code…";try{const changed=await supabaseClient.auth.updateUser({password:next});if(changed.error)throw changed.error;await recordSecurityEvent("password_changed");codeForm.reset();status.textContent="Your login code has been saved. Use it with your Gmail whenever you sign in."; }catch(error){status.textContent=error.message||"Login code could not be saved.";}finally{button.disabled=false;}};
+    section.append(heading,note,emailForm,codeForm);panelContent.append(section);
+  }
 
   async function renderAdminProfileExtras(user, profile) {
     const section=document.createElement("section");section.className="admin-profile-upgrade";
