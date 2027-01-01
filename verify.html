@@ -38,7 +38,7 @@ async function verify(code,kindOverride){
  box.classList.add("valid");
  let rows=[];
  if(kind==="founder"){
-   rows=[["Full name",data.full_name],["Official title",data.title],["RSEEN authority",data.role],["Official email",data.email],["Identity status",data.identity_status],["ID issued",data.issued_at?new Date(data.issued_at).toLocaleDateString("en-NG"):"—"]];
+   rows=[["Full name",data.full_name],["Official title",data.title],["RSEEN authority",data.role],["Identity status",data.identity_status],["ID issued",data.issued_at?new Date(data.issued_at).toLocaleDateString("en-NG"):"—"]];
  }else if(kind==="id"){
    rows=[["Full registered name",data.full_name],["Student registration number",data.student_code],["Class",data.class_level],["Department",data.department||"—"],["School",data.school_name||"—"],["Nationality",data.nationality||"—"],["Country of study",data.country_of_study||"—"],["Identity status",data.identity_status||"ACTIVE · VERIFIED"],["Leadership status",data.is_leader?"OFFICIAL RSEEN STUDENT LEADER":"Student"],["Executive post",data.is_leader?(data.leadership_position||"EXCOS"):"—"],["Latest approved score",data.score_percent==null?"Not published":Number(data.score_percent).toFixed(2)+"%"],["Achievement level",data.rating_band||"Pending"],["Class position",data.position||"Pending"]];
  }else{
