@@ -122,7 +122,7 @@ async function verify(code,kindOverride){
 }
 form.addEventListener("submit",e=>{e.preventDefault();verify(input.value.trim());});
 const params=new URLSearchParams(location.search),kind=params.get("type")||"certificate";
-if(kind==="founder"&&params.get("token")){form.hidden=true;verify(params.get("token"),"founder");}
+if((kind==="founder"||kind==="leader")&&params.get("token")){form.hidden=true;verify(params.get("token"),kind);}
 else{const initial=params.get("code");if(initial){input.value=initial;verify(initial);}}
 if(kind==="founder")document.getElementById("page-title").textContent="Founder Identity Verification";
 else if(kind==="id")document.getElementById("page-title").textContent="Student Identity Verification";
